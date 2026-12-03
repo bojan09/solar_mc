@@ -1,3 +1,5 @@
+import { DEFAULT_ROLES } from './permissions.js';
+
 export const DEFAULT_STATUSES = [
   { id: 'operational', tone: 'ok' },
   { id: 'in_maintenance', tone: 'warn' },
@@ -6,7 +8,6 @@ export const DEFAULT_STATUSES = [
 ];
 
 export const DEFAULT_SETTINGS = {
-  employeeDirectEquipment: false,
   faultRule: 'ask', // 'auto' | 'ask' | 'none'
   failedInspectionRule: 'propose_wo',
   pmRule: 'create_wo',
@@ -18,15 +19,6 @@ export const DEFAULT_SETTINGS = {
   fxEUR: 61.5,
   labourRate: 1200, // MKD per hour
   statuses: DEFAULT_STATUSES,
-  employeePerms: {
-    uploadPhotos: true,
-    uploadDocs: false,
-    uploadInspectionReports: true,
-    replaceAttachments: false,
-    woAttachments: true,
-    manageInventory: false,
-    managePOs: false,
-    assignWO: false,
-  },
+  roles: structuredClone(DEFAULT_ROLES),
   notificationRules: {},
 };

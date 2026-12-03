@@ -1,14 +1,35 @@
-export const ADMIN_ONLY = ['delete', 'manageEmployees', 'configure', 'cancelWO', 'approveEquipment'];
-export const EMPLOYEE_BASE = ['view', 'editRecords', 'createWO', 'updateWO', 'completeWO'];
+// Capability catalogue grouped by module (V2.2). dispatch checks a capability; roles grant sets of them.
+export const CAPABILITIES = {
+  assets: ['view', 'editRecords', 'directEquipment', 'approveEquipment'],
+  workOrders: ['createWO', 'updateWO', 'completeWO', 'assignWO', 'cancelWO', 'woAttachments'],
+  maintenance: ['managePlans', 'uploadInspectionReports'],
+  documents: ['uploadPhotos', 'uploadDocs', 'replaceAttachments', 'delete'],
+  supply: ['manageInventory', 'viewPurchasing', 'managePOs'],
+  administration: ['viewEmployees', 'manageEmployees', 'manageRoles', 'viewAudit', 'configure'],
+};
+export const ALL_CAPS = Object.values(CAPABILITIES).flat();
+export const ROLE_IDS = ['admin', 'management', 'maintenance_manager', 'maintenance_coordinator', 'technician', 'warehouse_manager', 'viewer'];
 
-// Resolution order for employees: admin-only → base → setting-driven → user override → org default.
+const TECH = ['view', 'editRecords', 'createWO', 'updateWO', 'completeWO', 'woAttachments', 'uploadPhotos', 'uploadInspectionReports'];
+export const DEFAULT_ROLES = {
+  admin: { caps: ALL_CAPS, locked: true },
+  management: { caps: ['view', 'approveEquipment', 'viewPurchasing', 'viewEmployees', 'viewAudit'] },
+  maintenance_manager: { caps: [...TECH, 'directEquipment', 'approveEquipment', 'assignWO', 'cancelWO', 'managePlans', 'uploadDocs', 'replaceAttachments', 'viewPurchasing', 'viewEmployees', 'viewAudit'] },
+  maintenance_coordinator: { caps: [...TECH, 'assignWO', 'managePlans', 'uploadDocs', 'viewPurchasing', 'viewEmployees'] },
+  technician: { caps: TECH },
+  warehouse_manager: { caps: ['view', 'manageInventory', 'viewPurchasing', 'managePOs', 'uploadDocs', 'uploadPhotos'] },
+  viewer: { caps: ['view'] },
+};
+
+// Resolution: inactive → no; admin → yes; per-user override; role capabilities.
 export function can(user, cap, settings) {
   if (!user || !user.active) return false;
   if (user.role === 'admin') return true;
-  if (ADMIN_ONLY.includes(cap)) return false;
-  if (EMPLOYEE_BASE.includes(cap)) return true;
-  if (cap === 'directEquipment') return !!settings?.employeeDirectEquipment;
   const override = user.permOverrides?.[cap];
-  if (override !== undefined) return !!override;
-  return !!settings?.employeePerms?.[cap];
+  if (override !== undefined && override !== null) return !!override;
+  const role = (settings?.roles || DEFAULT_ROLES)[user.role];
+  return !!role?.caps?.includes(cap);
 }
+
+// Users who receive dispatcher alerts (new WOs, submitted inspections, low stock).
+export const dispatchers = (users, settings) => users.filter((u) => u.active && can(u, 'assignWO', settings));

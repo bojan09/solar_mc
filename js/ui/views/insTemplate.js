@@ -12,7 +12,7 @@ export function render(app, { id }) {
   const { repo, t, i18n } = app;
   const tpl = repo.get('inspectionTemplates', id);
   if (!tpl) return notFound(app);
-  const can = app.can('configure');
+  const can = app.can('managePlans');
   const used = repo.where('inspections', (i) => i.templateId === tpl.id).length;
   const codes = repo.where('failureCodes', (c) => c.kind === 'problem').sort((a, b) => a.code.localeCompare(b.code));
   const rows = tpl.items.length

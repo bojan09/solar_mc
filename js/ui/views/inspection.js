@@ -17,7 +17,7 @@ export function render(app, { id }) {
   if (!ins) return notFound(app);
   const pos = repo.get('positions', ins.positionId);
   const open = INS_OPEN.includes(ins.status);
-  const mine = app.user.role === 'admin' || ins.assigneeId === app.user.id;
+  const mine = ins.assigneeId === app.user.id || app.can('assignWO');
   const editable = open && mine && app.can('updateWO');
   const s = inspectionSummary(ins);
   const btns = [];

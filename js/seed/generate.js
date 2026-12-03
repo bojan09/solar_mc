@@ -6,10 +6,11 @@ import { addHistory } from './history.js';
 import { addDocuments } from './documents.js';
 import { withDemoPin } from '../domain/auth.js';
 import { SCHEMA_VERSION } from '../store/migrations.js';
+import { DEFAULT_DEPARTMENTS } from '../domain/org.js';
 
 // SYNTHETIC DEMO DATA. Parameters are realistic for North Macedonian C&I / small-utility PV,
 // but no record represents a real asset. Replace with ingestion of real exports later (see docs/gaps.md).
-export const SEED_VERSION = 6;
+export const SEED_VERSION = 7;
 export const ORG_ID = 'org_sonce';
 const ADMIN = 'usr_admin';
 const STRING_LEN = 22;
@@ -31,11 +32,16 @@ const SITES = [
 ];
 
 const USERS = [
-  { key: 'admin', name: 'Александар Петровски', role: 'admin', email: 'a.petrovski@sonce.example', phone: '+389 70 100 200', active: true },
-  { key: 'e1', name: 'Марија Трајковска', role: 'employee', email: 'm.trajkovska@sonce.example', phone: '+389 70 100 201', active: true },
-  { key: 'e2', name: 'Горан Николовски', role: 'employee', email: 'g.nikolovski@sonce.example', phone: '+389 70 100 202', active: true },
-  { key: 'e3', name: 'Елена Димитрова', role: 'employee', email: 'e.dimitrova@sonce.example', phone: '+389 70 100 203', active: true },
-  { key: 'e4', name: 'Стефан Илиевски', role: 'employee', email: 's.ilievski@sonce.example', phone: '+389 70 100 204', active: false },
+  { key: 'admin', name: 'Александар Петровски', role: 'admin', email: 'a.petrovski@sonce.example', phone: '+389 70 100 200', active: true, employeeNo: 'E-001', jobTitle: 'Управител', departmentId: 'dep_mgmt', sites: [] },
+  { key: 'e1', name: 'Марија Трајковска', role: 'technician', email: 'm.trajkovska@sonce.example', phone: '+389 70 100 201', active: true, employeeNo: 'E-011', jobTitle: 'Техничар за одржување', departmentId: 'dep_om', sites: ['SK01'] },
+  { key: 'e2', name: 'Горан Николовски', role: 'technician', email: 'g.nikolovski@sonce.example', phone: '+389 70 100 202', active: true, employeeNo: 'E-012', jobTitle: 'Техничар за одржување', departmentId: 'dep_om', sites: ['SR01', 'BT01'] },
+  { key: 'e3', name: 'Елена Димитрова', role: 'technician', email: 'e.dimitrova@sonce.example', phone: '+389 70 100 203', active: true, employeeNo: 'E-013', jobTitle: 'Електротехничар', departmentId: 'dep_om', sites: ['ST01', 'KV01'] },
+  { key: 'e4', name: 'Стефан Илиевски', role: 'technician', email: 's.ilievski@sonce.example', phone: '+389 70 100 204', active: false, employeeNo: 'E-014', jobTitle: 'Техничар за одржување', departmentId: 'dep_om', sites: [], deactivatedReason: 'Заминат од компанијата' },
+  { key: 'mm1', name: 'Дејан Ристовски', role: 'maintenance_manager', email: 'd.ristovski@sonce.example', phone: '+389 70 100 210', active: true, employeeNo: 'E-005', jobTitle: 'Раководител на одржување', departmentId: 'dep_om', sites: ['SK01', 'BT01', 'ST01', 'KV01', 'SR01'] },
+  { key: 'mc1', name: 'Ана Стојановска', role: 'maintenance_coordinator', email: 'a.stojanovska@sonce.example', phone: '+389 70 100 211', active: true, employeeNo: 'E-006', jobTitle: 'Координатор на одржување', departmentId: 'dep_om', sites: ['SK01', 'BT01', 'ST01', 'KV01', 'SR01'] },
+  { key: 'wh1', name: 'Бојан Митревски', role: 'warehouse_manager', email: 'b.mitrevski@sonce.example', phone: '+389 70 100 220', active: true, employeeNo: 'E-021', jobTitle: 'Магационер', departmentId: 'dep_wh', sites: [] },
+  { key: 'mg1', name: 'Ивана Ангеловска', role: 'management', email: 'i.angelovska@sonce.example', phone: '+389 70 100 230', active: true, employeeNo: 'E-002', jobTitle: 'Финансиски директор', departmentId: 'dep_mgmt', sites: [] },
+  { key: 'v1', name: 'Никола Јовановски', role: 'viewer', email: 'n.jovanovski@sonce.example', phone: '+389 70 100 240', active: true, employeeNo: 'E-031', jobTitle: 'Надворешен ревизор', departmentId: 'dep_mgmt', sites: [] },
 ];
 
 const pad = (n, w = 2) => String(n).padStart(w, '0');
@@ -51,14 +57,15 @@ export function generateSeed({ seed = 20261203, today = '2026-12-03' } = {}) {
   let tick = 0;
   const newId = (prefix) => `${prefix}_${ulid(t0 + (tick++) * 1000, rng.next)}`;
   const stamp = (at) => ({ orgId: ORG_ID, createdAt: at, createdBy: ADMIN, updatedAt: at, updatedBy: ADMIN });
-  const C = { orgs: [], users: [], models: [], positions: [], equipment: [], installations: [], audit: [], meta: [] };
+  const C = { orgs: [], users: [], departments: [], models: [], positions: [], equipment: [], installations: [], audit: [], meta: [] };
 
   const T = '2020-01-01T08:00:00Z';
   C.orgs.push({ id: ORG_ID, name: 'Сонце Енергија ДООЕЛ', currency: 'MKD', secondaryCurrency: 'EUR', settings: structuredClone(DEFAULT_SETTINGS), counters: { wo: 0 }, ...stamp(T) });
   for (const u of USERS) {
-    const { key, ...rest } = u;
-    C.users.push(withDemoPin({ id: `usr_${key}`, ...rest, permOverrides: {}, notificationPrefs: {}, ...stamp(T) }));
+    const { key, sites, ...rest } = u;
+    C.users.push(withDemoPin({ id: `usr_${key}`, deactivatedReason: null, ...rest, siteIds: [], _sites: sites, permOverrides: {}, notificationPrefs: {}, ...stamp(T) }));
   }
+  C.departments = DEFAULT_DEPARTMENTS.map(({ headKey, ...d }) => ({ ...d, headId: `usr_${headKey}`, ...stamp(T) }));
   const model = {};
   for (const m of MODELS) {
     const { key, ...rest } = m;
@@ -144,6 +151,7 @@ export function generateSeed({ seed = 20261203, today = '2026-12-03' } = {}) {
     }
   }
 
+  for (const u of C.users) { u.siteIds = u._sites.map((code) => C.positions.find((p) => p.kind === 'site' && p.code === code).id); delete u._sites; }
   const { woCount, poCount } = addHistory({ rng, newId, C, ORG_ID, today, settings: DEFAULT_SETTINGS, failureCodes: failureCodeRecords(ORG_ID) });
   C.orgs[0].counters.wo = woCount;
   C.orgs[0].counters.po = poCount;

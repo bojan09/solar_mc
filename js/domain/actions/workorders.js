@@ -9,7 +9,10 @@ import { isOccOpen } from '../pm.js';
 export const IMAGE = /^data:image\/(png|jpeg|webp);base64,/;
 export const MAX_DATA_URL = 1_500_000;
 
-export const admins = (repo) => repo.where('users', (u) => u.role === 'admin' && u.active);
+import { dispatchers } from '../permissions.js';
+
+// Alert recipients: everyone who dispatches work (admin, manager, coordinator by default).
+export const admins = (repo) => dispatchers(repo.all('users'), repo.all('orgs')[0]?.settings);
 const stamp = (ctx, rec) => ({ ...rec, updatedAt: ctx.now, updatedBy: ctx.actor.id });
 const link = (wo) => `#/work-orders/${wo.id}`;
 const woAudit = (wo, key, params = {}) => ({

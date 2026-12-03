@@ -14,7 +14,7 @@ export async function signIn(page, userId = 'usr_admin', pin = DEMO_PIN) {
   await page.selectOption('#login-user', userId);
   await page.fill('#login-pin', pin);
   await page.click('form[data-submit="login"] button[type="submit"]');
-  await page.waitForSelector('#main .page-head', { timeout: 30000 });
+  await page.waitForSelector('.userbtn', { timeout: 30000 });
 }
 
 export async function switchUser(page, userId, name) {

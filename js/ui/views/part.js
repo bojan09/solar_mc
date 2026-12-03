@@ -17,6 +17,7 @@ export function render(app, { id }) {
   const qty = partQty(repo, p.id);
   const low = qty <= p.minQty;
   const sup = p.supplierId && repo.get('suppliers', p.supplierId);
+  const buy = app.can('viewPurchasing'); // purchasing details (suppliers, POs) follow the module permission
   const moves = repo.where('stockMovements', (m) => m.partId === p.id).sort((a, b) => a.at.localeCompare(b.at));
   let bal = 0;
   const ledger = moves.map((m) => ({ ...m, balance: (bal += m.qty) })).reverse();
@@ -25,7 +26,7 @@ export function render(app, { id }) {
   const openPos = repo.where('purchaseOrders', (po) => OPEN_PO.includes(po.status) && po.lines.some((l) => l.partId === p.id && lineOpen(l) > 0));
   const ref = (m) => {
     if (m.workOrderId) { const w = repo.get('workOrders', m.workOrderId); return html`<a class="mono" href="#/work-orders/${m.workOrderId}">${w?.number}</a>`; }
-    if (m.purchaseOrderId) { const po = repo.get('purchaseOrders', m.purchaseOrderId); return html`<a class="mono" href="#/purchase-orders/${m.purchaseOrderId}">${po?.number}</a>`; }
+    if (m.purchaseOrderId) { const po = repo.get('purchaseOrders', m.purchaseOrderId); return buy ? html`<a class="mono" href="#/purchase-orders/${m.purchaseOrderId}">${po?.number}</a>` : html`<span class="mono">${po?.number}</span>`; }
     return m.reason || '—';
   };
   const btns = [];
@@ -49,12 +50,12 @@ export function render(app, { id }) {
     ${card({ title: t('po.details'), icon: 'file-text', body: html`<dl class="dl">
       <dt>${t('inv.partNumber')}</dt><dd class="mono">${p.partNumber}</dd>
       <dt>${t('common.manufacturer')}</dt><dd>${p.manufacturer || '—'}</dd>
-      <dt>${t('inv.supplier')}</dt><dd>${sup ? html`<a href="#/suppliers/${sup.id}">${sup.name}</a>` : '—'}</dd>
+      <dt>${t('inv.supplier')}</dt><dd>${sup ? (buy ? html`<a href="#/suppliers/${sup.id}">${sup.name}</a>` : sup.name) : '—'}</dd>
       <dt>${t('inv.location')}</dt><dd class="mono">${p.location || '—'}</dd>
       <dt>${t('inv.leadTime')}</dt><dd>${p.leadTimeDays}</dd>
       <dt>${t('inv.unitCost')}</dt><dd class="mono">${i18n.money(p.unitCost)}</dd>
       <dt>${t('inv.description')}</dt><dd>${p.description || '—'}</dd></dl>` })}
-    ${card({ title: t('inv.openPos'), icon: 'truck', body: openPos.length
+    ${!buy ? '' : card({ title: t('inv.openPos'), icon: 'truck', body: openPos.length
       ? html`<div class="table-wrap"><table class="dt"><thead><tr><th>${t('po.number')}</th><th>${t('common.status')}</th><th class="num">${t('po.open')}</th><th>${t('po.expected')}</th></tr></thead><tbody>${openPos.map((po) =>
         html`<tr><td><a class="mono" href="#/purchase-orders/${po.id}">${po.number}</a></td><td>${poStatusBadge(app, po.status)}</td><td class="num">${lineOpen(po.lines.find((l) => l.partId === p.id))}</td><td>${i18n.date(po.expectedDate)}</td></tr>`)}</tbody></table></div>`
       : html`<div class="empty-state">${t('inv.noOpenPos')}</div>` })}

@@ -34,7 +34,7 @@ const skipOpen = (ctx, occs) => occs.filter((o) => isOccOpen(o) && !o.workOrderI
   .map((o) => ({ collection: 'pmOccurrences', record: stamp(ctx, { ...o, status: 'skipped', skipReason: null }) }));
 
 export const templateCreate = {
-  cap: 'configure',
+  cap: 'managePlans',
   validate(ctx, p) {
     if (!('name' in p)) return 'name_required';
     if (!('targetKind' in p)) return 'invalid_kind';
@@ -50,7 +50,7 @@ export const templateCreate = {
 };
 
 export const templateUpdate = {
-  cap: 'configure',
+  cap: 'managePlans',
   validate(ctx, { templateId, changes = {} }) {
     const t = ctx.repo.get('pmTemplates', templateId);
     if (!t) return 'not_found';
@@ -74,7 +74,7 @@ export const templateUpdate = {
 };
 
 export const apply = {
-  cap: 'configure',
+  cap: 'managePlans',
   validate(ctx, { templateId, positionIds, anchorDate, assigneeId }) {
     const tpl = ctx.repo.get('pmTemplates', templateId);
     if (assigneeId && !ctx.repo.get('users', assigneeId)?.active) return 'invalid_assignee';
@@ -106,7 +106,7 @@ export const apply = {
 };
 
 export const scheduleSet = {
-  cap: 'configure',
+  cap: 'managePlans',
   validate(ctx, { scheduleId, active }) {
     const s = ctx.repo.get('pmSchedules', scheduleId);
     if (!s) return 'not_found';
@@ -125,7 +125,7 @@ export const scheduleSet = {
 };
 
 export const scheduleAssign = {
-  cap: 'configure',
+  cap: 'managePlans',
   validate(ctx, { scheduleId, assigneeId }) {
     const s = ctx.repo.get('pmSchedules', scheduleId);
     if (!s) return 'not_found';
@@ -152,7 +152,7 @@ function openWithoutWo(ctx, occurrenceId) {
 }
 
 export const skip = {
-  cap: 'configure',
+  cap: 'managePlans',
   validate(ctx, { occurrenceId, reason }) {
     const e = openWithoutWo(ctx, occurrenceId);
     if (e) return e;

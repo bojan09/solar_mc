@@ -107,7 +107,7 @@ test('low stock: inventory filter, one-click draft POs, no duplicates; adjust wr
   await ctx.close();
 });
 
-test('employees see supply read-only by default', async () => {
+test('technicians see stock read-only and no purchasing; coordinators see purchasing read-only', async () => {
   const { page, ctx } = await open();
   await switchUser(page, 'usr_e1', 'Марија Трајковска');
   await go(page, '#/inventory');
@@ -116,6 +116,10 @@ test('employees see supply read-only by default', async () => {
   await go(page, '#/parts/part_hua_fan_01', '#ledger');
   assert.equal(await page.isVisible('button[data-action="receive"]'), false);
   const po = await page.evaluate(() => window.__app.repo.all('purchaseOrders').find((p) => p.status === 'ordered').id);
+  // V2.2: technicians have no purchasing access at all; coordinators see orders read-only.
+  await go(page, `#/purchase-orders/${po}`, '.empty-state[role="alert"]');
+  assert.equal(await page.isVisible('.sidebar a[data-nav="purchaseOrders"]'), false);
+  await switchUser(page, 'usr_mc1', 'Ана Стојановска');
   await go(page, `#/purchase-orders/${po}`);
   assert.equal(await page.isVisible('button[data-action="receive"]'), false);
   assert.ok(await page.isVisible('text=Ordering and receiving needs the purchasing permission.'));

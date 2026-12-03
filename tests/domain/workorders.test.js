@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fixture, readyToComplete } from './fixture.js';
+import { roles } from './fixture.js';
 import { woCost, completionGaps } from '../../js/domain/workorders.js';
 import { partQty } from '../../js/domain/inventory.js';
 import * as H from '../../js/domain/hierarchy.js';
@@ -137,7 +138,7 @@ test('attachments: image data only, permission respected', async () => {
   const id = create(f, f.emp).result.id;
   assert.equal(f.d.dispatch('wo.attach', { woId: id, name: 'x.txt', dataUrl: 'data:text/plain;base64,AA==' }, f.emp).error, 'invalid_file');
   assert.equal(f.d.dispatch('wo.attach', { woId: id, name: 'p.jpg', dataUrl: 'data:image/jpeg;base64,AA==' }, f.emp).ok, true);
-  const g = await fixture({ settings: { employeePerms: { woAttachments: false } } });
+  const g = await fixture({ settings: { roles: roles({ technician: { remove: ['woAttachments'] } }) } });
   const id2 = create(g, g.emp).result.id;
   assert.equal(g.d.dispatch('wo.attach', { woId: id2, name: 'p.jpg', dataUrl: 'data:image/jpeg;base64,AA==' }, g.emp).error, 'forbidden');
 });

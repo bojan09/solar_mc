@@ -36,11 +36,12 @@ export function render(app, _, query) {
   const qk = JSON.stringify(query);
   if (qk !== lastQuery) { lastQuery = qk; if (CHIPS.includes(query.filter)) chip = query.filter; app.tableState('pm-plan', { sort: 'dueDate' }).page = 1; }
   const sim = repo.get('meta', 'simToday')?.value;
-  const btns = app.can('configure') ? html`
-    ${sim ? html`<button class="btn" type="button" data-action="simClear">${icon('rotate-ccw', 16)}${t('pm.simClear')}</button>` : ''}
-    <button class="btn" type="button" data-action="simDate">${icon('calendar', 16)}${t('pm.simulate')}</button>
-    <button class="btn" type="button" data-action="runCheck">${icon('repeat', 16)}${t('pm.runCheck')}</button>
-    <a class="btn btn-primary" href="#/maintenance/apply">${icon('plus', 16)}${t('pm.apply')}</a>` : '';
+  const sys = app.can('managePlans'), plans = app.can('managePlans');
+  const btns = html`
+    ${sys && sim ? html`<button class="btn" type="button" data-action="simClear">${icon('rotate-ccw', 16)}${t('pm.simClear')}</button>` : ''}
+    ${sys ? html`<button class="btn" type="button" data-action="simDate">${icon('calendar', 16)}${t('pm.simulate')}</button>` : ''}
+    ${plans ? html`<button class="btn" type="button" data-action="runCheck">${icon('repeat', 16)}${t('pm.runCheck')}</button>
+    <a class="btn btn-primary" href="#/maintenance/apply">${icon('plus', 16)}${t('pm.apply')}</a>` : ''}`;
   const head = html`<div class="page-head"><div><h1>${t('pm.title')}</h1><div class="sub">${t('pm.sub', { date: app.i18n.date(app.clock.todayIso()) })}</div></div><div class="page-actions">${btns}</div></div>${tabsNav(tabs, tab, '#/maintenance')}`;
   const body = tab === 'schedules' ? schedules(app) : tab === 'templates' ? templates(app) : plan(app);
   return html`${head}${body}`;
@@ -53,7 +54,7 @@ function plan(app) {
   const all = repo.all('pmOccurrences');
   const n = (f) => all.filter(f).length;
   const tpls = new Map(repo.all('pmTemplates').map((x) => [x.id, x]));
-  const canCfg = app.can('configure'), canWo = app.can('createWO');
+  const canCfg = app.can('managePlans'), canWo = app.can('createWO');
   const rows = all.filter(F[chip]).map((o) => {
     const p = repo.get('positions', o.positionId);
     return { ...o, template: tpls.get(o.templateId)?.name || '', code: p?.code || '', pos: p, site: repo.get('positions', o.siteId)?.code || '', wo: o.workOrderId ? repo.get('workOrders', o.workOrderId) : null, overdue: isOccOverdue(o, today) };
@@ -87,7 +88,7 @@ function plan(app) {
 
 function schedules(app) {
   const { repo, t, i18n } = app;
-  const canCfg = app.can('configure');
+  const canCfg = app.can('managePlans');
   const rows = repo.all('pmSchedules').map((s) => {
     const tpl = repo.get('pmTemplates', s.templateId);
     const p = repo.get('positions', s.positionId);
@@ -108,7 +109,7 @@ function schedules(app) {
 
 function templates(app) {
   const { repo, t, i18n } = app;
-  const canCfg = app.can('configure');
+  const canCfg = app.can('managePlans');
   const rows = repo.all('pmTemplates').map((x) => ({ ...x, kindLabel: t(`kind.${x.targetKind}`), intervalLabel: t(`pm.intervals.${intervalKey(x.interval)}`),
     schedules: repo.where('pmSchedules', (s) => s.templateId === x.id && s.active).length }));
   const cols = [

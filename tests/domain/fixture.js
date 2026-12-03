@@ -6,6 +6,14 @@ import { createClock } from '../../js/core/dates.js';
 import { createBus } from '../../js/core/events.js';
 import { failureCodeRecords } from '../../js/domain/taxonomy.js';
 import * as H from '../../js/domain/hierarchy.js';
+import { DEFAULT_ROLES } from '../../js/domain/permissions.js';
+
+// Roles with extra (or removed) capabilities, for settings overrides in tests.
+export function roles(changes) {
+  const r = structuredClone(DEFAULT_ROLES);
+  for (const [role, { add = [], remove = [] }] of Object.entries(changes)) r[role].caps = [...new Set([...r[role].caps, ...add])].filter((c) => !remove.includes(c));
+  return r;
+}
 
 // Fresh repo from the seed plus a dedicated test part, independent of seed history.
 export async function fixture({ settings = {}, today = '2026-12-03' } = {}) {

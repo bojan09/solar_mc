@@ -1,6 +1,6 @@
 import { createRepo } from './store/repo.js';
 import { openIdb } from './store/db.js';
-import { COLLECTIONS } from './store/collections.js';
+import { COLLECTIONS, DB_VERSION } from './store/collections.js';
 import { generateSeed } from './seed/generate.js';
 import { createDispatcher } from './domain/dispatch.js';
 import { registerCoreActions } from './domain/actions/index.js';
@@ -27,7 +27,7 @@ async function reseed(repo) {
 }
 
 export async function boot() {
-  const adapter = await openIdb('solar-om', COLLECTIONS).catch((e) => { console.warn('IndexedDB unavailable, using memory only', e); return null; });
+  const adapter = await openIdb('solar-om', COLLECTIONS, DB_VERSION).catch((e) => { console.warn('IndexedDB unavailable, using memory only', e); return null; });
   const repo = createRepo(adapter);
   await repo.load();
   // Macedonian is the master language (V2 §4); English is a saved per-device choice.

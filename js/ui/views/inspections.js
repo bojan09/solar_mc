@@ -74,7 +74,7 @@ function templates(app) {
     { key: 'used', label: t('nav.inspections'), num: true },
     { key: 'active', label: t('common.status'), text: (r) => t(r.active ? 'pm.active' : 'pm.inactive'), render: (r) => pill(t(r.active ? 'pm.active' : 'pm.inactive'), r.active ? 'ok' : 'neutral') },
   ];
-  const toolbar = app.can('configure') ? html`<button class="btn btn-primary" type="button" data-action="newTemplate">${icon('plus', 16)}${t('ins.newTemplate')}</button>` : '';
+  const toolbar = app.can('managePlans') ? html`<button class="btn btn-primary" type="button" data-action="newTemplate">${icon('plus', 16)}${t('ins.newTemplate')}</button>` : '';
   return html`<section class="card flush">${dataTable(app, { id: 'ins-templates', columns: cols, rows, toolbar, state: app.tableState('ins-templates', { sort: 'name' }) })}</section>`;
 }
 

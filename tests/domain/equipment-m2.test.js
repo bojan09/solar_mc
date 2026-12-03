@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fixture, readyToComplete } from './fixture.js';
+import { roles, fixture, readyToComplete } from './fixture.js';
 import * as H from '../../js/domain/hierarchy.js';
 import { lifecycleEvents } from '../../js/domain/lifecycle.js';
 import { qrUrl, extractId, resolveQr } from '../../js/domain/qr.js';
@@ -29,8 +29,8 @@ test('replace: employee forbidden by default; admin replaces and both histories 
   assert.equal(f.d.dispatch('equipment.replace', replacement(f, { serial: 'X1', modelId: 'mdl_ja550' }), f.admin).error, 'model_mismatch');
 });
 
-test('replace linked to a WO adds a replacement cost line; employees may replace when the setting allows', async () => {
-  const f = await fixture({ settings: { employeeDirectEquipment: true } });
+test('replace linked to a WO adds a replacement cost line; technicians may replace when their role allows', async () => {
+  const f = await fixture({ settings: { roles: roles({ technician: { add: ['directEquipment'] } }) } });
   const woId = f.d.dispatch('wo.create', { positionId: f.inv.id, title: 'Inverter dead' }, f.emp).result.id;
   assert.equal(f.d.dispatch('equipment.replace', replacement(f, { woId, cost: 310000 }), f.emp).ok, true);
   assert.equal(woCost(f.repo, woId).replacement, 310000);

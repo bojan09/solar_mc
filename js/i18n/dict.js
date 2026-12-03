@@ -10,6 +10,8 @@ import enM3 from './en-m3.js';
 import mkM3 from './mk-m3.js';
 import enV21 from './en-v21.js';
 import mkV21 from './mk-v21.js';
+import enV22 from './en-v22.js';
+import mkV22 from './mk-v22.js';
 
 export function deepMerge(a, b) {
   const out = { ...a };
@@ -20,4 +22,4 @@ export function deepMerge(a, b) {
   return out;
 }
 
-export const dicts = { en: [enM2, enM4, enDocs, enM3, enV21].reduce(deepMerge, en), mk: [mkM2, mkM4, mkDocs, mkM3, mkV21].reduce(deepMerge, mk) };
+export const dicts = { en: [enM2, enM4, enDocs, enM3, enV21, enV22].reduce(deepMerge, en), mk: [mkM2, mkM4, mkDocs, mkM3, mkV21, mkV22].reduce(deepMerge, mk) };

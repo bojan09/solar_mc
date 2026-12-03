@@ -13,7 +13,7 @@ const qs = (q) => `#/maintenance/apply?${new URLSearchParams(Object.entries(q).f
 export function render(app, _, query) {
   const { repo, t } = app;
   const crumbs = html`<nav class="crumbs" aria-label="${t('common.breadcrumb')}"><a href="#/maintenance?tab=schedules">${t('nav.pm')}</a>${icon('chevron-right', 12)}<span aria-current="page">${t('pm.applyTitle')}</span></nav>`;
-  if (!app.can('configure')) return html`${crumbs}<div class="empty-state">${t('err.forbidden')}</div>`;
+  if (!app.can('managePlans')) return html`${crumbs}<div class="empty-state">${t('err.forbidden')}</div>`;
   const tpls = repo.where('pmTemplates', (x) => x.active).sort((a, b) => a.name.localeCompare(b.name));
   const tpl = repo.get('pmTemplates', query.template);
   const sites = H.childrenOf(repo, null);

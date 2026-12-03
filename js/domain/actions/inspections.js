@@ -10,11 +10,11 @@ const link = (ins) => `#/inspections/${ins.id}`;
 const insAudit = (ins, key, params = {}) => ({ entityType: 'inspection', entityId: ins.id, siteId: ins.siteId, positionId: ins.positionId, summary: { key, params: { number: ins.number, ...params } } });
 const tplAudit = (t, key, params = {}) => ({ entityType: 'inspectionTemplate', entityId: t.id, summary: { key, params: { template: t.name, ...params } } });
 const problemOk = (repo, id) => { const c = repo.get('failureCodes', id); return !!c && c.kind === 'problem'; };
-const isMine = (ctx, ins) => ctx.actor.role === 'admin' || ins.assigneeId === ctx.actor.id;
+const isMine = (ctx, ins) => ins.assigneeId === ctx.actor.id || ctx.can('assignWO');
 
 // ---------- Templates ----------
 export const templateCreate = {
-  cap: 'configure',
+  cap: 'managePlans',
   validate(ctx, { name, targetKind }) {
     if (String(name || '').trim().length < 3) return 'name_required';
     return INS_TARGET_KINDS.includes(targetKind) ? null : 'invalid_kind';
@@ -26,7 +26,7 @@ export const templateCreate = {
 };
 
 export const templateUpdate = {
-  cap: 'configure',
+  cap: 'managePlans',
   validate(ctx, { templateId, changes = {} }) {
     if (!ctx.repo.get('inspectionTemplates', templateId)) return 'not_found';
     for (const k of Object.keys(changes)) if (!['name', 'targetKind', 'active'].includes(k)) return 'invalid_field';
@@ -49,7 +49,7 @@ export const templateUpdate = {
 };
 
 export const addItem = {
-  cap: 'configure',
+  cap: 'managePlans',
   validate(ctx, { templateId, text, failProblemCode }) {
     if (!ctx.repo.get('inspectionTemplates', templateId)) return 'not_found';
     if (String(text || '').trim().length < 3) return 'text_required';
@@ -66,7 +66,7 @@ export const addItem = {
 };
 
 export const removeItem = {
-  cap: 'configure',
+  cap: 'managePlans',
   validate(ctx, { templateId, itemId }) {
     const t = ctx.repo.get('inspectionTemplates', templateId);
     return t && t.items.some((i) => i.id === itemId) ? null : 'not_found';

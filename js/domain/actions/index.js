@@ -8,6 +8,7 @@ import * as docs from './documents.js';
 import * as pm from './pm.js';
 import * as ins from './inspections.js';
 import * as auth from './auth.js';
+import * as emp from './employees.js';
 
 export function registerCoreActions(d) {
   d.register('equipment.setStatus', equipment.setStatus);
@@ -47,6 +48,15 @@ export function registerCoreActions(d) {
   d.register('auth.login', auth.login);
   d.register('auth.logout', auth.logout);
   d.register('auth.changePin', auth.changePin);
+  d.register('employee.create', emp.create);
+  d.register('employee.update', emp.update);
+  d.register('employee.setActive', emp.setActive);
+  d.register('employee.setRole', emp.setRole);
+  d.register('employee.setOverrides', emp.setOverrides);
+  d.register('employee.setResponsibilities', emp.setResponsibilities);
+  d.register('department.create', emp.deptCreate);
+  d.register('department.update', emp.deptUpdate);
+  d.register('role.setCap', emp.roleSetCap);
   d.register('pmTemplate.create', pm.templateCreate);
   d.register('pmTemplate.update', pm.templateUpdate);
   d.register('pm.apply', pm.apply);

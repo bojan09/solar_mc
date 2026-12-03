@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fixture } from './fixture.js';
+import { roles } from './fixture.js';
 import { partQty } from '../../js/domain/inventory.js';
 import { onOrderQty, reorderQty, poTotal, lineOpen } from '../../js/domain/purchasing.js';
 
@@ -12,7 +13,7 @@ test('employees are read-only for inventory and purchasing by default', async ()
   assert.equal(f.d.dispatch('stock.adjust', { partId: PART, delta: -1, reason: 'count' }, f.emp).error, 'forbidden');
   assert.equal(f.d.dispatch('part.create', newPart, f.emp).error, 'forbidden');
   assert.equal(f.d.dispatch('po.create', { supplierId: 'sup_sts' }, f.emp).error, 'forbidden');
-  const g = await fixture({ settings: { employeePerms: { manageInventory: true, managePOs: true, woAttachments: true } } });
+  const g = await fixture({ settings: { roles: roles({ technician: { add: ['manageInventory', 'managePOs'] } }) } });
   assert.equal(g.d.dispatch('stock.adjust', { partId: PART, delta: -1, reason: 'count' }, g.emp).ok, true);
   assert.equal(g.d.dispatch('po.create', { supplierId: 'sup_sts' }, g.emp).ok, true);
 });
