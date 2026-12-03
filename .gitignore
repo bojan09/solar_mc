@@ -1,0 +1,4 @@
+node_modules/
+data/seed.json
+test-results/
+*.log
