@@ -1,0 +1,19 @@
+# Static site, no dependencies. The build only copies runtime files into dist/.
+[build]
+  command = "node tools/build.mjs"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(self), microphone=(), geolocation=()"
+    # Prototype with synthetic data: keep it out of search engines.
+    X-Robots-Tag = "noindex, nofollow"
+    # No hashed filenames yet, so always revalidate to pick up new deploys.
+    Cache-Control = "public, max-age=0, must-revalidate"
