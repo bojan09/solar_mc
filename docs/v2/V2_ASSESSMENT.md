@@ -161,7 +161,7 @@ The target is Postgres. Every table has `org_id`, ULID-style `id`, `created_at/b
 
 ## 6. Technical risks
 
-1. **Backend choice and cost.** V2 needs authentication, server-side enforcement, secure files, constraints and transactions. That cannot be done on Netlify static hosting alone.
+1. **Backend choice and cost.** *(Resolved in §8: no backend during the prototype.)* V2 needs authentication, server-side enforcement, secure files, constraints and transactions. That cannot be done on Netlify static hosting alone.
    - **Recommended:** Supabase (Postgres + Auth + Storage + Row Level Security). The frontend stays vanilla JS plus one vendored client library.
    - **Free tier issues:** it pauses after 7 days without activity and has no point-in-time backups. Production needs Pro (about $25/month). [Likely]
    - **Conflict:** this collides with "no paid infrastructure". The zero-licence alternative is self-hosting Postgres + PostgREST + GoTrue on a company server, which brings operations work.
@@ -214,8 +214,15 @@ The target is Postgres. Every table has `org_id`, ULID-style `id`, `created_at/b
 
 The prompt lists 2.8 before 2.9. I invert them because a plan's output *is* a work order or inspection; building plans first would mean building against a WO model that is about to change.
 
-## 8. Decision needed before V2.1 starts
+## 8. Decision (2026-12-03): no backend during the prototype
 
-**The backend.** Recommendation: Supabase, in a **new organisation owned by the solar company** (free while building; Pro before go-live).
-- **Strongest argument against:** vendor lock-in and a monthly cost.
-- **Mitigation:** the schema is plain Postgres, and the frontend talks to it through one repository adapter, so moving to self-hosted Postgres later is a contained change.
+The client decided that V2 stays a browser-only prototype. Supabase or another backend comes with production.
+
+What this means for V2:
+- Data stays in IndexedDB behind the existing repository interface (`get/all/where/put/remove`). Production swaps the adapter for the server API.
+- **Authentication:** a local sign-in screen (choose an employee, PIN for the demo) replaces the user switcher. It is labelled as prototype sign-in.
+- **Permissions:** enforced in the single write path (`dispatch` → `can()`) and in route guards. This is the code that moves to the server in production.
+- **§8 limit:** without a server, someone with browser dev tools can bypass any check, so V2 cannot meet §8 ("never gain access … by manipulating requests"). This is accepted for the prototype and closed in production.
+- **Schema:** designed as in §4 (Postgres-shaped records, IDs, constraints written as domain invariants plus tests), so the production migration is a translation, not a redesign.
+- **Files:** stay as data URLs in IndexedDB (5 MB per file); production moves them to object storage.
+- The recommended order in §7 is unchanged. In 2.1, replace "Supabase project, auth, RLS" with "schema versioning + migrations of the local store, prototype sign-in, route guards".
