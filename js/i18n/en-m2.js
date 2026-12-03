@@ -83,7 +83,7 @@ export default {
     approval: { approved: 'Request for {code} approved', rejected: 'Request for {code} rejected' },
   },
   dash: { openWos: 'Open work orders', overdueWos: 'Overdue', unassignedWos: 'Unassigned', pendingApprovals: 'Pending approvals', lowStock: 'Low-stock parts', recentWos: 'Recent work orders', maintenance: 'Maintenance' },
-  profile: { reportFault: 'Report fault', replace: 'Replace unit', install: 'Install unit', transfer: 'Transfer' },
+  profile: { reportFault: 'Report fault', replace: 'Replace unit', install: 'Install unit', transfer: 'Transfer', replaces: 'Replaces', replacedBy: 'Replaced by' },
   err: {
     title_required: 'Title must be at least 3 characters.', invalid_priority: 'Invalid priority.',
     priority_reason_required: 'Give a reason for changing the suggested priority.', invalid_code: 'Invalid failure code.',

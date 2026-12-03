@@ -83,7 +83,7 @@ export default {
     approval: { approved: 'Барањето за {code} е одобрено', rejected: 'Барањето за {code} е одбиено' },
   },
   dash: { openWos: 'Отворени работни налози', overdueWos: 'Задоцнети', unassignedWos: 'Недоделени', pendingApprovals: 'Одобрувања на чекање', lowStock: 'Делови со ниска залиха', recentWos: 'Последни работни налози', maintenance: 'Одржување' },
-  profile: { reportFault: 'Пријави дефект', replace: 'Замени единица', install: 'Инсталирај единица', transfer: 'Премести' },
+  profile: { reportFault: 'Пријави дефект', replace: 'Замени единица', install: 'Инсталирај единица', transfer: 'Премести', replaces: 'Ја заменува', replacedBy: 'Заменета со' },
   err: {
     title_required: 'Насловот мора да има најмалку 3 знаци.', invalid_priority: 'Невалиден приоритет.',
     priority_reason_required: 'Наведете причина за промена на предложениот приоритет.', invalid_code: 'Невалиден код за дефект.',

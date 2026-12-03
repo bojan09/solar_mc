@@ -3,6 +3,12 @@ import { icon } from '../icons.js';
 import * as H from '../../domain/hierarchy.js';
 import { pill, statusBadge, statusBar, orderedCounts } from '../components/badge.js';
 import { dataTable } from '../components/table.js';
+import { woStatusBadge, priorityBadge } from '../components/woBadges.js';
+import { qrSvg } from '../components/qr.js';
+import { qrUrl, qrHash } from '../../domain/qr.js';
+import { isOverdue, woCost } from '../../domain/workorders.js';
+import { PRIORITIES } from '../../domain/priority.js';
+import { codeLabel } from '../../domain/taxonomy.js';
 
 export function hrefFor(p) {
   if (!p) return '#/';
@@ -21,11 +27,13 @@ export function crumbs(app, p) {
 
 export const userName = (app, id) => app.repo.get('users', id)?.name || app.t('common.system');
 
-export function auditText(app, a) {
-  const params = {};
-  for (const [k, v] of Object.entries(a.summary?.params || {})) params[k] = v && typeof v === 'object' && v.t ? app.t(v.t) : v;
-  return app.t(a.summary?.key || 'audit.unknown', params);
+export function tParams(app, params = {}) {
+  const out = {};
+  for (const [k, v] of Object.entries(params)) out[k] = v && typeof v === 'object' && v.t ? app.t(v.t) : v;
+  return out;
 }
+
+export const auditText = (app, a) => app.t(a.summary?.key || 'audit.unknown', tParams(app, a.summary?.params));
 
 export function auditTimeline(app, entries) {
   if (!entries.length) return html`<div class="empty-state">${app.t('activity.empty')}</div>`;
@@ -79,7 +87,6 @@ export function installationTable(app, installations, mode) {
     html`<tr><td>${cell(i)}</td><td>${i18n.date(i.from)}</td><td>${i.to ? i18n.date(i.to) : pill(t('common.current'), 'ok')}</td></tr>`)}</tbody></table></div>`;
 }
 
-// Inverters under any position (site or block), as a sortable/searchable table.
 export function invertersTable(app, rootId, tableId) {
   const { repo, t, i18n } = app;
   const rows = H.subtree(repo, rootId).filter((p) => p.kind === 'inverter').map((p) => {
@@ -113,4 +120,69 @@ export function blocksTable(app, siteId) {
   ];
   const id = `blocks-${siteId}`;
   return html`<section class="card flush">${dataTable(app, { id, columns: cols, rows, state: app.tableState(id, { sort: 'code' }) })}</section>`;
+}
+
+// ---- Work orders ----
+export function woRows(app, wos) {
+  const { repo } = app;
+  const today = app.clock.todayIso();
+  return wos.map((w) => ({
+    ...w, code: repo.get('positions', w.positionId)?.code || '', site: repo.get('positions', w.siteId)?.code || '',
+    assignee: w.assigneeId ? userName(app, w.assigneeId) : '', overdue: isOverdue(w, today), total: woCost(repo, w.id).total,
+  }));
+}
+
+export function woColumns(app) {
+  const { t, i18n } = app;
+  return [
+    { key: 'number', label: t('wo.number'), render: (r) => html`<a class="mono" href="#/work-orders/${r.id}">${r.number}</a>` },
+    { key: 'title', label: t('wo.title') },
+    { key: 'code', label: t('common.position'), render: (r) => html`<span class="mono">${r.code}</span>` },
+    { key: 'priority', label: t('wo.priority'), text: (r) => t(`priority.${r.priority}`), sortValue: (r) => PRIORITIES.indexOf(r.priority), render: (r) => priorityBadge(app, r.priority) },
+    { key: 'status', label: t('common.status'), text: (r) => t(`wo.status.${r.status}`), render: (r) => html`${woStatusBadge(app, r.status)}${r.overdue ? html` <span class="badge badge-danger">${t('wo.overdue')}</span>` : ''}` },
+    { key: 'assignee', label: t('wo.assignee'), render: (r) => r.assignee || html`<span class="muted">${t('wo.unassigned')}</span>` },
+    { key: 'reportedAt', label: t('wo.reported'), searchable: false, render: (r) => i18n.date(r.reportedAt) },
+    { key: 'dueDate', label: t('wo.due'), searchable: false, render: (r) => i18n.date(r.dueDate) },
+    { key: 'total', label: t('wo.cost'), num: true, searchable: false, render: (r) => i18n.money(r.total) },
+  ];
+}
+
+export function woTable(app, wos, id) {
+  return html`<section class="card flush">${dataTable(app, { id, columns: woColumns(app), rows: woRows(app, wos), state: app.tableState(id, { sort: 'reportedAt', dir: 'desc', pageSize: 15 }), empty: app.t('wo.none') })}</section>`;
+}
+
+// ---- QR ----
+export function qrPanel(app, id, label, help) {
+  const url = qrUrl(location.href, id);
+  return html`<div class="card"><div class="qr-panel"><div class="qr-img">${qrSvg(url, { size: 220, label })}</div>
+    <div class="stack" style="flex:1;min-width:240px"><p>${help}</p><p class="muted small">${app.t('qr.help')}</p>
+      <dl class="dl"><dt>ID</dt><dd class="mono small">${id}</dd><dt>${app.t('qr.encoded')}</dt><dd class="mono small">${url}</dd></dl>
+      <div class="btn-row">
+        <button class="btn btn-sm" type="button" data-action="qrPng" data-id="${id}" data-label="${label}">${icon('download', 14)}${app.t('common.downloadPng')}</button>
+        <button class="btn btn-sm" type="button" data-action="qrSvg" data-id="${id}" data-label="${label}">${icon('download', 14)}${app.t('common.downloadSvg')}</button>
+        <a class="btn btn-sm" href="${qrHash(id)}">${icon('qr-code', 14)}${app.t('scan.simulate')}</a>
+      </div></div></div></div>`;
+}
+
+// ---- Lifecycle ----
+function lifecycleText(app, e) {
+  const { t, repo } = app;
+  const unitLink = (id) => (id ? html` <a class="mono" href="#/units/${id}">${repo.get('equipment', id)?.serial || ''}</a>` : '');
+  const woLink = html` <a class="mono" href="#/work-orders/${e.woId}">${e.number}</a>`;
+  switch (e.kind) {
+    case 'installed': return e.replacesId ? html`${t('lifecycle.ev.installedReplacing', { code: e.code })}${unitLink(e.replacesId)}` : t('lifecycle.ev.installed', { code: e.code });
+    case 'transferred': return t('lifecycle.ev.transferred', { code: e.code });
+    case 'removed': return t('lifecycle.ev.removed', { code: e.code });
+    case 'replaced': return html`${t('lifecycle.ev.replaced', { code: e.code, disposition: t(`lifecycle.${e.disposition}`) })}${unitLink(e.replacedById)}`;
+    case 'repaired': return html`${t('lifecycle.ev.repaired')} —${woLink} · ${codeLabel(repo, e.remedyCode, app.i18n.lang)}`;
+    case 'inspected': return html`${t('lifecycle.ev.inspected')} —${woLink}`;
+    case 'status': return html`${t('lifecycle.ev.status', { from: t(`status.${e.from}`), to: t(`status.${e.to}`) })}${e.reason ? html` · “${e.reason}”` : ''}`;
+    case 'warranty': return t('lifecycle.ev.warranty', { status: t(`warranty.status.${e.status}`) });
+    default: return e.kind;
+  }
+}
+
+export function lifecycleList(app, events) {
+  if (!events.length) return html`<div class="empty-state">—</div>`;
+  return html`<ol class="timeline">${[...events].reverse().map((e) => html`<li><div><div>${lifecycleText(app, e)}</div><div class="when">${app.i18n.dateTime(e.at)}</div></div></li>`)}</ol>`;
 }

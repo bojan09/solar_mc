@@ -1,10 +1,11 @@
 import { html } from '../html.js';
+import { icon } from '../icons.js';
 import * as H from '../../domain/hierarchy.js';
 import { kpiTile, card } from '../components/cards.js';
 import { orderedCounts } from '../components/badge.js';
 import { statusPanel } from '../components/statusPanel.js';
 import { tabsNav } from '../components/tabs.js';
-import { crumbs, auditTimeline, notFound, editButton, editPosition, invertersTable, byAtDesc } from './common.js';
+import { crumbs, auditTimeline, notFound, editButton, editPosition, invertersTable, byAtDesc, woTable, qrPanel } from './common.js';
 
 export const title = (app, { id }) => app.repo.get('positions', id)?.code || app.t('notfound.title');
 
@@ -13,11 +14,14 @@ export function render(app, { id }, query) {
   const b = repo.get('positions', id);
   if (!b || b.kind !== 'block') return notFound(app);
   const site = H.siteOf(repo, b.id);
-  const tabs = [['overview', t('common.overview')], ['history', t('common.history')]];
+  const tabs = [['overview', t('common.overview')], ['workorders', t('wo.workOrders')], ['qr', t('qr.title')], ['history', t('common.history')]];
   const tab = tabs.some(([k]) => k === query.tab) ? query.tab : 'overview';
-  const head = html`${crumbs(app, b)}<div class="page-head"><div><h1 class="mono">${b.code}</h1><div class="sub"><span>${b.name}</span>·<a href="#/sites/${site.id}">${site.name}</a></div></div><div class="page-actions">${editButton(app, b.id)}</div></div>${tabsNav(tabs, tab, `#/blocks/${b.id}`)}`;
+  const report = app.can('createWO') ? html`<a class="btn btn-primary" href="#/work-orders/new?position=${b.id}">${icon('alert-triangle', 16)}${t('profile.reportFault')}</a>` : '';
+  const head = html`${crumbs(app, b)}<div class="page-head"><div><h1 class="mono">${b.code}</h1><div class="sub"><span>${b.name}</span>·<a href="#/sites/${site.id}">${site.name}</a></div></div><div class="page-actions">${report}${editButton(app, b.id)}</div></div>${tabsNav(tabs, tab, `#/blocks/${b.id}`)}`;
+  const ids = new Set(H.subtree(repo, b.id).map((p) => p.id));
+  if (tab === 'workorders') return html`${head}${woTable(app, repo.where('workOrders', (w) => ids.has(w.positionId)), `block-wo-${b.id}`)}`;
+  if (tab === 'qr') return html`${head}${qrPanel(app, b.id, b.code, t('qr.positionHelp'))}`;
   if (tab === 'history') {
-    const ids = new Set(H.subtree(repo, b.id).map((p) => p.id));
     const entries = repo.all('audit').filter((a) => ids.has(a.positionId) || a.entityId === b.id).sort(byAtDesc);
     return html`${head}${card({ title: t('common.history'), icon: 'activity', body: auditTimeline(app, entries) })}`;
   }

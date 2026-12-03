@@ -5,7 +5,11 @@ import { card } from '../components/cards.js';
 import { statusBadge, statusInfo, pill } from '../components/badge.js';
 import { tabsNav } from '../components/tabs.js';
 import { dataTable } from '../components/table.js';
-import { crumbs, auditTimeline, hrefFor, notFound, editButton, editPosition, installationTable, byAtDesc } from './common.js';
+import { lifecycleEvents } from '../../domain/lifecycle.js';
+import { crumbs, auditTimeline, hrefFor, notFound, editButton, editPosition, installationTable, byAtDesc, woTable, qrPanel, lifecycleList } from './common.js';
+import { replaceDialog, installDialog } from './equipmentActions.js';
+
+const UNIT_KINDS = ['inverter', 'module'];
 
 export const title = (app, { id }) => app.repo.get('positions', id)?.code || app.t('notfound.title');
 
@@ -17,20 +21,31 @@ export function render(app, { id }, query) {
   const eq = H.currentEquipment(repo, p.id);
   const m = eq && repo.get('models', eq.modelId);
   const kids = H.childrenOf(repo, p.id);
-  const tabs = [['overview', t('common.overview')], ...(kids.length ? [['contents', t('common.contents')]] : []), ['history', t('common.history')]];
+  const tabs = [['overview', t('common.overview')], ...(kids.length ? [['contents', t('common.contents')]] : []), ['workorders', t('wo.workOrders')],
+    ...(eq ? [['lifecycle', t('lifecycle.title')]] : []), ...(UNIT_KINDS.includes(p.kind) ? [['qr', t('qr.title')]] : []), ['history', t('common.history')]];
   const tab = tabs.some(([k]) => k === query.tab) ? query.tab : 'overview';
-  const statusBtn = eq && app.can('editRecords')
-    ? html`<button class="btn btn-primary" type="button" data-action="changeStatus" data-id="${eq.id}">${icon('wrench', 16)}${t('profile.changeStatus')}</button>` : '';
-  const head = html`${crumbs(app, p)}<div class="page-head"><div><h1 class="mono">${p.code}</h1><div class="sub">${pill(t(`kind.${p.kind}`), 'info')}<span>${p.name}</span>${eq ? statusBadge(app, eq.status) : ''}</div></div><div class="page-actions">${statusBtn}${editButton(app, p.id)}</div></div>${tabsNav(tabs, tab, `#/positions/${p.id}`)}`;
-  if (tab === 'contents') return html`${head}${contents(app, p, kids)}`;
-  if (tab === 'history') return html`${head}${history(app, p)}`;
-  return html`${head}${overview(app, p, eq, m)}`;
+  const btns = [];
+  if (app.can('createWO')) btns.push(html`<a class="btn btn-primary" href="#/work-orders/new?position=${p.id}">${icon('alert-triangle', 16)}${t('profile.reportFault')}</a>`);
+  if (eq && app.can('editRecords')) btns.push(html`<button class="btn" type="button" data-action="changeStatus" data-id="${eq.id}">${icon('wrench', 16)}${t('profile.changeStatus')}</button>`);
+  if (UNIT_KINDS.includes(p.kind) && eq) btns.push(html`<button class="btn" type="button" data-action="replace" data-id="${p.id}">${icon('repeat', 16)}${t('profile.replace')}</button>`);
+  if (UNIT_KINDS.includes(p.kind) && !eq) btns.push(html`<button class="btn" type="button" data-action="install" data-id="${p.id}">${icon('plus', 16)}${t('profile.install')}</button>`);
+  btns.push(editButton(app, p.id));
+  const head = html`${crumbs(app, p)}<div class="page-head"><div><h1 class="mono">${p.code}</h1><div class="sub">${pill(t(`kind.${p.kind}`), 'info')}<span>${p.name}</span>${eq ? statusBadge(app, eq.status) : statusBadge(app, 'empty')}</div></div><div class="page-actions">${btns}</div></div>${tabsNav(tabs, tab, `#/positions/${p.id}`)}`;
+  let body;
+  if (tab === 'contents') body = contents(app, p, kids);
+  else if (tab === 'workorders') {
+    const ids = new Set(H.subtree(repo, p.id).map((x) => x.id));
+    body = woTable(app, repo.where('workOrders', (w) => ids.has(w.positionId)), `pos-wo-${p.id}`);
+  } else if (tab === 'lifecycle') body = card({ title: t('lifecycle.title'), icon: 'history', body: lifecycleList(app, lifecycleEvents(repo, eq.id)) });
+  else if (tab === 'qr') body = qrPanel(app, p.id, p.code, t('qr.positionHelp'));
+  else if (tab === 'history') body = history(app, p);
+  else body = overview(app, p, eq, m);
+  return html`${head}${body}`;
 }
 
 function overview(app, p, eq, m) {
   const { repo, t, i18n } = app;
-  const today = app.clock.todayIso();
-  const inWarranty = eq && eq.warrantyEnd >= today;
+  const inWarranty = eq && eq.warrantyEnd >= app.clock.todayIso();
   const unit = eq
     ? html`<dl class="dl">
       <dt>${t('common.manufacturer')}</dt><dd>${m.manufacturer}</dd>
@@ -45,7 +60,7 @@ function overview(app, p, eq, m) {
   const add = (k, v) => specs.push(html`<dt>${k}</dt><dd>${v}</dd>`);
   const c = H.countByKind(repo, p.id);
   if (p.kind === 'inverter' && m) { add(t('profile.ratedKw'), `${m.ratedKw} kW`); add(t('profile.mppts'), m.mppts); }
-  if (p.kind === 'inverter' || p.kind === 'mppt' || p.kind === 'string') {
+  if (['inverter', 'mppt', 'string'].includes(p.kind)) {
     add(t('profile.dcKwp'), `${i18n.num(H.kwp(repo, p.id), { maximumFractionDigits: 2 })} kWp`);
     if (c.string && p.kind !== 'string') add(t('profile.strings'), c.string);
     if (c.module) add(t('profile.modules'), c.module);
@@ -62,7 +77,7 @@ function contents(app, p, kids) {
   const { repo, t, i18n } = app;
   const rows = kids.map((k) => {
     const e = H.currentEquipment(repo, k.id);
-    return { id: k.id, kind: k.kind, code: k.code, name: k.name, status: e?.status || null, kwp: H.kwp(repo, k.id) };
+    return { id: k.id, kind: k.kind, code: k.code, name: k.name, status: e?.status || (UNIT_KINDS.includes(k.kind) ? 'empty' : null), kwp: H.kwp(repo, k.id) };
   });
   const cols = [
     { key: 'code', label: t('common.code'), render: (r) => html`<a class="mono" href="#/positions/${r.id}">${r.code}</a>` },
@@ -87,6 +102,7 @@ export const actions = {
   async changeStatus(app, el) {
     const { t } = app;
     const eq = app.repo.get('equipment', el.dataset.id);
+    const pos = H.currentPosition(app.repo, eq.id);
     const values = await app.form({
       title: t('profile.changeStatus'),
       fields: [
@@ -97,7 +113,16 @@ export const actions = {
     });
     if (!values) return;
     const r = app.run('equipment.setStatus', { equipmentId: eq.id, status: values.status, reason: values.reason });
-    if (r.ok) app.toast(t('profile.statusChanged'));
+    if (!r.ok) return;
+    app.toast(t('profile.statusChanged'));
+    const f = r.result?.followUp;
+    if (f === 'auto') app.toast(t('wo.autoCreated', { number: r.result.woNumber }));
+    if (f === 'existing') app.toast(t('wo.existing'));
+    if (f === 'ask' && pos && app.can('createWO') && await app.confirm({ title: t('wo.askCreate'), body: t('wo.askCreateBody'), confirmLabel: t('wo.create') })) {
+      app.navigate(`#/work-orders/new?position=${pos.id}`);
+    }
   },
+  replace: (app, el) => replaceDialog(app, el.dataset.id),
+  install: (app, el) => installDialog(app, el.dataset.id),
   edit: (app, el) => editPosition(app, el.dataset.id),
 };
