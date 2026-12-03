@@ -1,35 +1,47 @@
 import { can } from './permissions.js';
 
 // Single write path. Handler shape:
-// { cap, validate(ctx, payload) -> errorCode|null, apply(ctx, payload) -> {
-//     writes: [{collection, record}], entityType, entityId, siteId, positionId,
-//     before, after, reason, summary: {key, params}, result, noop } }
+// { cap, validate(ctx, payload) -> null | code | {code, details},
+//   apply(ctx, payload) -> { writes:[{collection, record}], entityType, entityId, siteId, positionId,
+//     before, after, reason, summary:{key, params}, extraAudits?:[sameShape + action?],
+//     notify?:[{userId, event, title:{key, params}, link}], result?, noop? } }
 export function createDispatcher({ repo, clock, newId, bus }) {
   const handlers = new Map();
+  const audit = (ctx, name, x) => ({
+    id: newId('aud'), orgId: ctx.actor.orgId, at: ctx.now, actorId: ctx.actor.id, action: x.action || name,
+    entityType: x.entityType, entityId: x.entityId, siteId: x.siteId ?? null, positionId: x.positionId ?? null,
+    before: x.before ?? null, after: x.after ?? null, reason: x.reason ?? null, summary: x.summary,
+  });
   return {
     register(name, handler) { handlers.set(name, handler); },
     has: (name) => handlers.has(name),
-    dispatch(name, payload, actor) {
+    dispatch(name, payload = {}, actor) {
       const h = handlers.get(name);
       if (!h) return { ok: false, error: 'unknown_action' };
       const org = repo.get('orgs', actor?.orgId) || repo.all('orgs')[0];
       const settings = org?.settings || {};
       if (h.cap && !can(actor, h.cap, settings)) return { ok: false, error: 'forbidden' };
-      const ctx = { repo, actor, settings, org, now: clock.nowIso(), clock, newId };
+      const ctx = {
+        repo, actor, settings, org, clock, newId, now: clock.nowIso(), today: clock.todayIso(),
+        can: (cap) => can(actor, cap, settings),
+      };
       const err = h.validate ? h.validate(ctx, payload) : null;
-      if (err) return { ok: false, error: err };
+      if (err) return typeof err === 'string' ? { ok: false, error: err } : { ok: false, error: err.code, details: err.details || [] };
       const out = h.apply(ctx, payload);
       if (out.noop) return { ok: true, result: out.result, noop: true };
       for (const w of out.writes) repo.put(w.collection, w.record);
-      const audit = {
-        id: newId('aud'), orgId: actor.orgId, at: ctx.now, actorId: actor.id, action: name,
-        entityType: out.entityType, entityId: out.entityId, siteId: out.siteId ?? null,
-        positionId: out.positionId ?? null, before: out.before ?? null, after: out.after ?? null,
-        reason: out.reason ?? null, summary: out.summary,
-      };
-      repo.put('audit', audit);
-      bus?.emit('change', { action: name, audit });
-      return { ok: true, result: out.result, audit };
+      const main = audit(ctx, name, out);
+      repo.put('audit', main);
+      for (const x of out.extraAudits || []) repo.put('audit', audit(ctx, name, x));
+      for (const n of out.notify || []) {
+        if (n.userId === actor.id) continue;
+        repo.put('notifications', {
+          id: newId('ntf'), orgId: actor.orgId, userId: n.userId, event: n.event, title: n.title,
+          link: n.link || null, at: ctx.now, readAt: null, channel: 'inapp', actorId: actor.id,
+        });
+      }
+      bus?.emit('change', { action: name, audit: main });
+      return { ok: true, result: out.result, audit: main };
     },
   };
 }
