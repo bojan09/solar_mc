@@ -342,10 +342,10 @@ The UI hides controls the user lacks a permission for, but shows the explanation
 **Blocks and inverters:**
 - 3–6 blocks per site.
 - Inverter models: Huawei SUN2000-100KTL-M2 (100 kW, 10 MPPT), SMA Sunny Tripower CORE2 (110 kW, 12 MPPT), Sungrow SG110CX (110 kW, 9 MPPT).
-- Inverter count = kWp / 1.2 / rated kW, rounded. This gives about 95 inverters in total.
+- Inverter count = kWp / 1.2 / rated kW, rounded. This gives 94 inverters in total (SK01 20, BT01 36, ST01 10, KV01 5, SR01 23).
 
 **Detail depth:**
-- SK01 has the full hierarchy: MPPT → strings (strings per MPPT sized so DC kWp per inverter ≈ rated kW × 1.2, 20–24 modules per string) → module positions. Each module has a serial and a flash-test Pmax (Wp ±3W around 550). That is roughly 4,360 modules.
+- SK01 has the full hierarchy: MPPT → strings (strings per MPPT sized so DC kWp per inverter ≈ rated kW × 1.2, 20–24 modules per string) → module positions. Each module has a serial and a flash-test Pmax (Wp ±3W around 550). That is 4,400 modules (20 inverters × 10 strings × 22).
 - Other sites stop at inverter level, which demonstrates the optional depth.
 
 **Users:**
@@ -410,6 +410,6 @@ The UI hides controls the user lacks a permission for, but shows the explanation
 ## 12. Risks
 
 - **Scope.** Mitigation: milestones with exit gates. Modules 3–5 are kept thin but every flow in them is complete.
-- **IndexedDB volume** (about 4,360 modules plus history). Mitigation: bulk insert inside one transaction, an in-memory cache, and tables that virtualise or paginate (50 rows per page).
+- **IndexedDB volume** (about 4,400 modules plus history). Mitigation: bulk insert inside one transaction, an in-memory cache, and tables that virtualise or paginate (50 rows per page).
 - **Vanilla UI complexity.** Mitigation: one `h()` helper, delegated events, a full re-render of the view only on change. Views are kept small.
 - **Synthetic data credibility.** Mitigation: realistic models and codes, MKD figures checked against local labour rates, and a visible "Synthetic" label. Real-data ingestion goes through `tools/seed.js` later. Gaps are listed in `docs/gaps.md`.
