@@ -5,6 +5,13 @@ export function compile(routes) {
   }));
 }
 
+// Route guard: signed out → sign-in screen; route capability missing → "No access" page.
+export function access(route, user, can) {
+  if (!user) return 'login';
+  if (route?.cap && !can(route.cap)) return 'forbidden';
+  return 'ok';
+}
+
 export function matchRoute(compiled, hash) {
   const rawHash = String(hash || '').replace(/^#/, '') || '/';
   const [path, qs = ''] = rawHash.split('?');

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startServer } from '../../tools/serve.mjs';
+import { prepareContext, signIn, switchUser } from './helpers.js';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -17,11 +18,13 @@ test.after(async () => { await browser?.close(); server?.close(); });
 async function open(locale = 'en-GB', opts = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale, acceptDownloads: true, ...opts });
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  await prepareContext(ctx, locale.startsWith('mk') ? null : 'en');
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/fonts\.g|ERR_FAILED/.test(m.text())) errors.push(m.text()); });
   await page.goto(base);
+  await signIn(page);
   await page.waitForSelector('.kpi-value', { timeout: 30000 });
   return { page, ctx, errors };
 }
@@ -63,9 +66,7 @@ test('documents: admin uploads, opens list, downloads and deletes; employee is r
   await page.waitForSelector('.toast:has-text("Document deleted")');
   assert.equal(await page.$$eval('main table.dt tbody tr', (r) => r.length), 3);
 
-  await page.click('[data-menu="user"]');
-  await page.click('[data-user="usr_e1"]');
-  await page.waitForSelector('.userbtn:has-text("Марија Трајковска")');
+  await switchUser(page, 'usr_e1', 'Марија Трајковска');
   await go(page, `#/sites/${site}?tab=documents`, '.card');
   assert.deepEqual(await page.$$eval('#doc-kind option', (o) => o.map((x) => x.value)), ['photo']);
   assert.equal(await page.isVisible('button[data-action="docRemove"]'), false);

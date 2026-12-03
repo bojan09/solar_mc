@@ -4,7 +4,7 @@
 .brand .logo { color: var(--brand); }
 .nav-group { margin-bottom: var(--sp-4); }
 .nav-group-label { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .06em; color: var(--nav-muted); padding: 0 var(--sp-3) var(--sp-1); }
-.nav-item { display: flex; align-items: center; gap: var(--sp-3); padding: 10px var(--sp-3); border-radius: var(--r-sm); color: var(--nav-text); font-size: var(--fs-md); min-height: 44px; transition: background var(--dur) var(--ease); }
+.nav-item { display: flex; align-items: center; gap: var(--sp-3); padding: 8px var(--sp-3); border-radius: var(--r-sm); color: var(--nav-text); font-size: var(--fs-md); min-height: 40px; transition: background var(--dur) var(--ease); }
 .nav-item:hover { background: var(--nav-item-active); color: var(--nav-text-active); text-decoration: none; }
 .nav-item[aria-current="page"] { background: var(--nav-item-active); color: var(--nav-text-active); box-shadow: inset 3px 0 0 var(--brand); }
 .sidebar-foot { margin-top: auto; font-size: var(--fs-xs); color: var(--nav-muted); padding: var(--sp-3); }
@@ -14,7 +14,7 @@
 .topbar .search input { width: 100%; height: 40px; padding: 0 var(--sp-3) 0 38px; border: 1px solid var(--border); border-radius: var(--r-full); background: var(--surface); }
 .topbar .search svg { position: absolute; left: 13px; top: 12px; color: var(--text-3); pointer-events: none; }
 .topbar .spacer { flex: 1; }
-.main { padding: var(--sp-6); max-width: 1440px; width: 100%; margin: 0 auto; outline: none; }
+.main { padding: var(--sp-5); max-width: 1440px; width: 100%; margin: 0 auto; outline: none; }
 .bottomnav, .scrim, .topbar .menu-btn { display: none; }
 @media (max-width: 1023px) {
   .app { grid-template-columns: minmax(0, 1fr); }
@@ -42,3 +42,13 @@
 }
 /* Main receives programmatic focus on route change for screen readers; no visible ring. */
 .main:focus, .main:focus-visible { box-shadow: none; outline: none; }
+
+/* Prototype sign-in */
+.login { min-height: 100dvh; display: grid; place-items: center; padding: var(--sp-4); background: var(--bg); outline: none; }
+.login-card { width: 100%; max-width: 380px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow-1); padding: var(--sp-6); display: grid; gap: var(--sp-3); }
+.login-card .brand { display: flex; align-items: center; gap: var(--sp-2); font-weight: 700; font-size: var(--fs-lg); color: var(--text); }
+.login-card p { margin: 0; }
+.login-card h1 { margin: var(--sp-2) 0 0; font-size: var(--fs-xl); line-height: 1.2; }
+.login-card .err { color: var(--danger); font-size: var(--fs-sm); min-height: 1.2em; margin: 0; }
+.login-card .proto-note { display: flex; gap: var(--sp-2); align-items: flex-start; font-size: var(--fs-xs); color: var(--warn); background: var(--warn-soft); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-sm); margin: 0; }
+.login-lang { display: flex; gap: var(--sp-2); justify-content: center; }

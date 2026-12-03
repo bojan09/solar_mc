@@ -1,12 +1,15 @@
 import { createRepo } from './store/repo.js';
 import { openIdb } from './store/db.js';
 import { COLLECTIONS } from './store/collections.js';
-import { generateSeed, SEED_VERSION } from './seed/generate.js';
+import { generateSeed } from './seed/generate.js';
 import { createDispatcher } from './domain/dispatch.js';
 import { registerCoreActions } from './domain/actions/index.js';
 import { can } from './domain/permissions.js';
 import { DEFAULT_SETTINGS } from './domain/settings.js';
 import { SYSTEM_ACTOR } from './domain/pm.js';
+import { sessionValid } from './domain/auth.js';
+import { migrate, MIN_MIGRATABLE_SEED } from './store/migrations.js';
+import { session } from './ui/session.js';
 import { createClock } from './core/dates.js';
 import { createBus } from './core/events.js';
 import { createIdGen } from './core/ids.js';
@@ -27,11 +30,15 @@ export async function boot() {
   const adapter = await openIdb('solar-om', COLLECTIONS).catch((e) => { console.warn('IndexedDB unavailable, using memory only', e); return null; });
   const repo = createRepo(adapter);
   await repo.load();
-  const lang = prefs.get('lang') || (navigator.language?.toLowerCase().startsWith('mk') ? 'mk' : 'en');
-  const i18n = createI18n(dicts, lang);
-  if (repo.get('meta', 'seedVersion')?.value !== SEED_VERSION) {
+  // Macedonian is the master language (V2 §4); English is a saved per-device choice.
+  const i18n = createI18n(dicts, prefs.get('lang') || 'mk');
+  // Empty or pre-migration store → seed; otherwise upgrade in place, keeping the user's data.
+  const seedVersion = repo.get('meta', 'seedVersion')?.value;
+  if (!seedVersion || seedVersion < MIN_MIGRATABLE_SEED) {
     document.querySelector('.boot').textContent = i18n.t('app.loading');
     await reseed(repo);
+  } else {
+    migrate(repo);
   }
   const bus = createBus();
   const clock = createClock(() => repo.get('meta', 'simToday')?.value || null);
@@ -44,9 +51,11 @@ export async function boot() {
     t: (k, p) => i18n.t(k, p),
     org: () => repo.all('orgs')[0],
     settings: () => repo.all('orgs')[0]?.settings || DEFAULT_SETTINGS,
+    // Signed-in user, or null. Checked on every access, so expiry and deactivation take effect at once.
     get user() {
-      const u = repo.get('users', prefs.get('userId'));
-      return u && u.active ? u : repo.get('users', 'usr_admin');
+      const s = session.get();
+      const u = s && repo.get('users', s.userId);
+      return sessionValid(s, u, Date.now()) ? u : null;
     },
     can(cap) { return can(this.user, cap, this.settings()); },
     run(action, payload) {
@@ -70,5 +79,12 @@ export async function boot() {
   bus.on('change', ({ action }) => { if (PM_TRIGGERS.includes(action)) evaluatePm(); });
   evaluatePm();
   startShell(app);
+  let lastErr = 0;
+  const onError = (e) => {
+    console.error(e);
+    if (Date.now() - lastErr > 3000) { lastErr = Date.now(); app.toast(app.t('err.internal_error'), 'err'); }
+  };
+  window.addEventListener('error', (e) => onError(e.error || e.message));
+  window.addEventListener('unhandledrejection', (e) => onError(e.reason));
   return app;
 }

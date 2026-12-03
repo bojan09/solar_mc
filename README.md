@@ -1,6 +1,10 @@
 # SolarOps — Solar O&M prototype (V1)
 
-An interactive prototype of an asset and maintenance management system for a solar operator. All data is **synthetic**: it is generated deterministically in the browser and stored in IndexedDB. Use "Reset demo data" in the user menu to restore it.
+An interactive prototype of an asset and maintenance management system for a solar operator. All data is **synthetic**: it is generated deterministically in the browser and stored in IndexedDB. An administrator can use "Reset demo data" in the user menu to restore it.
+
+**Sign-in (prototype):** choose an employee and enter the demo PIN `1234`. PINs are stored only as salted SHA-256 hashes, and each user can change their PIN from the user menu. This is not a security boundary: the prototype has no server, and production replaces it with real authentication (`docs/v2/V2_ASSESSMENT.md` §8).
+
+**Language:** Macedonian is the default; English can be selected on the sign-in screen or in the top bar.
 
 ## Run locally
 
@@ -31,8 +35,8 @@ Camera scanning needs HTTPS, which Netlify provides by default.
 | Path | Purpose |
 |---|---|
 | `js/domain/` | Pure business rules: hierarchy, permissions, work orders, approvals, warranty, lifecycle, QR. No DOM access. |
-| `js/store/` | Repository (in-memory cache plus IndexedDB adapter) |
+| `js/store/` | Repository (in-memory cache plus IndexedDB adapter) and ordered schema migrations (`migrations.js`) |
 | `js/seed/` | Deterministic synthetic data generator |
 | `js/ui/` | Shell, router, components and views |
 | `js/i18n/` | English and Macedonian dictionaries |
-| `docs/` | Prompt, design spec, implementation plans, gaps register |
+| `docs/` | Prompts (V1, V2), design spec, implementation plans, V2 assessment and phase blueprints, gaps register |

@@ -25,9 +25,16 @@ export function createDispatcher({ repo, clock, newId, bus }) {
         repo, actor, settings, org, clock, newId, now: clock.nowIso(), today: clock.todayIso(),
         can: (cap) => can(actor, cap, settings),
       };
-      const err = h.validate ? h.validate(ctx, payload) : null;
+      let err, out;
+      try {
+        err = h.validate ? h.validate(ctx, payload) : null;
+        if (!err) out = h.apply(ctx, payload);
+      } catch (e) {
+        // Nothing has been written yet: writes happen only after apply returns.
+        console.error(`dispatch ${name} failed`, e);
+        return { ok: false, error: 'internal_error' };
+      }
       if (err) return typeof err === 'string' ? { ok: false, error: err } : { ok: false, error: err.code, details: err.details || [] };
-      const out = h.apply(ctx, payload);
       if (out.noop) return { ok: true, result: out.result, noop: true };
       for (const w of out.writes) repo.put(w.collection, w.record);
       for (const x of out.deletes || []) repo.remove(x.collection, x.id);

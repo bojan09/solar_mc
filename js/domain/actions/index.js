@@ -7,6 +7,7 @@ import * as inv from './inventory.js';
 import * as docs from './documents.js';
 import * as pm from './pm.js';
 import * as ins from './inspections.js';
+import * as auth from './auth.js';
 
 export function registerCoreActions(d) {
   d.register('equipment.setStatus', equipment.setStatus);
@@ -43,6 +44,9 @@ export function registerCoreActions(d) {
   d.register('doc.upload', docs.upload);
   d.register('doc.remove', docs.remove);
   d.register('wo.task', wo.task);
+  d.register('auth.login', auth.login);
+  d.register('auth.logout', auth.logout);
+  d.register('auth.changePin', auth.changePin);
   d.register('pmTemplate.create', pm.templateCreate);
   d.register('pmTemplate.update', pm.templateUpdate);
   d.register('pm.apply', pm.apply);

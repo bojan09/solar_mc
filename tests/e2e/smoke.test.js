@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startServer } from '../../tools/serve.mjs';
+import { prepareContext, signIn, switchUser } from './helpers.js';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -19,11 +20,13 @@ async function open(opts = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'en-GB', ...opts });
   // Block external fonts: tests must not depend on the network, and the app must work without them.
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  await prepareContext(ctx, 'en');
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/fonts\.g|ERR_FAILED/.test(m.text())) errors.push(m.text()); });
   await page.goto(base);
+  await signIn(page);
   await page.waitForSelector('.kpi-value', { timeout: 30000 });
   return { page, ctx, errors };
 }
@@ -119,11 +122,13 @@ test('mobile: bottom nav visible, drawer opens, no horizontal scroll', async () 
   await ctx.close();
 });
 
-test('switching user and resetting demo data', async () => {
+test('switching user and resetting demo data (reset is admin-only)', async () => {
   const { page, ctx } = await open();
+  await switchUser(page, 'usr_e1', 'Марија Трајковска');
   await page.click('[data-menu="user"]');
-  await page.click('[data-user="usr_e1"]');
-  await page.waitForSelector('.userbtn:has-text("Марија Трајковска")');
+  assert.equal(await page.isVisible('[data-action="resetData"]'), false);
+  await page.keyboard.press('Escape');
+  await switchUser(page, 'usr_admin', 'Александар Петровски');
   await page.click('[data-menu="user"]');
   await page.click('[data-action="resetData"]');
   await page.click('dialog button[type="submit"]');

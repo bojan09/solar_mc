@@ -1,4 +1,5 @@
 import { html } from './html.js';
+import { check } from '../core/validate.js';
 
 export function toast(message, kind = 'ok') {
   const box = document.getElementById('toasts');
@@ -10,7 +11,7 @@ export function toast(message, kind = 'ok') {
   setTimeout(() => el.remove(), kind === 'err' ? 6000 : 3500);
 }
 
-// fields: [{name, label, type: text|textarea|select|number|date, options:[{value,label}], value, required, placeholder, help}]
+// fields: [{name, label, type: text|textarea|select|number|date|password, options:[{value,label}], value, required, placeholder, help, rules:[validate.rules.*]}]
 // Resolves with {name: value} or null when cancelled.
 export function formDialog(app, { title, body = '', fields = [], submitLabel, danger = false }) {
   const dlg = document.getElementById('dialog');
@@ -42,8 +43,9 @@ export function formDialog(app, { title, body = '', fields = [], submitLabel, da
         const el = form.elements[f.name];
         const v = el.value.trim();
         values[f.name] = v;
-        const bad = f.required && !v;
-        dlg.querySelector(`#f-${f.name}-err`).textContent = bad ? t('err.required') : '';
+        const code = f.required && !v ? 'required' : check(v, f.rules);
+        const bad = !!code;
+        dlg.querySelector(`#f-${f.name}-err`).textContent = bad ? t(`err.${code}`) : '';
         el.setAttribute('aria-invalid', bad ? 'true' : 'false');
         if (bad && !firstBad) firstBad = el;
       }

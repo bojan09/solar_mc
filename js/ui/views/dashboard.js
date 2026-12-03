@@ -78,10 +78,12 @@ export function render(app) {
     ${kpiTile({ label: t('dash.openWos'), value: n(active.length), icon: 'wrench', href: '#/work-orders?filter=open' })}
     ${kpiTile({ label: t('dash.overdueWos'), value: n(overdue.length), icon: 'clock', tone: overdue.length ? 'danger' : undefined, href: '#/work-orders?filter=overdue' })}
     ${kpiTile({ label: t('dash.unassignedWos'), value: n(unassigned.length), icon: 'user-check', tone: unassigned.length ? 'warn' : undefined, href: '#/work-orders?filter=unassigned' })}
+    ${kpiTile({ label: t('dash.pendingApprovals'), value: n(pending.length), icon: 'clipboard-check', href: '#/approvals' })}
+  </section>
+  <section class="kpi-grid" aria-label="${t('dash.planned')}">
     ${kpiTile({ label: t('dash.pmDue'), value: n(pmDue), icon: 'calendar-check', tone: pmDue ? 'warn' : undefined, href: '#/maintenance?filter=due' })}
     ${kpiTile({ label: t('dash.pmOverdue'), value: n(pmOver), icon: 'calendar', tone: pmOver ? 'danger' : undefined, href: '#/maintenance?filter=overdue' })}
     ${kpiTile({ label: t('dash.toReview'), value: n(toReview), icon: 'clipboard-list', tone: toReview ? 'warn' : undefined, href: '#/inspections?filter=review' })}
-    ${kpiTile({ label: t('dash.pendingApprovals'), value: n(pending.length), icon: 'clipboard-check', href: '#/approvals' })}
     ${kpiTile({ label: t('dash.lowStock'), value: n(low.length), icon: 'package', tone: low.length ? 'warn' : undefined, href: '#/inventory?filter=low' })}
   </section>
   <div class="grid-3">

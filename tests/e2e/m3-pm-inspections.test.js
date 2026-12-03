@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startServer } from '../../tools/serve.mjs';
+import { prepareContext, signIn, switchUser } from './helpers.js';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -17,11 +18,13 @@ test.after(async () => { await browser?.close(); server?.close(); });
 async function open(opts = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'en-GB', ...opts });
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  await prepareContext(ctx, 'en');
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/fonts\.g|ERR_FAILED/.test(m.text())) errors.push(m.text()); });
   await page.goto(base);
+  await signIn(page);
   await page.waitForSelector('.kpi-value', { timeout: 30000 });
   return { page, ctx, errors };
 }
@@ -29,11 +32,7 @@ const go = async (page, hash, sel = '.page-head') => { await page.goto(`${base}$
 const toast = (page, text) => page.waitForSelector(`.toast:has-text("${text}")`);
 const submitDialog = (page) => page.click('dialog[open] button[type="submit"]');
 const ev = (page, fn, arg) => page.evaluate(fn, arg);
-async function asUser(page, id, name) {
-  await page.click('[data-menu="user"]');
-  await page.click(`[data-user="${id}"]`);
-  await page.waitForSelector(`.userbtn:has-text("${name}")`);
-}
+const asUser = (page, id, name) => switchUser(page, id, name);
 
 test('scenario 9: simulated date makes PM due → preventive WO → checklist → complete → next occurrence', async () => {
   const { page, ctx, errors } = await open();

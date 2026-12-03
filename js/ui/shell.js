@@ -1,6 +1,10 @@
 import { html } from './html.js';
 import { icon } from './icons.js';
-import { compile, matchRoute } from './router.js';
+import { compile, matchRoute, access } from './router.js';
+import { loginHtml } from './login.js';
+import { session } from './session.js';
+import { PIN_RE } from '../domain/auth.js';
+import { rules } from '../core/validate.js';
 import { ROUTES, NAV, BOTTOM } from './routes.js';
 import { toast, formDialog, confirmDialog } from './overlay.js';
 import { prefs } from './prefs.js';
@@ -27,14 +31,21 @@ export function startShell(app) {
   };
   const closeNav = () => root.querySelector('.app')?.setAttribute('data-nav-open', 'false');
 
-  function renderShell() {
+  function renderShell(loginError = '') {
     document.documentElement.lang = app.i18n.lang;
+    if (!app.user) {
+      current = null;
+      root.innerHTML = String(loginHtml(app, loginError));
+      document.title = `${app.t('auth.title')} · SolarOps`;
+      return;
+    }
     root.innerHTML = String(shellHtml(app));
     current = null;
     renderMain();
   }
 
   function renderMain() {
+    if (!app.user || !document.getElementById('main') || document.querySelector('.login')) { renderShell(); return; }
     const m = matchRoute(compiled, location.hash);
     const key = JSON.stringify([m.route.path, m.params, m.query]);
     const sameRoute = current?.key === key;
@@ -45,7 +56,7 @@ export function startShell(app) {
     const sel = focusId && typeof active.selectionStart === 'number' ? [active.selectionStart, active.selectionEnd] : null;
     let out;
     try {
-      out = current.view.render(app, m.params, m.query);
+      out = access(m.route, app.user, (c) => app.can(c)) === 'forbidden' ? noAccess(app) : current.view.render(app, m.params, m.query);
     } catch (err) {
       console.error(err);
       out = html`<div class="empty-state" role="alert">${app.t('err.render')}</div>`;
@@ -81,12 +92,26 @@ export function startShell(app) {
       pop.hidden = !open;
       el.setAttribute('aria-expanded', String(open));
     },
-    setLang(_, el) { app.i18n.setLang(el.dataset.lang); prefs.set('lang', el.dataset.lang); renderShell(); },
     setTheme(_, el) { prefs.set('theme', el.dataset.theme); applyTheme(); renderShell(); },
-    setUser(_, el) {
-      prefs.set('userId', el.dataset.user);
+    setLang(_, el) { app.i18n.setLang(el.dataset.lang); prefs.set('lang', el.dataset.lang); renderShell(); },
+    signOut() {
+      closeMenus();
+      if (app.user) app.dispatcher.dispatch('auth.logout', {}, app.user);
+      session.end();
       renderShell();
-      toast(app.t('user.switched', { name: app.user.name }));
+    },
+    async changePin() {
+      closeMenus();
+      const { t } = app;
+      const pinRule = rules.pattern(PIN_RE, 'invalid_pin_format');
+      const v = await app.form({ title: t('auth.changePin'), submitLabel: t('common.save'), fields: [
+        { name: 'current', label: t('auth.currentPin'), type: 'password', required: true },
+        { name: 'next', label: t('auth.newPin'), type: 'password', required: true, rules: [pinRule], help: t('auth.pinHelp') },
+        { name: 'confirm', label: t('auth.confirmPin'), type: 'password', required: true, rules: [pinRule] },
+      ] });
+      if (!v) return;
+      if (v.next !== v.confirm) { toast(t('err.pin_mismatch'), 'err'); return; }
+      if (app.run('auth.changePin', { current: v.current, next: v.next }).ok) toast(t('auth.pinChanged'));
     },
     async resetData() {
       closeMenus();
@@ -108,6 +133,29 @@ export function startShell(app) {
     tsearch(_, el) { const s = app.tableState(el.dataset.table); s.q = el.value; s.page = 1; renderMain(); },
   };
   const submits = {
+    login(_, form) {
+      const { t } = app;
+      const userId = form.elements.userId.value;
+      const pin = form.elements.pin.value.trim();
+      const user = userId && app.repo.get('users', userId);
+      if (!user || !pin) { renderShell(t('auth.missing')); return; }
+      const wait = session.lockedFor(userId);
+      if (wait) { renderShell(t('err.locked', { s: Math.ceil(wait / 1000) })); return; }
+      const r = app.dispatcher.dispatch('auth.login', { pin }, user);
+      if (!r.ok) {
+        session.fail(userId);
+        const w = session.lockedFor(userId);
+        renderShell(w ? t('err.locked', { s: Math.ceil(w / 1000) }) : t(`err.${r.error}`));
+        const sel = document.getElementById('login-user');
+        if (sel) sel.value = userId;
+        document.getElementById('login-pin')?.focus();
+        return;
+      }
+      session.clearFails(userId);
+      session.start(userId);
+      renderShell();
+      toast(t('auth.welcome', { name: user.name }));
+    },
     search(_, form) {
       const q = form.elements.q.value.trim();
       if (q) app.navigate(`#/search?q=${encodeURIComponent(q)}`);
@@ -144,7 +192,11 @@ export function startShell(app) {
     const fn = find(submits, form.dataset.submit);
     if (fn) fn(app, form, e);
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeMenus(); closeNav(); } });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { closeMenus(); closeNav(); }
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) || document.activeElement?.isContentEditable;
+    if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && document.getElementById('gsearch')) { e.preventDefault(); document.getElementById('gsearch').focus(); }
+  });
   window.addEventListener('hashchange', renderMain);
   app.bus.on('change', () => renderMain());
 
@@ -191,10 +243,10 @@ function shellHtml(app) {
           <span class="avatar" aria-hidden="true">${initials}</span><span class="who"><span>${u.name}</span><small>${t(`role.${u.role}`)}</small></span>${icon('chevron-down', 14)}
         </button>
         <div class="menu-pop" id="menu-user" role="menu" hidden>
-          <div class="lbl">${t('user.switch')}</div>
-          ${app.repo.all('users').filter((x) => x.active).map((x) =>
-            html`<button class="mi" type="button" role="menuitemradio" aria-checked="${x.id === u.id}" data-action="setUser" data-user="${x.id}">${icon('user', 16)}<span>${x.name} <small class="muted">· ${t(`role.${x.role}`)}</small></span></button>`)}
-          <hr><button class="mi" type="button" data-action="resetData">${icon('rotate-ccw', 16)}${t('user.reset')}</button>
+          <div class="lbl">${u.email || ''}</div>
+          <button class="mi" type="button" data-action="changePin">${icon('shield-check', 16)}${t('auth.changePin')}</button>
+          <button class="mi" type="button" data-action="signOut">${icon('arrow-right-left', 16)}${t('auth.signOut')}</button>
+          ${app.can('configure') ? html`<hr><button class="mi" type="button" data-action="resetData">${icon('rotate-ccw', 16)}${t('user.reset')}</button>` : ''}
         </div>
       </div>
     </header>
@@ -210,4 +262,9 @@ function shellHtml(app) {
 function simChip(app) {
   const sim = app.repo.get('meta', 'simToday')?.value;
   return sim ? html`<a class="chip warn" href="#/maintenance" title="${app.t('pm.simHelp')}">${icon('calendar', 14)}${app.t('app.simulated', { date: app.i18n.date(sim) })}</a>` : '';
+}
+
+function noAccess(app) {
+  const { t } = app;
+  return html`<div class="empty-state" role="alert">${icon('shield-check', 28)}<h1>${t('auth.noAccess')}</h1><p>${t('auth.noAccessBody', { role: t(`role.${app.user.role}`) })}</p><a class="btn" href="#/">${t('notfound.home')}</a></div>`;
 }

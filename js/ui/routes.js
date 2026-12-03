@@ -39,7 +39,7 @@ export const ROUTES = [
   { path: '/work-orders/:id', view: wo, nav: 'workOrders' },
   { path: '/approvals', view: approvals, nav: 'approvals' },
   { path: '/maintenance', view: pm, nav: 'pm' },
-  { path: '/maintenance/apply', view: pmApply, nav: 'pm' },
+  { path: '/maintenance/apply', view: pmApply, nav: 'pm', cap: 'configure' },
   { path: '/inspections', view: inspections, nav: 'inspections' },
   { path: '/inspections/templates/:id', view: insTemplate, nav: 'inspections' },
   { path: '/inspections/:id', view: inspection, nav: 'inspections' },

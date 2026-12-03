@@ -10,17 +10,18 @@
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 @media (pointer: coarse) { .btn { min-height: 44px; } .btn-icon { width: 44px; } }
 
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow-1); padding: var(--sp-5); min-width: 0; }
-.card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-4); }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow-1); padding: var(--sp-4); min-width: 0; }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-3); }
 .card-head h2 { display: flex; align-items: center; gap: var(--sp-2); }
 .card.flush { padding: 0; overflow: hidden; }
-.card.flush > .card-head { padding: var(--sp-4) var(--sp-5) 0; }
+.card.flush > .card-head { padding: var(--sp-3) var(--sp-4) 0; }
 
-.kpi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: var(--sp-3); margin-bottom: var(--sp-4); }
-.kpi { display: flex; flex-direction: column; gap: var(--sp-1); padding: var(--sp-4); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); color: var(--text); transition: border-color var(--dur) var(--ease); }
+.kpi-grid { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-bottom: var(--sp-4); }
+.kpi-grid > .kpi { flex: 1 1 150px; min-width: 0; }
+.kpi { display: flex; flex-direction: column; gap: 2px; padding: var(--sp-3) var(--sp-4); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); color: var(--text); transition: border-color var(--dur) var(--ease); }
 a.kpi:hover { border-color: var(--primary); text-decoration: none; }
 .kpi-label { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); color: var(--text-2); }
-.kpi-value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: var(--fs-2xl); font-weight: 600; line-height: 1.15; white-space: nowrap; }
+.kpi-value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: var(--fs-xl); font-weight: 600; line-height: 1.15; white-space: nowrap; }
 .kpi-sub { font-size: var(--fs-xs); color: var(--text-3); }
 .kpi.tone-ok .kpi-value { color: var(--ok); }
 .kpi.tone-warn .kpi-value { color: var(--warn); }
@@ -43,7 +44,7 @@ textarea.input { height: auto; min-height: 96px; padding: var(--sp-2) var(--sp-3
 
 .table-wrap { overflow-x: auto; position: relative; } /* contains .sr-only children so they cannot widen the page */
 table.dt { width: 100%; border-collapse: collapse; font-size: var(--fs-md); }
-.dt th, .dt td { padding: 10px var(--sp-3); border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+.dt th, .dt td { padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
 .dt th { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; color: var(--text-2); font-weight: 600; background: var(--surface-2); white-space: nowrap; }
 .dt th button { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
 .dt th button:focus-visible { box-shadow: var(--focus); }
@@ -59,7 +60,7 @@ table.dt { width: 100%; border-collapse: collapse; font-size: var(--fs-md); }
 .tabs a:hover { color: var(--text); text-decoration: none; }
 .tabs a[aria-current="page"] { color: var(--primary); border-bottom-color: var(--primary); }
 
-.page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-5); }
+.page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-4); }
 .page-head .sub { color: var(--text-2); font-size: var(--fs-md); margin-top: 6px; display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; }
 .page-actions { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
 .crumbs { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: var(--fs-sm); color: var(--text-2); margin-bottom: var(--sp-2); }

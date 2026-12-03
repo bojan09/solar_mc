@@ -4,10 +4,12 @@ import { DEFAULT_SETTINGS } from '../domain/settings.js';
 import { failureCodeRecords } from '../domain/taxonomy.js';
 import { addHistory } from './history.js';
 import { addDocuments } from './documents.js';
+import { withDemoPin } from '../domain/auth.js';
+import { SCHEMA_VERSION } from '../store/migrations.js';
 
 // SYNTHETIC DEMO DATA. Parameters are realistic for North Macedonian C&I / small-utility PV,
 // but no record represents a real asset. Replace with ingestion of real exports later (see docs/gaps.md).
-export const SEED_VERSION = 5;
+export const SEED_VERSION = 6;
 export const ORG_ID = 'org_sonce';
 const ADMIN = 'usr_admin';
 const STRING_LEN = 22;
@@ -55,7 +57,7 @@ export function generateSeed({ seed = 20261203, today = '2026-12-03' } = {}) {
   C.orgs.push({ id: ORG_ID, name: 'Сонце Енергија ДООЕЛ', currency: 'MKD', secondaryCurrency: 'EUR', settings: structuredClone(DEFAULT_SETTINGS), counters: { wo: 0 }, ...stamp(T) });
   for (const u of USERS) {
     const { key, ...rest } = u;
-    C.users.push({ id: `usr_${key}`, ...rest, permOverrides: {}, notificationPrefs: {}, ...stamp(T) });
+    C.users.push(withDemoPin({ id: `usr_${key}`, ...rest, permOverrides: {}, notificationPrefs: {}, ...stamp(T) }));
   }
   const model = {};
   for (const m of MODELS) {
@@ -157,6 +159,6 @@ export function generateSeed({ seed = 20261203, today = '2026-12-03' } = {}) {
     if (['orgs', 'users', 'models', 'meta'].includes(name)) continue;
     for (const r of C[name]) if (!r.orgId) r.orgId = ORG_ID;
   }
-  C.meta.push({ id: 'seedVersion', value: SEED_VERSION }, { id: 'simToday', value: null });
+  C.meta.push({ id: 'seedVersion', value: SEED_VERSION }, { id: 'schemaVersion', value: SCHEMA_VERSION }, { id: 'simToday', value: null });
   return { version: SEED_VERSION, collections: C };
 }
