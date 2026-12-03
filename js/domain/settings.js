@@ -11,6 +11,7 @@ export const DEFAULT_SETTINGS = {
   failedInspectionRule: 'propose_wo',
   pmRule: 'create_wo',
   pmLeadDays: 7,
+  pmGraceDays: 7, // PM compliance: done within due date + grace
   requirePermit: true,
   priorityThresholds: { medium: 2000, high: 10000, critical: 40000 },
   tariff: 5500, // MKD per MWh

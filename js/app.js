@@ -6,6 +6,7 @@ import { createDispatcher } from './domain/dispatch.js';
 import { registerCoreActions } from './domain/actions/index.js';
 import { can } from './domain/permissions.js';
 import { DEFAULT_SETTINGS } from './domain/settings.js';
+import { SYSTEM_ACTOR } from './domain/pm.js';
 import { createClock } from './core/dates.js';
 import { createBus } from './core/events.js';
 import { createIdGen } from './core/ids.js';
@@ -63,6 +64,11 @@ export async function boot() {
     },
     async reseed() { await reseed(repo); tables.clear(); },
   };
+  // PM evaluator: at boot (system actor) and after every action that can change the plan. Idempotent.
+  const evaluatePm = () => dispatcher.dispatch('pm.evaluate', {}, SYSTEM_ACTOR(app.org().id));
+  const PM_TRIGGERS = ['pm.apply', 'pm.scheduleSet', 'pm.skip', 'pmTemplate.update', 'wo.transition', 'sim.setDate'];
+  bus.on('change', ({ action }) => { if (PM_TRIGGERS.includes(action)) evaluatePm(); });
+  evaluatePm();
   startShell(app);
   return app;
 }

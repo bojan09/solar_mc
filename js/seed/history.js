@@ -1,6 +1,8 @@
 import { estimateLoss, priorityFor, SLA_DAYS } from '../domain/priority.js';
 import { PERMIT_ITEMS } from '../domain/workorders.js';
-import { SUPPLIERS, PARTS, partId } from './catalog.js';
+import { SUPPLIERS, PARTS, partId, FAN, COMM } from './catalog.js';
+import { addMaintenance } from './maintenance.js';
+import { addInspections } from './inspections.js';
 import { addPurchasing } from './purchasing.js';
 
 const DAY = 86400000, HOUR = 3600000;
@@ -9,8 +11,6 @@ const MONTHS = 18;
 const iso = (ms) => new Date(ms).toISOString();
 const day = (ms) => iso(ms).slice(0, 10);
 const addYears = (ms, n) => { const d = new Date(ms); d.setUTCFullYear(d.getUTCFullYear() + n); return day(d.getTime()); };
-const FAN = { hua100: 'HUA-FAN-01', sma110: 'SMA-FAN-01', sun110: 'SUN-FAN-01' };
-const COMM = { hua100: 'HUA-COMM', sma110: 'SMA-COMM', sun110: 'SUN-COMM' };
 
 // Scenario library. parts: [partNumber | 'FAN' | 'COMM', qty].
 const INV = [
@@ -279,12 +279,32 @@ export function addHistory(S) {
     siteId: siteOf(hailPos).id, positionId: hailPos.id, ...meta(iso(tHail + 6 * HOUR), hailReporter.id),
   });
 
-  // 6. Purchase history, then opening stock = target + issued − received, so the ledger ends at the catalog target.
+  // 6. Preventive maintenance programme and inspections share the helpers above.
+  const unitAt = (posId, atIso) => {
+    const i = C.installations.find((x) => x.positionId === posId && x.from <= atIso && (!x.to || x.to > atIso));
+    return i ? eqById.get(i.equipmentId) : null;
+  };
+  const partFor = (pn, eq) => (pn === 'FAN' ? (eq ? FAN[modelKey(eq)] : null) : pn === 'COMM' ? (eq ? COMM[modelKey(eq)] : null) : pn);
+  const H = { meta, audit, addLabour, addCost, issuePart, permitAll, siteOf, techs, users, unitAt, partFor, kwpOf, pos, todayMs, START };
+  addMaintenance(S, H);
+  addInspections(S, H);
+
+  // 7. Purchase history, then opening stock = target + issued − received, so the ledger ends at the catalog target.
   const { received, count: poCount } = addPurchasing(S, partByPn);
   for (const p of C.parts) {
     C.stockMovements.unshift({ id: newId('mv'), partId: p.id, kind: 'receive', qty: p.target + (issued.get(p.partNumber) || 0) - (received.get(p.id) || 0), unitCost: p.unitCost, workOrderId: null, purchaseOrderId: null, reason: 'Почетна залиха', at: '2025-05-20T08:00:00Z', ...meta('2025-05-20T08:00:00Z', 'usr_admin') });
   }
   for (const p of C.parts) delete p.target;
+  renumber(C);
+  return { woCount: C.workOrders.length, poCount };
+}
+
+// WO numbers follow time across corrective, preventive and follow-up work; audit params and stock references follow.
+function renumber(C) {
+  const num = new Map();
+  [...C.workOrders].sort((a, b) => a.reportedAt.localeCompare(b.reportedAt) || a.id.localeCompare(b.id))
+    .forEach((w, i) => { w.number = `WO-${String(i + 1).padStart(6, '0')}`; num.set(w.id, w.number); });
+  for (const a of C.audit) if (a.entityType === 'workOrder' && num.has(a.entityId) && a.summary?.params) a.summary.params.number = num.get(a.entityId);
+  for (const m of C.stockMovements) if (m.workOrderId && num.has(m.workOrderId)) m.reason = num.get(m.workOrderId);
   C.workOrders.sort((a, b) => a.number.localeCompare(b.number));
-  return { woCount: n, poCount };
 }

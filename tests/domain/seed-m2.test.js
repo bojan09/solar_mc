@@ -13,7 +13,7 @@ const repo = createRepo();
 for (const [c, rows] of Object.entries(C)) await repo.bulkPut(c, rows);
 
 test('history volume and numbering', () => {
-  const done = C.workOrders.filter((w) => w.status === 'completed');
+  const done = C.workOrders.filter((w) => w.status === 'completed' && w.type === 'corrective');
   assert.ok(done.length >= 70 && done.length <= 160, String(done.length));
   const nums = C.workOrders.map((w) => w.number);
   assert.equal(new Set(nums).size, nums.length);
@@ -39,8 +39,9 @@ test('stock ledger never negative and ends at catalog targets; some parts low', 
   assert.ok(C.parts.filter((p) => partQty(repo, p.id) <= p.minQty).length >= 3);
 });
 
-test('each non-operational inverter has exactly one active WO; no active WO elsewhere', () => {
-  const active = C.workOrders.filter((w) => ACTIVE.includes(w.status));
+test('each non-operational inverter has exactly one active corrective WO; none elsewhere', () => {
+  // Corrective work only; planned (preventive) WOs are covered by seed-m3.
+  const active = C.workOrders.filter((w) => ACTIVE.includes(w.status) && w.type !== 'preventive');
   for (const p of C.positions.filter((x) => x.kind === 'inverter')) {
     const st = H.currentEquipment(repo, p.id).status;
     const n = active.filter((w) => w.positionId === p.id).length;

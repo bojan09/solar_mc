@@ -27,11 +27,11 @@ export function render(app, { id }) {
     <div class="sub">${woStatusBadge(app, wo.status)}${priorityBadge(app, wo.priority)}${isOverdue(wo, app.clock.todayIso()) ? pill(t('wo.overdue'), 'danger') : ''}<a class="mono" href="${hrefFor(pos)}">${pos.code}</a></div></div>
     <div class="page-actions">${actionButtons(app, wo)}</div></div>
   ${stepper(app, wo)}
-  <div class="grid-2">${detailsCard(app, wo, pos, site, eq)}${needsPermit(wo, app.settings()) ? permitCard(app, wo, active) : diagnosisCard(app, wo, active)}</div>
-  <div class="grid-2">${needsPermit(wo, app.settings()) ? diagnosisCard(app, wo, active) : ''}${costsCard(app, wo, active)}</div>
+  <div class="grid-2">${detailsCard(app, wo, pos, site, eq)}${needsPermit(wo, app.settings()) ? permitCard(app, wo, active) : workCard(app, wo, active)}</div>
+  <div class="grid-2">${needsPermit(wo, app.settings()) ? workCard(app, wo, active) : ''}${costsCard(app, wo, active)}</div>
   ${wo.status === 'completed' ? completionCard(app, wo) : ''}
   <div class="grid-2">${commentsCard(app, wo)}${photosCard(app, wo)}</div>
-  <div class="grid-2">${warrantyCard(app, wo, eq)}${card({ title: t('common.history'), icon: 'history', body: auditTimeline(app, repo.all('audit').filter((a) => a.entityId === wo.id).sort(byAtDesc)) })}</div>`;
+  <div class="grid-2">${wo.type === 'preventive' ? '' : warrantyCard(app, wo, eq)}${card({ title: t('common.history'), icon: 'history', body: auditTimeline(app, repo.all('audit').filter((a) => a.entityId === wo.id).sort(byAtDesc)) })}</div>`;
 }
 
 function actionButtons(app, wo) {
@@ -62,13 +62,34 @@ function detailsCard(app, wo, pos, site, eq) {
     <dt>${t('common.position')}</dt><dd><a class="mono" href="${hrefFor(pos)}">${pos.code}</a> · ${pos.name}</dd>
     <dt>${t('common.site')}</dt><dd><a href="#/sites/${site.id}">${site.code} · ${site.name}</a></dd>
     <dt>${t('profile.unit')}</dt><dd>${eq ? html`<a class="mono" href="#/units/${eq.id}">${eq.serial}</a> · ${m.manufacturer} ${m.model}` : '—'}</dd>
-    <dt>${t('wo.type')}</dt><dd>${t(`wo.types.${wo.type}`)}</dd>
+    <dt>${t('wo.type')}</dt><dd>${t(`wo.types.${wo.type}`)}${origin(app, wo)}</dd>
     <dt>${t('wo.description')}</dt><dd>${wo.description || '—'}</dd>
     <dt>${t('wo.reportedBy')}</dt><dd>${userName(app, wo.reportedBy)} · ${i18n.dateTime(wo.reportedAt)}</dd>
     <dt>${t('wo.assignee')}</dt><dd>${wo.assigneeId ? userName(app, wo.assigneeId) : html`<span class="muted">${t('wo.unassigned')}</span>`}</dd>
     <dt>${t('wo.due')}</dt><dd>${i18n.date(wo.dueDate)}</dd>
     <dt>${t('wo.priority')}</dt><dd>${priorityBadge(app, wo.priority)} <span class="muted small">${t('wo.suggested', { priority: t(`priority.${wo.suggestedPriority}`) })}</span>${wo.priorityOverrideReason ? html`<br><span class="muted small">“${wo.priorityOverrideReason}”</span>` : ''}</dd>
-    <dt>${t('wo.estLoss')}</dt><dd class="mono">${i18n.num(wo.estLostKWh)} kWh · ${i18n.money(wo.estLostValue)}</dd></dl>` });
+    ${wo.type === 'preventive' ? '' : html`<dt>${t('wo.estLoss')}</dt><dd class="mono">${i18n.num(wo.estLostKWh)} kWh · ${i18n.money(wo.estLostValue)}</dd>`}</dl>` });
+}
+
+// Where a WO came from: its PM schedule or the inspection that failed.
+function origin(app, wo) {
+  const { repo, t } = app;
+  const occ = wo.pmOccurrenceId && repo.get('pmOccurrences', wo.pmOccurrenceId);
+  if (occ) return html` · <a href="#/maintenance?tab=schedules">${repo.get('pmTemplates', occ.templateId)?.name || t('nav.pm')}</a>`;
+  const ins = wo.inspectionId && repo.get('inspections', wo.inspectionId);
+  return ins ? html` · <a class="mono" href="#/inspections/${ins.id}">${ins.number}</a>` : '';
+}
+
+const workCard = (app, wo, active) => (wo.type === 'preventive' ? tasksCard(app, wo, active) : diagnosisCard(app, wo, active));
+
+function tasksCard(app, wo, active) {
+  const { t } = app;
+  const tasks = wo.tasks || [];
+  const done = tasks.filter((x) => x.done).length;
+  return card({ title: t('wo.tasks'), icon: 'list-checks', actions: pill(`${done}/${tasks.length}`, done === tasks.length ? 'ok' : 'neutral'), body: html`
+    <ul class="checklist">${tasks.map((x) => html`<li><label><input type="checkbox" id="task-${x.id}" data-change="task" data-id="${wo.id}" data-task="${x.id}" ${x.done ? 'checked' : ''} ${active ? '' : 'disabled'}>${x.text}</label></li>`)}</ul>
+    <form class="stack" data-submit="findings" data-id="${wo.id}" style="margin-top:var(--sp-4)"><div class="field"><label for="dg-findings">${t('wo.observations')}</label><textarea class="input" id="dg-findings" name="findings" rows="2" ${active ? '' : 'disabled'}>${wo.findings}</textarea></div>
+    ${active ? html`<div><button class="btn btn-sm" type="submit">${t('wo.saveObservations')}</button></div>` : ''}</form>` });
 }
 
 function permitCard(app, wo, active) {
@@ -110,6 +131,10 @@ function costsCard(app, wo, active) {
 
 function completionCard(app, wo) {
   const { t, i18n, repo } = app;
+  if (wo.type === 'preventive') {
+    return card({ title: t('wo.completion'), icon: 'circle-check', body: html`<p>${wo.completionNote}</p><dl class="dl"><dt>${t('wo.tasks')}</dt><dd>${(wo.tasks || []).filter((x) => x.done).length}/${(wo.tasks || []).length}</dd>${wo.findings ? html`<dt>${t('wo.observations')}</dt><dd>${wo.findings}</dd>` : ''}</dl>
+      <p class="muted small">${t('wo.completedBy', { date: i18n.dateTime(wo.completedAt), name: userName(app, wo.assigneeId) })}</p>` });
+  }
   return card({ title: t('wo.completion'), icon: 'circle-check', body: html`<p>${wo.completionNote}</p>
     <dl class="dl"><dt>${t('wo.problem')}</dt><dd>${codeLabel(repo, wo.problemCode, i18n.lang)}</dd><dt>${t('wo.cause')}</dt><dd>${codeLabel(repo, wo.causeCode, i18n.lang)}</dd><dt>${t('wo.remedy')}</dt><dd>${codeLabel(repo, wo.remedyCode, i18n.lang)}</dd><dt>${t('wo.findings')}</dt><dd>${wo.findings}</dd></dl>
     <p class="muted small">${t('wo.completedBy', { date: i18n.dateTime(wo.completedAt), name: userName(app, wo.assigneeId) })}</p>` });
@@ -135,7 +160,7 @@ function warrantyCard(app, wo, eq) {
 function photosCard(app, wo) {
   const { t, repo } = app;
   const docs = repo.where('documents', (d) => d.ownerType === 'workOrder' && d.ownerId === wo.id && d.kind === 'photo');
-  return card({ title: t('wo.photos'), icon: 'image', body: html`${docs.length ? html`<div class="thumbs">${docs.map((d) => html`<img src="${d.dataUrl}" alt="${d.name}" loading="lazy">`)}</div>` : html`<div class="empty-state">—</div>`}
+  return card({ title: t('wo.photos'), icon: 'image', body: html`${docs.length ? html`<div class="thumbs">${docs.map((d) => html`<img src="${d.dataUrl}" alt="${d.name}" loading="lazy">`)}</div>` : html`<p class="muted">${t('wo.noPhotos')}</p>`}
     ${app.can('woAttachments') ? html`<label class="btn btn-sm file-btn">${icon('camera', 14)}${t('wo.addPhoto')}<input type="file" accept="image/*" capture="environment" data-change="photo" data-id="${wo.id}" hidden></label>` : ''}` });
 }
 
@@ -185,6 +210,8 @@ export const actions = {
     }
   },
   permit(app, el) { app.run('wo.permit', { woId: el.dataset.id, item: el.dataset.item, done: el.checked }); },
+  task(app, el) { app.run('wo.task', { woId: el.dataset.id, taskId: el.dataset.task, done: el.checked }); },
+  findings(app, form) { if (app.run('wo.update', { woId: form.dataset.id, changes: { findings: new FormData(form).get('findings') } }).ok) app.toast(app.t('wo.saved')); },
   diagnosis(app, form) {
     const fd = new FormData(form);
     const changes = { problemCode: fd.get('problemCode'), causeCode: fd.get('causeCode'), remedyCode: fd.get('remedyCode'), findings: fd.get('findings') };

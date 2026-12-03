@@ -7,6 +7,7 @@ import { woStatusBadge, priorityBadge } from '../components/woBadges.js';
 import { auditTimeline, hrefFor, byAtDesc } from './common.js';
 import { ACTIVE, isOverdue } from '../../domain/workorders.js';
 import { isLowStock } from '../../domain/inventory.js';
+import { isOccOverdue, isOccDueSoon } from '../../domain/pm.js';
 
 let siteFilter = '';
 const SEVERITY = { not_working: 0, out_of_service: 1, in_maintenance: 2 };
@@ -30,6 +31,10 @@ export function render(app) {
   const unassigned = active.filter((w) => w.status === 'open');
   const pending = repo.where('approvals', (a) => a.status === 'pending' && (!root || a.siteId === root));
   const low = repo.all('parts').filter((p) => isLowStock(repo, p));
+  const occs = repo.where('pmOccurrences', (o) => !root || o.siteId === root);
+  const pmDue = occs.filter((o) => isOccDueSoon(o, today, app.settings().pmLeadDays)).length;
+  const pmOver = occs.filter((o) => isOccOverdue(o, today)).length;
+  const toReview = repo.where('inspections', (i) => i.status === 'submitted' && (!root || i.siteId === root)).length;
   const attention = H.subtree(repo, root).filter((p) => p.kind === 'inverter')
     .map((p) => ({ p, e: H.currentEquipment(repo, p.id) }))
     .filter((x) => x.e && x.e.status !== 'operational')
@@ -73,6 +78,9 @@ export function render(app) {
     ${kpiTile({ label: t('dash.openWos'), value: n(active.length), icon: 'wrench', href: '#/work-orders?filter=open' })}
     ${kpiTile({ label: t('dash.overdueWos'), value: n(overdue.length), icon: 'clock', tone: overdue.length ? 'danger' : undefined, href: '#/work-orders?filter=overdue' })}
     ${kpiTile({ label: t('dash.unassignedWos'), value: n(unassigned.length), icon: 'user-check', tone: unassigned.length ? 'warn' : undefined, href: '#/work-orders?filter=unassigned' })}
+    ${kpiTile({ label: t('dash.pmDue'), value: n(pmDue), icon: 'calendar-check', tone: pmDue ? 'warn' : undefined, href: '#/maintenance?filter=due' })}
+    ${kpiTile({ label: t('dash.pmOverdue'), value: n(pmOver), icon: 'calendar', tone: pmOver ? 'danger' : undefined, href: '#/maintenance?filter=overdue' })}
+    ${kpiTile({ label: t('dash.toReview'), value: n(toReview), icon: 'clipboard-list', tone: toReview ? 'warn' : undefined, href: '#/inspections?filter=review' })}
     ${kpiTile({ label: t('dash.pendingApprovals'), value: n(pending.length), icon: 'clipboard-check', href: '#/approvals' })}
     ${kpiTile({ label: t('dash.lowStock'), value: n(low.length), icon: 'package', tone: low.length ? 'warn' : undefined, href: '#/inventory?filter=low' })}
   </section>

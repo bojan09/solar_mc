@@ -226,3 +226,19 @@ What this means for V2:
 - **Schema:** designed as in §4 (Postgres-shaped records, IDs, constraints written as domain invariants plus tests), so the production migration is a translation, not a redesign.
 - **Files:** stay as data URLs in IndexedDB (5 MB per file); production moves them to object storage.
 - The recommended order in §7 is unchanged. In 2.1, replace "Supabase project, auth, RLS" with "schema versioning + migrations of the local store, prototype sign-in, route guards".
+
+## 9. UI direction (client feedback, 2026-12-03)
+
+The client wants denser, Fleetio-like screens.
+- **Fixed now:** consistent vertical gaps between stand-alone cards, and a real empty state for the photos card.
+- **V2.1 (design pass, all screens):**
+  - Compact density (smaller card padding, 13–14 px tables).
+  - Fewer full-width cards.
+  - Section headers instead of boxed cards for secondary content.
+  - Less navy, per V2 §6.
+- **V2.9 (work-order page redesign, Fleetio pattern):**
+  - Header strip: number, title, status, priority, asset, due date, plus primary actions.
+  - Two columns:
+    - Main: description, checklist/permit, diagnosis, line items (labour, parts, external) with a running total, completion report.
+    - Right sidebar: assignment, dates, asset card, warranty, attachments.
+  - Comments and history merged into one activity feed at the bottom.

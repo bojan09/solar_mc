@@ -8,6 +8,10 @@ import { dataTable } from '../components/table.js';
 import { lifecycleEvents } from '../../domain/lifecycle.js';
 import { crumbs, auditTimeline, hrefFor, notFound, editButton, editPosition, installationTable, byAtDesc, woTable, qrPanel, lifecycleList, qrButton } from './common.js';
 import { documentsPanel } from './documents.js';
+import { pmPanel } from './common.js';
+import { inspectionTable, newInspectionDialog } from './inspections.js';
+import { PM_TARGET_KINDS } from '../../domain/pm.js';
+import { INS_TARGET_KINDS } from '../../domain/inspections.js';
 import { replaceDialog, installDialog } from './equipmentActions.js';
 
 const UNIT_KINDS = ['inverter', 'module'];
@@ -23,7 +27,8 @@ export function render(app, { id }, query) {
   const m = eq && repo.get('models', eq.modelId);
   const kids = H.childrenOf(repo, p.id);
   const tabs = [['overview', t('common.overview')], ...(kids.length ? [['contents', t('common.contents')]] : []), ['workorders', t('wo.workOrders')],
-    ...(eq ? [['lifecycle', t('lifecycle.title')]] : []), ['documents', t('docs.title')], ['qr', t('qr.title')], ['history', t('common.history')]];
+    ...(eq ? [['lifecycle', t('lifecycle.title')]] : []), ...(PM_TARGET_KINDS.includes(p.kind) ? [['pm', t('pm.tab')]] : []), ...(INS_TARGET_KINDS.includes(p.kind) ? [['inspections', t('nav.inspections')]] : []),
+    ['documents', t('docs.title')], ['qr', t('qr.title')], ['history', t('common.history')]];
   const tab = tabs.some(([k]) => k === query.tab) ? query.tab : 'overview';
   const btns = [];
   if (app.can('createWO')) btns.push(html`<a class="btn btn-primary" href="#/work-orders/new?position=${p.id}">${icon('alert-triangle', 16)}${t('profile.reportFault')}</a>`);
@@ -40,6 +45,12 @@ export function render(app, { id }, query) {
     body = woTable(app, repo.where('workOrders', (w) => ids.has(w.positionId)), `pos-wo-${p.id}`);
   } else if (tab === 'lifecycle') body = card({ title: t('lifecycle.title'), icon: 'history', body: lifecycleList(app, lifecycleEvents(repo, eq.id)) });
   else if (tab === 'documents') body = documentsPanel(app, 'position', p.id);
+  else if (tab === 'pm') body = pmPanel(app, p.id);
+  else if (tab === 'inspections') {
+    const ids = new Set(H.subtree(repo, p.id).map((x) => x.id));
+    const add = app.can('assignWO') ? html`<div class="btn-row" style="margin-top:0"><button class="btn btn-primary" type="button" data-action="inspect" data-id="${p.id}">${icon('plus', 16)}${t('ins.new')}</button></div>` : '';
+    body = html`${add}${inspectionTable(app, repo.where('inspections', (i) => ids.has(i.positionId)), `pos-ins-${p.id}`)}`;
+  }
   else if (tab === 'qr') body = qrPanel(app, p.id, p.code, t('qr.positionHelp'));
   else if (tab === 'history') body = history(app, p);
   else body = overview(app, p, eq, m);
@@ -128,4 +139,5 @@ export const actions = {
   replace: (app, el) => replaceDialog(app, el.dataset.id),
   install: (app, el) => installDialog(app, el.dataset.id),
   edit: (app, el) => editPosition(app, el.dataset.id),
+  inspect: (app, el) => newInspectionDialog(app, el.dataset.id),
 };

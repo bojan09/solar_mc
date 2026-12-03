@@ -174,6 +174,7 @@ function shellHtml(app) {
         <input id="gsearch" name="q" type="search" placeholder="${t('common.globalSearch')}" autocomplete="off">
       </form>
       <span class="chip hide-sm" title="${t('app.syntheticHelp')}">${icon('database', 14)}${t('app.synthetic')}</span>
+      ${simChip(app)}
       <span class="spacer"></span>
       <div class="menu">
         <button class="btn btn-ghost btn-icon" type="button" data-action="toggleMenu" data-menu="prefs" aria-haspopup="menu" aria-expanded="false" aria-label="${t('prefs.title')}">${icon('globe', 20)}</button>
@@ -203,4 +204,10 @@ function shellHtml(app) {
     ? html`<button type="button" data-action="${b.action}">${icon(b.icon, 22)}<span>${t(`nav.${b.key}`)}</span></button>`
     : html`<a href="${b.href}" data-nav="${b.nav || b.key}">${icon(b.icon, 22)}<span>${t(`nav.${b.key}`)}</span></a>`))}</nav>
 </div>`;
+}
+
+// Visible everywhere while a simulated date is active, so nobody mistakes it for the real date.
+function simChip(app) {
+  const sim = app.repo.get('meta', 'simToday')?.value;
+  return sim ? html`<a class="chip warn" href="#/maintenance" title="${app.t('pm.simHelp')}">${icon('calendar', 14)}${app.t('app.simulated', { date: app.i18n.date(sim) })}</a>` : '';
 }

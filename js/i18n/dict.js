@@ -6,6 +6,8 @@ import enM4 from './en-m4.js';
 import mkM4 from './mk-m4.js';
 import enDocs from './en-docs.js';
 import mkDocs from './mk-docs.js';
+import enM3 from './en-m3.js';
+import mkM3 from './mk-m3.js';
 
 export function deepMerge(a, b) {
   const out = { ...a };
@@ -16,4 +18,4 @@ export function deepMerge(a, b) {
   return out;
 }
 
-export const dicts = { en: [enM2, enM4, enDocs].reduce(deepMerge, en), mk: [mkM2, mkM4, mkDocs].reduce(deepMerge, mk) };
+export const dicts = { en: [enM2, enM4, enDocs, enM3].reduce(deepMerge, en), mk: [mkM2, mkM4, mkDocs, mkM3].reduce(deepMerge, mk) };

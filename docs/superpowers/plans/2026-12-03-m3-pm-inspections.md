@@ -19,10 +19,11 @@
 **Tech stack:** unchanged. Vanilla ES modules, IndexedDB, node:test and Playwright.
 
 **Parts:**
-- `m3-part1-domain.md`: Tasks 1–5 (dates, work-order changes, PM domain + actions, inspection domain + actions, unit tests)
-- `m3-part2-seed.md`: Tasks 6–7 (seed v4: programme, inspections, renumbering, seed tests)
-- `m3-part3-ui.md`: Tasks 8–12 (dictionaries, icons/badges/CSS, PM views, inspection views, profile/dashboard/WO/shell integration)
-- `m3-part4-e2e.md`: Tasks 13–14 (scenarios 6 and 9, templates, bulk apply, mobile; close-out)
+- `m3-part1-domain.md`: domain tasks with full code. It was executed as written, plus the deviations below.
+- Parts 2–4 (seed, UI, e2e) were implemented directly from the approved blueprint (`2026-12-03-m3-blueprint.md`):
+  - seed: `js/seed/maintenance.js`, `js/seed/inspections.js`, renumbering in `js/seed/history.js`;
+  - UI: `js/ui/views/{pm,pmApply,inspections,inspection,insTemplate}.js`, `components/pmBadges.js`, `i18n/{en,mk}-m3.js`;
+  - tests: `tests/domain/seed-m3.test.js`, `tests/e2e/m3-pm-inspections.test.js`.
 
 ## Decisions (and where they depart from the spec)
 
@@ -49,3 +50,17 @@
   - scenario 6: a failed inspection leads to a proposed follow-up WO, which the admin creates;
   - template editing and bulk apply;
   - the mobile inspection form with no overflow.
+
+## Deviations found during execution (2026-12-03)
+- **Blueprint decision 1:**
+  - Schedules carry `assigneeId`.
+  - New action `pm.scheduleAssign`; `pm.apply` accepts `assigneeId`.
+  - The evaluator creates the WO as assigned and notifies the technician.
+  - A deactivated technician is ignored.
+- **Blueprint decision 2:** `module` added to `INS_TARGET_KINDS` (panel-level inspections).
+- **Seed version:** 5, because v4 was taken by the interim Macedonian/documents change. All seed text is in Macedonian.
+- **Seed volume:** 260 WOs (95 corrective, 152 preventive, 13 inspection follow-ups), 104 schedules, 34 inspections.
+- **Inspection detail:** the result counts moved into the details card (the separate results card was mostly empty).
+- **Labels:** the sidebar label is "Одржување"; the page title stays "Превентивно одржување"; the compliance tile label is shortened.
+- **Preventive WO page:** hides the estimated-loss row; the details card links to the schedule (PM) or the inspection (follow-up).
+- **Side fix requested by the client:** stand-alone cards get the same vertical gap as grids. The Fleetio-style redesign is planned in V2.1 / V2.9 (`docs/v2/V2_ASSESSMENT.md` §9).

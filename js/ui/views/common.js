@@ -137,6 +137,7 @@ export function woColumns(app) {
   return [
     { key: 'number', label: t('wo.number'), render: (r) => html`<a class="mono" href="#/work-orders/${r.id}">${r.number}</a>` },
     { key: 'title', label: t('wo.title') },
+    { key: 'type', label: t('wo.type'), text: (r) => t(`wo.types.${r.type}`) },
     { key: 'code', label: t('common.position'), render: (r) => html`<span class="mono">${r.code}</span>` },
     { key: 'priority', label: t('wo.priority'), text: (r) => t(`priority.${r.priority}`), sortValue: (r) => PRIORITIES.indexOf(r.priority), render: (r) => priorityBadge(app, r.priority) },
     { key: 'status', label: t('common.status'), text: (r) => t(`wo.status.${r.status}`), render: (r) => html`${woStatusBadge(app, r.status)}${r.overdue ? html` <span class="badge badge-danger">${t('wo.overdue')}</span>` : ''}` },
@@ -187,4 +188,29 @@ function lifecycleText(app, e) {
 export function lifecycleList(app, events) {
   if (!events.length) return html`<div class="empty-state">—</div>`;
   return html`<ol class="timeline">${[...events].reverse().map((e) => html`<li><div><div>${lifecycleText(app, e)}</div><div class="when">${app.i18n.dateTime(e.at)}</div></div></li>`)}</ol>`;
+}
+
+// ---- Planned maintenance on a position (and everything below it) ----
+export function pmPanel(app, positionId) {
+  const { repo, t, i18n } = app;
+  const ids = new Set(H.subtree(repo, positionId).map((p) => p.id));
+  const scheds = repo.where('pmSchedules', (s) => ids.has(s.positionId) && s.active);
+  const occs = repo.where('pmOccurrences', (o) => ids.has(o.positionId)).sort((a, b) => b.dueDate.localeCompare(a.dueDate));
+  const tplName = (id) => repo.get('pmTemplates', id)?.name || '';
+  const today = app.clock.todayIso();
+  const sched = scheds.length
+    ? html`<ul class="plain-list">${scheds.slice(0, 8).map((s) => {
+      const o = occs.find((x) => x.scheduleId === s.id && ['upcoming', 'due', 'overdue', 'wo_created'].includes(x.status));
+      return html`<li><strong>${tplName(s.templateId)}</strong> · <span class="mono">${repo.get('positions', s.positionId)?.code}</span> · ${t('pm.nextDue')}: ${o ? i18n.date(o.dueDate) : '—'}${o && o.dueDate < today ? html` <span class="badge badge-danger">${t('wo.overdue')}</span>` : ''}</li>`;
+    })}</ul>${scheds.length > 8 ? html`<p class="muted small">+${scheds.length - 8}</p>` : ''}`
+    : html`<p class="muted">${t('pm.noSchedules')}</p>`;
+  const rows = occs.slice(0, 50).map((o) => {
+    const wo = o.workOrderId && repo.get('workOrders', o.workOrderId);
+    return html`<tr><td class="nowrap">${i18n.date(o.dueDate)}</td><td>${tplName(o.templateId)}</td><td class="mono">${repo.get('positions', o.positionId)?.code}</td><td>${t(`pm.status.${o.status}`)}</td><td>${wo ? html`<a class="mono" href="#/work-orders/${wo.id}">${wo.number}</a>` : '—'}</td></tr>`;
+  });
+  return html`<div class="grid-2">
+    <section class="card"><div class="card-head"><h2>${icon('calendar-check', 18)}${t('pm.tabs.schedules')}</h2><a href="#/maintenance?tab=schedules">${t('common.viewAll')}</a></div>${sched}</section>
+    <section class="card"><div class="card-head"><h2>${icon('history', 18)}${t('pm.history')}</h2></div>${occs.length
+      ? html`<div class="table-wrap"><table class="dt"><thead><tr><th>${t('pm.due')}</th><th>${t('pm.template')}</th><th>${t('common.position')}</th><th>${t('common.status')}</th><th>${t('pm.workOrder')}</th></tr></thead><tbody>${rows}</tbody></table></div>`
+      : html`<p class="muted">${t('pm.none')}</p>`}</section></div>`;
 }

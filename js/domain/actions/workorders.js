@@ -4,9 +4,10 @@ import { WARRANTY_REMEDIES } from '../taxonomy.js';
 import { currentEquipment, currentPosition } from '../hierarchy.js';
 import { partQty } from '../inventory.js';
 import { addDays, isoDate } from '../../core/dates.js';
+import { isOccOpen } from '../pm.js';
 
-const IMAGE = /^data:image\/(png|jpeg|webp);base64,/;
-const MAX_DATA_URL = 1_500_000;
+export const IMAGE = /^data:image\/(png|jpeg|webp);base64,/;
+export const MAX_DATA_URL = 1_500_000;
 
 export const admins = (repo) => repo.where('users', (u) => u.role === 'admin' && u.active);
 const stamp = (ctx, rec) => ({ ...rec, updatedAt: ctx.now, updatedBy: ctx.actor.id });
@@ -151,6 +152,11 @@ export const transition = {
       const recipients = new Set([...admins(repo).map((u) => u.id), wo.reportedBy]);
       for (const userId of recipients) notify.push({ userId, event: 'wo.completed', title: { key: 'notify.woCompleted', params: { number: wo.number } }, link: link(wo) });
     }
+    const occ = wo.pmOccurrenceId && repo.get('pmOccurrences', wo.pmOccurrenceId);
+    if (occ && isOccOpen(occ) && (to === 'completed' || to === 'cancelled')) {
+      writes.push({ collection: 'pmOccurrences', record: { ...occ, status: to === 'completed' ? 'done' : 'skipped', doneAt: to === 'completed' ? ctx.now : null,
+        skipReason: to === 'cancelled' ? String(reason).trim() : null, updatedAt: ctx.now, updatedBy: ctx.actor.id } });
+    }
     writes.unshift({ collection: 'workOrders', record: stamp(ctx, next) });
     return {
       writes, extraAudits, notify, result, ...woAudit(wo, `audit.wo.${to}`),
@@ -212,6 +218,23 @@ export const permit = {
       writes: [{ collection: 'workOrders', record: stamp(ctx, { ...wo, permit: { ...wo.permit, [item]: !!done } }) }],
       ...woAudit(wo, 'audit.wo.permit', { item: { t: `permit.${item}` }, state: { t: done ? 'permit.done' : 'permit.undone' } }),
       after: { [item]: !!done },
+    };
+  },
+};
+
+export const task = {
+  cap: 'updateWO',
+  validate(ctx, { woId, taskId }) {
+    const e = activeWo(ctx, woId);
+    if (e) return e;
+    return (ctx.repo.get('workOrders', woId).tasks || []).some((x) => x.id === taskId) ? null : 'invalid_field';
+  },
+  apply(ctx, { woId, taskId, done }) {
+    const wo = ctx.repo.get('workOrders', woId);
+    const tk = wo.tasks.find((x) => x.id === taskId);
+    return {
+      writes: [{ collection: 'workOrders', record: stamp(ctx, { ...wo, tasks: wo.tasks.map((x) => (x.id === taskId ? { ...x, done: !!done } : x)) }) }],
+      ...woAudit(wo, 'audit.wo.task', { task: tk.text, state: { t: done ? 'permit.done' : 'permit.undone' } }), after: { [taskId]: !!done },
     };
   },
 };

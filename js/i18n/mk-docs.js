@@ -7,6 +7,7 @@ export default {
     readOnly: 'Може да ги прегледувате документите. За прикачување е потребна дозвола за документи.',
     kinds: { photo: 'Фотографија', datasheet: 'Технички лист', manual: 'Упатство', report: 'Извештај', layout: 'Цртеж / распоред', certificate: 'Сертификат / записник', contract: 'Договор', other: 'Друго' },
   },
+  wo: { noPhotos: 'Сè уште нема фотографии' },
   err: { invalid_kind: 'Невалиден вид.', invalid_doc: 'Дозволени се само PDF, PNG, JPEG или WebP датотеки.', file_too_large: 'Датотеката е преголема (најмногу 5 MB).' },
   audit: { doc: { upload: 'Прикачен документ „{name}“ ({kind})', remove: 'Избришан документ „{name}“' } },
 };

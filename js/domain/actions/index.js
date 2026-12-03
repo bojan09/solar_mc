@@ -5,6 +5,8 @@ import * as approvals from './approvals.js';
 import * as warranty from './warranty.js';
 import * as inv from './inventory.js';
 import * as docs from './documents.js';
+import * as pm from './pm.js';
+import * as ins from './inspections.js';
 
 export function registerCoreActions(d) {
   d.register('equipment.setStatus', equipment.setStatus);
@@ -40,4 +42,24 @@ export function registerCoreActions(d) {
   d.register('po.fromLowStock', inv.poFromLowStock);
   d.register('doc.upload', docs.upload);
   d.register('doc.remove', docs.remove);
+  d.register('wo.task', wo.task);
+  d.register('pmTemplate.create', pm.templateCreate);
+  d.register('pmTemplate.update', pm.templateUpdate);
+  d.register('pm.apply', pm.apply);
+  d.register('pm.scheduleSet', pm.scheduleSet);
+  d.register('pm.scheduleAssign', pm.scheduleAssign);
+  d.register('pm.skip', pm.skip);
+  d.register('pm.createWo', pm.createWo);
+  d.register('pm.evaluate', pm.evaluate);
+  d.register('sim.setDate', pm.simSetDate);
+  d.register('insTemplate.create', ins.templateCreate);
+  d.register('insTemplate.update', ins.templateUpdate);
+  d.register('insTemplate.addItem', ins.addItem);
+  d.register('insTemplate.removeItem', ins.removeItem);
+  d.register('inspection.create', ins.create);
+  d.register('inspection.answer', ins.answer);
+  d.register('inspection.submit', ins.submit);
+  d.register('inspection.createWos', ins.createWos);
+  d.register('inspection.review', ins.review);
+  d.register('inspection.attach', ins.attach);
 }

@@ -19,6 +19,11 @@ import * as suppliers from './views/suppliers.js';
 import * as supplier from './views/supplier.js';
 import * as purchaseOrders from './views/purchaseOrders.js';
 import * as po from './views/po.js';
+import * as pm from './views/pm.js';
+import * as pmApply from './views/pmApply.js';
+import * as inspections from './views/inspections.js';
+import * as inspection from './views/inspection.js';
+import * as insTemplate from './views/insTemplate.js';
 import * as notfound from './views/notfound.js';
 
 export const ROUTES = [
@@ -33,6 +38,11 @@ export const ROUTES = [
   { path: '/work-orders/new', view: woNew, nav: 'report' },
   { path: '/work-orders/:id', view: wo, nav: 'workOrders' },
   { path: '/approvals', view: approvals, nav: 'approvals' },
+  { path: '/maintenance', view: pm, nav: 'pm' },
+  { path: '/maintenance/apply', view: pmApply, nav: 'pm' },
+  { path: '/inspections', view: inspections, nav: 'inspections' },
+  { path: '/inspections/templates/:id', view: insTemplate, nav: 'inspections' },
+  { path: '/inspections/:id', view: inspection, nav: 'inspections' },
   { path: '/scan', view: scan, nav: 'scan' },
   { path: '/q/:id', view: qr, nav: null },
   { path: '/inventory', view: inventory, nav: 'inventory' },
@@ -50,7 +60,7 @@ export const ROUTES = [
 export const NAV = [
   { group: 'overview', items: [{ key: 'dashboard', href: '#/', icon: 'layout-dashboard' }] },
   { group: 'assets', items: [{ key: 'sites', href: '#/sites', icon: 'map-pin' }, { key: 'equipment', href: '#/equipment', icon: 'cpu' }, { key: 'scan', href: '#/scan', icon: 'qr-code' }] },
-  { group: 'maintenance', items: [{ key: 'workOrders', href: '#/work-orders', icon: 'wrench' }, { key: 'approvals', href: '#/approvals', icon: 'user-check' }] },
+  { group: 'maintenance', items: [{ key: 'workOrders', href: '#/work-orders', icon: 'wrench' }, { key: 'pm', href: '#/maintenance', icon: 'calendar-check' }, { key: 'inspections', href: '#/inspections', icon: 'clipboard-list' }, { key: 'approvals', href: '#/approvals', icon: 'user-check' }] },
   { group: 'supply', items: [{ key: 'inventory', href: '#/inventory', icon: 'package' }, { key: 'suppliers', href: '#/suppliers', icon: 'truck' }, { key: 'purchaseOrders', href: '#/purchase-orders', icon: 'shopping-cart' }] },
   { group: 'insights', items: [{ key: 'activity', href: '#/activity', icon: 'activity' }] },
 ];

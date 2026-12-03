@@ -57,7 +57,7 @@ export const setStatus = {
     const extraAudits = [];
     const result = { followUp: null };
     if (status === 'not_working' && pos) {
-      const openWo = repo.where('workOrders', (w) => w.positionId === pos.id && isActive(w))[0];
+      const openWo = repo.where('workOrders', (w) => w.positionId === pos.id && isActive(w) && w.type !== 'preventive')[0];
       result.followUp = openWo ? 'existing' : ctx.settings.faultRule;
       result.woId = openWo?.id || null;
       if (!openWo && ctx.settings.faultRule === 'auto') {

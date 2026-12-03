@@ -35,4 +35,8 @@ export const PARTS = [
   ['SEAL-KIT', 'Комплет заптивки за врата на инвертор', 'consumables', 'Генерички', 1500, 3, 6, 'europv', 'SK-A4-02', 7, 'C'],
 ];
 
+// Model-specific spare part numbers (history and follow-up WOs).
+export const FAN = { hua100: 'HUA-FAN-01', sma110: 'SMA-FAN-01', sun110: 'SUN-FAN-01' };
+export const COMM = { hua100: 'HUA-COMM', sma110: 'SMA-COMM', sun110: 'SUN-COMM' };
+
 export const partId = (pn) => `part_${pn.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`;
