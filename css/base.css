@@ -17,3 +17,4 @@ button { cursor: pointer; touch-action: manipulation; }
 .boot { display: grid; place-items: center; min-height: 100dvh; color: var(--text-2); }
 svg.i { flex: none; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0s !important; transition-duration: 0s !important; } }
+h1.mono { font-size: var(--fs-2xl); }

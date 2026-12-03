@@ -35,3 +35,9 @@
   .bottomnav [aria-current="page"] { color: var(--primary); font-weight: 600; }
   input, select, textarea { font-size: 16px !important; }
 }
+/* Sidebar background must span the full page height on long pages (desktop). */
+@media (min-width: 1024px) {
+  .app { background: linear-gradient(to right, var(--nav-bg) var(--sidebar-w), var(--bg) var(--sidebar-w)); }
+}
+/* Main receives programmatic focus on route change for screen readers; no visible ring. */
+.main:focus, .main:focus-visible { box-shadow: none; outline: none; }
