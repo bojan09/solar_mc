@@ -2,6 +2,8 @@ import en from './en.js';
 import mk from './mk.js';
 import enM2 from './en-m2.js';
 import mkM2 from './mk-m2.js';
+import enM4 from './en-m4.js';
+import mkM4 from './mk-m4.js';
 
 export function deepMerge(a, b) {
   const out = { ...a };
@@ -12,4 +14,4 @@ export function deepMerge(a, b) {
   return out;
 }
 
-export const dicts = { en: deepMerge(en, enM2), mk: deepMerge(mk, mkM2) };
+export const dicts = { en: [enM2, enM4].reduce(deepMerge, en), mk: [mkM2, mkM4].reduce(deepMerge, mk) };

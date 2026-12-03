@@ -3,6 +3,7 @@ import * as position from './position.js';
 import * as wo from './workorders.js';
 import * as approvals from './approvals.js';
 import * as warranty from './warranty.js';
+import * as inv from './inventory.js';
 
 export function registerCoreActions(d) {
   d.register('equipment.setStatus', equipment.setStatus);
@@ -24,4 +25,16 @@ export function registerCoreActions(d) {
   d.register('approval.decide', approvals.decide);
   d.register('warranty.create', warranty.create);
   d.register('warranty.advance', warranty.advance);
+  d.register('part.create', inv.partCreate);
+  d.register('part.update', inv.partUpdate);
+  d.register('stock.receive', inv.stockReceive);
+  d.register('stock.adjust', inv.stockAdjust);
+  d.register('supplier.create', inv.supplierCreate);
+  d.register('supplier.update', inv.supplierUpdate);
+  d.register('po.create', inv.poCreate);
+  d.register('po.update', inv.poUpdate);
+  d.register('po.order', inv.poOrder);
+  d.register('po.receive', inv.poReceive);
+  d.register('po.cancel', inv.poCancel);
+  d.register('po.fromLowStock', inv.poFromLowStock);
 }

@@ -1,6 +1,7 @@
 import { estimateLoss, priorityFor, SLA_DAYS } from '../domain/priority.js';
 import { PERMIT_ITEMS } from '../domain/workorders.js';
 import { SUPPLIERS, PARTS, partId } from './catalog.js';
+import { addPurchasing } from './purchasing.js';
 
 const DAY = 86400000, HOUR = 3600000;
 const START = Date.parse('2025-06-01T00:00:00Z');
@@ -278,11 +279,12 @@ export function addHistory(S) {
     siteId: siteOf(hailPos).id, positionId: hailPos.id, ...meta(iso(tHail + 6 * HOUR), hailReporter.id),
   });
 
-  // 6. Opening stock = target + everything issued, so the ledger ends at the catalog target.
+  // 6. Purchase history, then opening stock = target + issued − received, so the ledger ends at the catalog target.
+  const { received, count: poCount } = addPurchasing(S, partByPn);
   for (const p of C.parts) {
-    C.stockMovements.unshift({ id: newId('mv'), partId: p.id, kind: 'receive', qty: p.target + (issued.get(p.partNumber) || 0), unitCost: p.unitCost, workOrderId: null, purchaseOrderId: null, reason: 'Opening stock', at: '2025-05-20T08:00:00Z', ...meta('2025-05-20T08:00:00Z', 'usr_admin') });
+    C.stockMovements.unshift({ id: newId('mv'), partId: p.id, kind: 'receive', qty: p.target + (issued.get(p.partNumber) || 0) - (received.get(p.id) || 0), unitCost: p.unitCost, workOrderId: null, purchaseOrderId: null, reason: 'Opening stock', at: '2025-05-20T08:00:00Z', ...meta('2025-05-20T08:00:00Z', 'usr_admin') });
   }
   for (const p of C.parts) delete p.target;
   C.workOrders.sort((a, b) => a.number.localeCompare(b.number));
-  return { woCount: n };
+  return { woCount: n, poCount };
 }

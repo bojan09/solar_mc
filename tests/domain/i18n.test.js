@@ -39,10 +39,11 @@ test('money formats MKD without decimals; setLang switches', () => {
 
 test('every audit, notify and error key used by domain code exists in en', async () => {
   const fs = await import('node:fs');
-  const src = ['js/domain/actions/workorders.js', 'js/domain/actions/equipment.js', 'js/domain/actions/approvals.js', 'js/domain/actions/warranty.js', 'js/domain/actions/position.js']
+  const src = ['js/domain/actions/workorders.js', 'js/domain/actions/equipment.js', 'js/domain/actions/approvals.js', 'js/domain/actions/warranty.js', 'js/domain/actions/position.js', 'js/domain/actions/inventory.js']
     .map((f) => fs.readFileSync(f, 'utf8')).join('\n');
   const used = new Set([...src.matchAll(/'((?:audit|notify)\.[a-zA-Z_.]+)'/g)].map((m) => m[1]));
-  for (const m of src.matchAll(/return '([a-z_]+)'/g)) used.add(`err.${m[1]}`);
+  // Error codes: `return 'code';`, `cond ? null : 'code';` and `cond ? 'code' : null`.
+  for (const re of [/return '([a-z_]+)';/g, /\? null : '([a-z_]+)';/g, /\? '([a-z_]+)' : null/g]) for (const m of src.matchAll(re)) used.add(`err.${m[1]}`);
   for (const m of src.matchAll(/code: '([a-z_]+)'/g)) used.add(`err.${m[1]}`);
   const i = createI18n(dicts, 'en');
   const missing = [...used].filter((k) => i.t(k) === k);

@@ -13,6 +13,12 @@ import * as wo from './views/wo.js';
 import * as approvals from './views/approvals.js';
 import * as scan from './views/scan.js';
 import * as qr from './views/q.js';
+import * as inventory from './views/inventory.js';
+import * as part from './views/part.js';
+import * as suppliers from './views/suppliers.js';
+import * as supplier from './views/supplier.js';
+import * as purchaseOrders from './views/purchaseOrders.js';
+import * as po from './views/po.js';
 import * as notfound from './views/notfound.js';
 
 export const ROUTES = [
@@ -29,6 +35,12 @@ export const ROUTES = [
   { path: '/approvals', view: approvals, nav: 'approvals' },
   { path: '/scan', view: scan, nav: 'scan' },
   { path: '/q/:id', view: qr, nav: null },
+  { path: '/inventory', view: inventory, nav: 'inventory' },
+  { path: '/parts/:id', view: part, nav: 'inventory' },
+  { path: '/suppliers', view: suppliers, nav: 'suppliers' },
+  { path: '/suppliers/:id', view: supplier, nav: 'suppliers' },
+  { path: '/purchase-orders', view: purchaseOrders, nav: 'purchaseOrders' },
+  { path: '/purchase-orders/:id', view: po, nav: 'purchaseOrders' },
   { path: '/activity', view: activity, nav: 'activity' },
   { path: '/search', view: search, nav: null },
   { path: '*', view: notfound, nav: null },
@@ -39,6 +51,7 @@ export const NAV = [
   { group: 'overview', items: [{ key: 'dashboard', href: '#/', icon: 'layout-dashboard' }] },
   { group: 'assets', items: [{ key: 'sites', href: '#/sites', icon: 'map-pin' }, { key: 'equipment', href: '#/equipment', icon: 'cpu' }, { key: 'scan', href: '#/scan', icon: 'qr-code' }] },
   { group: 'maintenance', items: [{ key: 'workOrders', href: '#/work-orders', icon: 'wrench' }, { key: 'approvals', href: '#/approvals', icon: 'user-check' }] },
+  { group: 'supply', items: [{ key: 'inventory', href: '#/inventory', icon: 'package' }, { key: 'suppliers', href: '#/suppliers', icon: 'truck' }, { key: 'purchaseOrders', href: '#/purchase-orders', icon: 'shopping-cart' }] },
   { group: 'insights', items: [{ key: 'activity', href: '#/activity', icon: 'activity' }] },
 ];
 

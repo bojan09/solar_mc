@@ -1,0 +1,76 @@
+import { html } from '../html.js';
+import { icon } from '../icons.js';
+import { card, kpiTile } from '../components/cards.js';
+import { pill } from '../components/badge.js';
+import { lowBadge, poStatusBadge } from '../components/poBadges.js';
+import { notFound, userName, auditTimeline, byAtDesc } from './common.js';
+import { partQty } from '../../domain/inventory.js';
+import { onOrderQty, reorderQty, lineOpen, OPEN_PO } from '../../domain/purchasing.js';
+import { partDialog, receiveDialog, adjustDialog, newPoDialog } from './supplyActions.js';
+
+export const title = (app, { id }) => app.repo.get('parts', id)?.name || app.t('notfound.title');
+
+export function render(app, { id }) {
+  const { repo, t, i18n } = app;
+  const p = repo.get('parts', id);
+  if (!p) return notFound(app);
+  const qty = partQty(repo, p.id);
+  const low = qty <= p.minQty;
+  const sup = p.supplierId && repo.get('suppliers', p.supplierId);
+  const moves = repo.where('stockMovements', (m) => m.partId === p.id).sort((a, b) => a.at.localeCompare(b.at));
+  let bal = 0;
+  const ledger = moves.map((m) => ({ ...m, balance: (bal += m.qty) })).reverse();
+  const yearAgo = new Date(app.clock.today().getTime() - 365 * 86400000).toISOString();
+  const issued12 = moves.filter((m) => m.kind === 'issue' && m.at >= yearAgo).reduce((s, m) => s - m.qty, 0);
+  const openPos = repo.where('purchaseOrders', (po) => OPEN_PO.includes(po.status) && po.lines.some((l) => l.partId === p.id && lineOpen(l) > 0));
+  const ref = (m) => {
+    if (m.workOrderId) { const w = repo.get('workOrders', m.workOrderId); return html`<a class="mono" href="#/work-orders/${m.workOrderId}">${w?.number}</a>`; }
+    if (m.purchaseOrderId) { const po = repo.get('purchaseOrders', m.purchaseOrderId); return html`<a class="mono" href="#/purchase-orders/${m.purchaseOrderId}">${po?.number}</a>`; }
+    return m.reason || '—';
+  };
+  const btns = [];
+  if (app.can('managePOs') && sup) btns.push(html`<button class="btn" type="button" data-action="order" data-id="${p.id}">${icon('shopping-cart', 16)}${t('inv.order')}</button>`);
+  if (app.can('manageInventory')) {
+    btns.push(html`<button class="btn" type="button" data-action="adjust" data-id="${p.id}">${icon('sliders', 16)}${t('inv.adjust')}</button>`);
+    btns.push(html`<button class="btn" type="button" data-action="edit" data-id="${p.id}">${icon('pencil', 16)}${t('profile.edit')}</button>`);
+    btns.push(html`<button class="btn btn-primary" type="button" data-action="receive" data-id="${p.id}">${icon('arrow-down-to-line', 16)}${t('inv.receive')}</button>`);
+  }
+  return html`<nav class="crumbs" aria-label="${t('common.breadcrumb')}"><a href="#/inventory">${t('nav.inventory')}</a>${icon('chevron-right', 12)}<span aria-current="page">${p.partNumber}</span></nav>
+  <div class="page-head"><div><h1>${p.name}</h1><div class="sub"><span class="mono">${p.partNumber}</span>${pill(t(`inv.categories.${p.category}`), 'info')}${pill(t(`inv.crit.${p.criticality}`), 'neutral')}${low ? lowBadge(app) : ''}</div></div>
+    <div class="page-actions">${btns}</div></div>
+  <section class="kpi-grid">
+    ${kpiTile({ label: t('inv.qty'), value: i18n.num(qty), icon: 'package', tone: low ? 'warn' : undefined })}
+    ${kpiTile({ label: t('inv.minQty'), value: i18n.num(p.minQty), icon: 'alert-triangle' })}
+    ${kpiTile({ label: t('inv.onOrder'), value: i18n.num(onOrderQty(repo, p.id)), icon: 'truck' })}
+    ${kpiTile({ label: t('inv.value'), value: i18n.money(qty * p.unitCost), icon: 'database' })}
+    ${kpiTile({ label: t('inv.usage12'), value: i18n.num(issued12), icon: 'wrench' })}
+  </section>
+  <div class="grid-2">
+    ${card({ title: t('po.details'), icon: 'file-text', body: html`<dl class="dl">
+      <dt>${t('inv.partNumber')}</dt><dd class="mono">${p.partNumber}</dd>
+      <dt>${t('common.manufacturer')}</dt><dd>${p.manufacturer || '—'}</dd>
+      <dt>${t('inv.supplier')}</dt><dd>${sup ? html`<a href="#/suppliers/${sup.id}">${sup.name}</a>` : '—'}</dd>
+      <dt>${t('inv.location')}</dt><dd class="mono">${p.location || '—'}</dd>
+      <dt>${t('inv.leadTime')}</dt><dd>${p.leadTimeDays}</dd>
+      <dt>${t('inv.unitCost')}</dt><dd class="mono">${i18n.money(p.unitCost)}</dd>
+      <dt>${t('inv.description')}</dt><dd>${p.description || '—'}</dd></dl>` })}
+    ${card({ title: t('inv.openPos'), icon: 'truck', body: openPos.length
+      ? html`<div class="table-wrap"><table class="dt"><thead><tr><th>${t('po.number')}</th><th>${t('common.status')}</th><th class="num">${t('po.open')}</th><th>${t('po.expected')}</th></tr></thead><tbody>${openPos.map((po) =>
+        html`<tr><td><a class="mono" href="#/purchase-orders/${po.id}">${po.number}</a></td><td>${poStatusBadge(app, po.status)}</td><td class="num">${lineOpen(po.lines.find((l) => l.partId === p.id))}</td><td>${i18n.date(po.expectedDate)}</td></tr>`)}</tbody></table></div>`
+      : html`<div class="empty-state">${t('inv.noOpenPos')}</div>` })}
+  </div>
+  ${card({ title: t('inv.ledger'), icon: 'activity', flush: true, body: html`<div class="table-wrap"><table class="dt" id="ledger"><thead><tr><th>${t('common.date')}</th><th>${t('common.type')}</th><th class="num">${t('common.quantity')}</th><th class="num">${t('inv.balance')}</th><th>${t('inv.reference')}</th><th>${t('common.user')}</th></tr></thead><tbody>${ledger.map((m) =>
+    html`<tr><td>${i18n.dateTime(m.at)}</td><td>${t(`inv.kinds.${m.kind}`)}</td><td class="num ${m.qty > 0 ? 'qty-pos' : 'qty-neg'}">${m.qty > 0 ? '+' : ''}${m.qty}</td><td class="num">${m.balance}</td><td>${ref(m)}</td><td>${userName(app, m.createdBy)}</td></tr>`)}</tbody></table></div>` })}
+  <div style="height:var(--sp-4)"></div>
+  ${card({ title: t('common.history'), icon: 'history', body: auditTimeline(app, repo.where('audit', (a) => a.entityId === p.id).sort(byAtDesc)) })}`;
+}
+
+export const actions = {
+  receive: (app, el) => receiveDialog(app, el.dataset.id),
+  adjust: (app, el) => adjustDialog(app, el.dataset.id),
+  edit: (app, el) => partDialog(app, app.repo.get('parts', el.dataset.id)),
+  order(app, el) {
+    const p = app.repo.get('parts', el.dataset.id);
+    newPoDialog(app, { supplierId: p.supplierId, lines: [{ partId: p.id, qty: reorderQty(app.repo, p), unitPrice: p.unitCost }] });
+  },
+};

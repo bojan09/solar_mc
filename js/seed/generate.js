@@ -6,7 +6,7 @@ import { addHistory } from './history.js';
 
 // SYNTHETIC DEMO DATA. Parameters are realistic for North Macedonian C&I / small-utility PV,
 // but no record represents a real asset. Replace with ingestion of real exports later (see docs/gaps.md).
-export const SEED_VERSION = 2;
+export const SEED_VERSION = 3;
 export const ORG_ID = 'org_sonce';
 const ADMIN = 'usr_admin';
 const STRING_LEN = 22;
@@ -141,8 +141,9 @@ export function generateSeed({ seed = 20261203, today = '2026-12-03' } = {}) {
     }
   }
 
-  const { woCount } = addHistory({ rng, newId, C, ORG_ID, today, settings: DEFAULT_SETTINGS, failureCodes: failureCodeRecords(ORG_ID) });
+  const { woCount, poCount } = addHistory({ rng, newId, C, ORG_ID, today, settings: DEFAULT_SETTINGS, failureCodes: failureCodeRecords(ORG_ID) });
   C.orgs[0].counters.wo = woCount;
+  C.orgs[0].counters.po = poCount;
 
   C.audit.push({
     id: 'aud_seed', orgId: ORG_ID, at: `${today}T07:00:00Z`, actorId: 'system', action: 'seed.import',

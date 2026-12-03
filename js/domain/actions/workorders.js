@@ -296,7 +296,7 @@ export const issuePart = {
     return {
       writes: [{ collection: 'stockMovements', record: mv }, { collection: 'costLines', record: line }],
       ...woAudit(wo, 'audit.wo.part', { qty: q, part: part.name }), after: { qtyAfter },
-      notify: lowStock ? admins(repo).map((u) => ({ userId: u.id, event: 'stock.low', title: { key: 'notify.lowStock', params: { part: part.name, qty: qtyAfter } }, link: null })) : [],
+      notify: lowStock ? admins(repo).map((u) => ({ userId: u.id, event: 'stock.low', title: { key: 'notify.lowStock', params: { part: part.name, qty: qtyAfter } }, link: `#/parts/${part.id}` })) : [],
       result: { qtyAfter, lowStock },
     };
   },
