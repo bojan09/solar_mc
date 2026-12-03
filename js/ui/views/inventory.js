@@ -28,7 +28,7 @@ export function render(app, _, query) {
     { key: 'partNumber', label: t('inv.partNumber'), render: (r) => html`<a class="mono" href="#/parts/${r.id}">${r.partNumber}</a>` },
     { key: 'name', label: t('common.name') },
     { key: 'category', label: t('inv.category'), text: (r) => t(`inv.categories.${r.category}`) },
-    { key: 'qty', label: t('inv.qty'), num: true, render: (r) => html`${r.low ? lowBadge(app) : ''} <span class="mono">${i18n.num(r.qty)}</span>` },
+    { key: 'qty', label: t('inv.qty'), num: true, render: (r) => html`<span class="nowrap">${r.low ? lowBadge(app) : ''} <span class="mono">${i18n.num(r.qty)}</span></span>` },
     { key: 'minQty', label: t('inv.minQty'), num: true },
     { key: 'onOrder', label: t('inv.onOrder'), num: true, render: (r) => (r.onOrder ? i18n.num(r.onOrder) : '—') },
     { key: 'unitCost', label: t('inv.unitCost'), num: true, render: (r) => i18n.money(r.unitCost) },

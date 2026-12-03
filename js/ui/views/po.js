@@ -32,7 +32,7 @@ export function render(app, { id }) {
   const addForm = draft ? html`<form class="line-form" data-submit="addLine" data-id="${po.id}">
       <div class="field"><label for="al-part">${t('po.part')}</label><select class="select" id="al-part" name="partId" required><option value="">${t('common.choose')}</option>${available.map((p) => html`<option value="${p.id}">${p.partNumber} · ${p.name}</option>`)}</select></div>
       <div class="field"><label for="al-qty">${t('common.quantity')}</label><input class="input" id="al-qty" name="qty" type="number" min="1" value="1"></div>
-      <div class="field"><label for="al-price">${t('po.unitPrice')}</label><input class="input" id="al-price" name="unitPrice" type="number" min="0" placeholder="${t('po.priceHelp')}"></div>
+      <div class="field"><label for="al-price">${t('po.unitPrice')}</label><input class="input" id="al-price" name="unitPrice" type="number" min="0" placeholder="—" title="${t('po.priceHelp')}" aria-describedby="al-price-help"><small class="muted" id="al-price-help">${t('po.priceHelp')}</small></div>
       <button class="btn" type="submit">${icon('plus', 16)}${t('po.addLine')}</button></form>` : '';
   return html`<nav class="crumbs" aria-label="${t('common.breadcrumb')}"><a href="#/purchase-orders">${t('nav.purchaseOrders')}</a>${icon('chevron-right', 12)}<span aria-current="page">${po.number}</span></nav>
   <div class="page-head"><div><h1 class="mono">${po.number}</h1><div class="sub">${poStatusBadge(app, po.status)}${isPoOverdue(po, app.clock.todayIso()) ? pill(t('po.late'), 'danger') : ''}<a href="#/suppliers/${sup.id}">${sup.name}</a></div></div>

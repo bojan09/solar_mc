@@ -44,3 +44,5 @@ video.scan { width: 100%; max-width: 420px; border-radius: var(--r-md); backgrou
 .inline-num { width: 96px; height: 34px; text-align: right; }
 .line-form { display: grid; grid-template-columns: minmax(0, 2fr) 110px 140px auto; gap: var(--sp-2); align-items: end; margin-top: var(--sp-3); }
 @media (max-width: 767px) { .line-form { grid-template-columns: minmax(0, 1fr); } }
+.nowrap { white-space: nowrap; }
+.line-form { align-items: start; }
