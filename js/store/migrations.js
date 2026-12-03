@@ -1,6 +1,7 @@
 import { withDemoPin } from '../domain/auth.js';
 import { DEFAULT_ROLES } from '../domain/permissions.js';
 import { DEFAULT_DEPARTMENTS, EMPLOYEE_DEFAULTS } from '../domain/org.js';
+import { DEFAULT_TYPES, assignAssetCodes } from '../domain/catalog.js';
 
 // Ordered, idempotent upgrades of stored data. Each step runs once and records meta.schemaVersion.
 // Production translates the same list into SQL migrations.
@@ -33,6 +34,21 @@ MIGRATIONS.push({ version: 4, name: 'plant registry fields', up(repo) {
     const next = { ...p };
     for (const [k, v] of Object.entries(defaults)) if (next[k] === undefined) next[k] = v;
     repo.put('positions', next);
+  }
+} });
+MIGRATIONS.push({ version: 5, name: 'equipment catalogue, asset IDs, commissioning dates', up(repo) {
+  const org = repo.all('orgs')[0];
+  if (!repo.count('equipmentTypes')) for (const t of DEFAULT_TYPES) repo.put('equipmentTypes', { ...structuredClone(t), orgId: org?.id });
+  for (const m of repo.all('models')) if (!m.typeId) repo.put('models', { ...m, typeId: m.type === 'module' ? 'type_module' : 'type_inverter', specs: m.specs || {} });
+  const units = repo.all('equipment').map((e) => ({ ...e }));
+  const counters = assignAssetCodes(units, new Map(repo.all('models').map((m) => [m.id, m])), new Map(repo.all('equipmentTypes').map((t) => [t.id, t])), org?.counters);
+  const first = new Map();
+  for (const i of repo.all('installations')) if (!first.has(i.equipmentId) || i.from < first.get(i.equipmentId)) first.set(i.equipmentId, i.from);
+  for (const u of units) repo.put('equipment', { ...u, specs: u.specs || {}, commissionedAt: u.commissionedAt || (first.get(u.id) || u.purchaseDate || '').slice(0, 10) || null });
+  if (org) {
+    const roles = structuredClone(org.settings.roles || {});
+    if (roles.maintenance_manager && !roles.maintenance_manager.caps.includes('manageCatalog')) roles.maintenance_manager.caps.push('manageCatalog');
+    repo.put('orgs', { ...repo.get('orgs', org.id), counters, settings: { ...org.settings, roles } });
   }
 } });
 export const SCHEMA_VERSION = MIGRATIONS.at(-1).version;

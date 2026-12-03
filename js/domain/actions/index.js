@@ -10,6 +10,7 @@ import * as ins from './inspections.js';
 import * as auth from './auth.js';
 import * as emp from './employees.js';
 import * as plant from './plants.js';
+import * as cat from './catalog.js';
 
 export function registerCoreActions(d) {
   d.register('equipment.setStatus', equipment.setStatus);
@@ -60,6 +61,13 @@ export function registerCoreActions(d) {
   d.register('role.setCap', emp.roleSetCap);
   d.register('plant.create', plant.create);
   d.register('plant.update', plant.update);
+  d.register('equipment.update', equipment.updateUnit);
+  d.register('type.create', cat.typeCreate);
+  d.register('type.update', cat.typeUpdate);
+  d.register('type.addField', cat.addField);
+  d.register('type.removeField', cat.removeField);
+  d.register('model.create', cat.modelCreate);
+  d.register('model.update', cat.modelUpdate);
   d.register('pmTemplate.create', pm.templateCreate);
   d.register('pmTemplate.update', pm.templateUpdate);
   d.register('pm.apply', pm.apply);

@@ -4,13 +4,15 @@ import { DEFAULT_SETTINGS } from '../domain/settings.js';
 import { failureCodeRecords } from '../domain/taxonomy.js';
 import { addHistory } from './history.js';
 import { addDocuments } from './documents.js';
+import { addDevices } from './devices.js';
+import { assignAssetCodes } from '../domain/catalog.js';
 import { withDemoPin } from '../domain/auth.js';
 import { SCHEMA_VERSION } from '../store/migrations.js';
 import { DEFAULT_DEPARTMENTS } from '../domain/org.js';
 
 // SYNTHETIC DEMO DATA. Parameters are realistic for North Macedonian C&I / small-utility PV,
 // but no record represents a real asset. Replace with ingestion of real exports later (see docs/gaps.md).
-export const SEED_VERSION = 8;
+export const SEED_VERSION = 9;
 export const ORG_ID = 'org_sonce';
 const ADMIN = 'usr_admin';
 const STRING_LEN = 22;
@@ -158,6 +160,12 @@ export function generateSeed({ seed = 20261203, today = '2026-12-03' } = {}) {
   C.orgs[0].counters.po = poCount;
   C.orgs[0].counters.ins = C.inspections.length;
   addDocuments({ C, ORG_ID });
+  addDevices({ C, ORG_ID, seed });
+  // Permanent asset IDs (oldest first) and commissioning dates from the first installation.
+  C.orgs[0].counters = assignAssetCodes(C.equipment, new Map(C.models.map((m) => [m.id, m])), new Map(C.equipmentTypes.map((t) => [t.id, t])), C.orgs[0].counters);
+  const firstIns = new Map();
+  for (const i of C.installations) if (!firstIns.has(i.equipmentId) || i.from < firstIns.get(i.equipmentId)) firstIns.set(i.equipmentId, i.from);
+  for (const e of C.equipment) e.commissionedAt = (firstIns.get(e.id) || e.purchaseDate || '').slice(0, 10) || null;
 
   C.audit.push({
     id: 'aud_seed', orgId: ORG_ID, at: `${today}T07:00:00Z`, actorId: 'system', action: 'seed.import',

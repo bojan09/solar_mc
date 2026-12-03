@@ -27,6 +27,9 @@ import * as insTemplate from './views/insTemplate.js';
 import * as employees from './views/employees.js';
 import * as employee from './views/employee.js';
 import * as roles from './views/roles.js';
+import * as catalog from './views/catalog.js';
+import * as typePage from './views/typePage.js';
+import * as modelPage from './views/modelPage.js';
 import * as notfound from './views/notfound.js';
 
 export const ROUTES = [
@@ -37,6 +40,9 @@ export const ROUTES = [
   { path: '/equipment', view: equipment, nav: 'equipment' },
   { path: '/positions/:id', view: position, nav: 'equipment' },
   { path: '/units/:id', view: unit, nav: 'equipment' },
+  { path: '/catalog', view: catalog, nav: 'equipment' },
+  { path: '/catalog/types/:id', view: typePage, nav: 'equipment' },
+  { path: '/models/:id', view: modelPage, nav: 'equipment' },
   { path: '/work-orders', view: workorders, nav: 'workOrders' },
   { path: '/work-orders/new', view: woNew, nav: 'report' },
   { path: '/work-orders/:id', view: wo, nav: 'workOrders' },

@@ -2,7 +2,7 @@
 // Identifiers are codes, numbers, serials and part numbers; text is names and titles.
 export const SEARCH_TYPES = [
   { type: 'position', collection: 'positions', ids: (r) => [r.code], text: (r) => [r.name], skip: (r) => r.decommissioned },
-  { type: 'equipment', collection: 'equipment', ids: (r) => [r.serial], text: () => [] },
+  { type: 'equipment', collection: 'equipment', ids: (r) => [r.serial, r.assetCode], text: () => [] },
   { type: 'workOrder', collection: 'workOrders', ids: (r) => [r.number], text: (r) => [r.title] },
   { type: 'inspection', collection: 'inspections', ids: (r) => [r.number], text: (r) => [r.templateName] },
   { type: 'part', collection: 'parts', ids: (r) => [r.partNumber], text: (r) => [r.name, r.manufacturer] },

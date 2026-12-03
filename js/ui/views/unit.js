@@ -7,6 +7,8 @@ import { tabsNav } from '../components/tabs.js';
 import { lifecycleEvents } from '../../domain/lifecycle.js';
 import { auditTimeline, hrefFor, notFound, installationTable, byAtDesc, woTable, qrPanel, lifecycleList, qrButton } from './common.js';
 import { documentsPanel } from './documents.js';
+import { specsCard, unitEditDialog, typeOfModel } from './catalogCommon.js';
+import { typeName } from '../../domain/catalog.js';
 import { transferDialog } from './equipmentActions.js';
 
 export const title = (app, { id }) => app.repo.get('equipment', id)?.serial || app.t('notfound.title');
@@ -22,9 +24,10 @@ export function render(app, { id }, query) {
   const btns = [];
   if (pos) btns.push(html`<a class="btn" href="${hrefFor(pos)}">${t('profile.openPosition')}</a>`);
   btns.push(qrButton(app, `#/units/${e.id}`));
+  if (app.can('editRecords')) btns.push(html`<button class="btn" type="button" data-action="editUnit" data-id="${e.id}">${icon('pencil', 16)}${t('common.edit')}</button>`);
   if (e.lifecycle !== 'scrapped' && app.can('editRecords')) btns.push(html`<button class="btn" type="button" data-action="transfer" data-id="${e.id}">${icon('arrow-right-left', 16)}${t('profile.transfer')}</button>`);
   const head = html`<nav class="crumbs" aria-label="${t('common.breadcrumb')}"><a href="#/equipment">${t('nav.equipment')}</a>${icon('chevron-right', 12)}<span aria-current="page">${e.serial}</span></nav>
-  <div class="page-head"><div><h1 class="mono">${e.serial}</h1><div class="sub">${pill(t('profile.unit'), 'info')}<span>${m.manufacturer} ${m.model}</span>${statusBadge(app, e.status)}${pill(t(`lifecycle.${e.lifecycle}`), 'neutral')}</div></div>
+  <div class="page-head"><div><h1 class="mono">${e.assetCode || e.serial}</h1><div class="sub">${pill(typeName(typeOfModel(app, m), app.i18n.lang) || t('profile.unit'), 'info')}<span class="mono">${e.serial}</span><span>${m.manufacturer} ${m.model}</span>${statusBadge(app, e.status)}${pill(t(`lifecycle.${e.lifecycle}`), 'neutral')}</div></div>
     <div class="page-actions">${btns}</div></div>${tabsNav(tabs, tab, `#/units/${e.id}`)}`;
   if (tab === 'lifecycle') return html`${head}${card({ title: t('lifecycle.title'), icon: 'history', body: lifecycleList(app, lifecycleEvents(repo, e.id)) })}`;
   if (tab === 'workorders') return html`${head}${woTable(app, repo.where('workOrders', (w) => w.equipmentId === e.id), `unit-wo-${e.id}`)}`;
@@ -37,7 +40,9 @@ export function render(app, { id }, query) {
     ${card({ title: t('common.details'), icon: 'cpu', body: html`<dl class="dl">
       <dt>${t('common.manufacturer')}</dt><dd>${m.manufacturer}</dd>
       <dt>${t('common.model')}</dt><dd>${m.model}</dd>
+      <dt>${t('catalog.assetId')}</dt><dd class="mono">${e.assetCode || '—'}</dd>
       <dt>${t('common.serial')}</dt><dd class="mono">${e.serial}</dd>
+      <dt>${t('catalog.commissioned')}</dt><dd>${i18n.date(e.commissionedAt)}</dd>
       <dt>${t('common.lifecycle')}</dt><dd>${t(`lifecycle.${e.lifecycle}`)}</dd>
       <dt>${t('common.status')}</dt><dd>${statusBadge(app, e.status)}</dd>
       <dt>${t('profile.currentPosition')}</dt><dd>${pos ? html`<a class="mono" href="${hrefFor(pos)}">${pos.code}</a>` : t('profile.notInstalled')}</dd>
@@ -45,8 +50,9 @@ export function render(app, { id }, query) {
       <dt>${t('common.purchaseCost')}</dt><dd class="mono">${i18n.money(e.purchaseCost)}</dd>
       ${e.replacesId ? html`<dt>${t('profile.replaces')}</dt><dd>${link(e.replacesId)}</dd>` : ''}
       ${e.replacedById ? html`<dt>${t('profile.replacedBy')}</dt><dd>${link(e.replacedById)}</dd>` : ''}</dl>` })}
-    ${card({ title: t('profile.installHistory'), icon: 'layers', body: installationTable(app, ins, 'position') })}
-  </div>`;
+    ${specsCard(app, m, e)}
+  </div>
+  ${card({ title: t('profile.installHistory'), icon: 'layers', body: installationTable(app, ins, 'position') })}`;
 }
 
-export const actions = { transfer: (app, el) => transferDialog(app, el.dataset.id) };
+export const actions = { transfer: (app, el) => transferDialog(app, el.dataset.id), editUnit: (app, el) => unitEditDialog(app, el.dataset.id) };

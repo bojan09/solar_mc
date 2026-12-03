@@ -156,7 +156,8 @@ test('scenarios 4–5: employee requests replacement, admin approves, histories 
   await toast(page, 'Request approved');
 
   await go(page, `#/positions/${inv.id}`);
-  await page.waitForSelector('dd a.mono:text-is("HV21E2E000001")');
+  await page.waitForSelector('dd.mono:text-is("HV21E2E000001")');
+  assert.match(await page.textContent('dd a.mono'), /^INV-\d{6}$/, 'new unit gets a new asset ID');
   const newUnitId = await ev(page, (pid) => { const a = window.__app; return a.repo.all('installations').find((n) => n.positionId === pid && !n.to).equipmentId; }, inv.id);
   assert.notEqual(newUnitId, oldUnit.id);
 

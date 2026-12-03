@@ -1,9 +1,11 @@
 import { html } from '../html.js';
 import * as H from '../../domain/hierarchy.js';
 import { isActive } from '../../domain/workorders.js';
+import { fitsPosition } from '../../domain/catalog.js';
 
 const dispositions = (t) => ['rma', 'removed', 'scrapped'].map((d) => ({ value: d, label: t(`replace.dispositions.${d}`) }));
-const modelOptions = (app, type) => app.repo.where('models', (m) => m.type === type).map((m) => ({ value: m.id, label: `${m.manufacturer} ${m.model}` }));
+// Only models whose type fits this position (kind, and device type for device slots).
+const modelOptions = (app, pos) => app.repo.where('models', (m) => fitsPosition(app.repo, m, pos)).map((m) => ({ value: m.id, label: `${m.manufacturer} ${m.model}` }));
 const cost = (v) => (v === '' || v === undefined ? undefined : Number(v));
 
 async function submit(app, action, type, payload, note, okKey) {
@@ -19,7 +21,7 @@ export async function replaceDialog(app, positionId) {
   const direct = app.can('directEquipment');
   const wos = repo.where('workOrders', (w) => w.positionId === pos.id && isActive(w));
   const fields = [
-    { name: 'modelId', label: t('common.model'), type: 'select', required: true, value: old.modelId, options: modelOptions(app, pos.kind) },
+    { name: 'modelId', label: t('common.model'), type: 'select', required: true, value: old.modelId, options: modelOptions(app, pos) },
     { name: 'serial', label: t('replace.serial'), type: 'text', required: true },
     { name: 'disposition', label: t('replace.disposition'), type: 'select', required: true, value: 'rma', options: dispositions(t) },
     { name: 'reason', label: t('common.reason'), type: 'textarea', required: true },
@@ -41,7 +43,7 @@ export async function installDialog(app, positionId) {
   const pos = repo.get('positions', positionId);
   const direct = app.can('directEquipment');
   const fields = [
-    { name: 'modelId', label: t('common.model'), type: 'select', required: true, options: modelOptions(app, pos.kind) },
+    { name: 'modelId', label: t('common.model'), type: 'select', required: true, options: modelOptions(app, pos) },
     { name: 'serial', label: t('common.serial'), type: 'text', required: true },
     { name: 'reason', label: t('common.reason'), type: 'textarea', required: true },
     { name: 'cost', label: t('replace.cost'), type: 'number', help: t('replace.costHelp') },
@@ -55,8 +57,8 @@ export async function installDialog(app, positionId) {
 export async function transferDialog(app, equipmentId) {
   const { repo, t } = app;
   const eq = repo.get('equipment', equipmentId);
-  const type = repo.get('models', eq.modelId).type;
-  const targets = repo.where('positions', (p) => p.kind === type && !H.currentEquipment(repo, p.id));
+  const model = repo.get('models', eq.modelId);
+  const targets = repo.where('positions', (p) => fitsPosition(repo, model, p) && !H.currentEquipment(repo, p.id));
   if (!targets.length) { app.toast(t('replace.noTargets'), 'err'); return; }
   const direct = app.can('directEquipment');
   const fields = [

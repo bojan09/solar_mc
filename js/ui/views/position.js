@@ -9,12 +9,13 @@ import { lifecycleEvents } from '../../domain/lifecycle.js';
 import { crumbs, auditTimeline, hrefFor, notFound, editButton, editPosition, installationTable, byAtDesc, woTable, qrPanel, lifecycleList, qrButton } from './common.js';
 import { documentsPanel } from './documents.js';
 import { pmPanel } from './common.js';
+import { specsCard } from './catalogCommon.js';
 import { inspectionTable, newInspectionDialog } from './inspections.js';
 import { PM_TARGET_KINDS } from '../../domain/pm.js';
 import { INS_TARGET_KINDS } from '../../domain/inspections.js';
 import { replaceDialog, installDialog } from './equipmentActions.js';
 
-const UNIT_KINDS = ['inverter', 'module'];
+const UNIT_KINDS = ['inverter', 'module', 'device'];
 
 export const title = (app, { id }) => app.repo.get('positions', id)?.code || app.t('notfound.title');
 
@@ -64,7 +65,8 @@ function overview(app, p, eq, m) {
     ? html`<dl class="dl">
       <dt>${t('common.manufacturer')}</dt><dd>${m.manufacturer}</dd>
       <dt>${t('common.model')}</dt><dd>${m.model}</dd>
-      <dt>${t('common.serial')}</dt><dd><a class="mono" href="#/units/${eq.id}">${eq.serial}</a></dd>
+      <dt>${t('catalog.assetId')}</dt><dd><a class="mono" href="#/units/${eq.id}">${eq.assetCode || '—'}</a></dd>
+      <dt>${t('common.serial')}</dt><dd class="mono">${eq.serial}</dd>
       <dt>${t('common.status')}</dt><dd>${statusBadge(app, eq.status)}</dd>
       <dt>${t('common.installed')}</dt><dd>${i18n.date(H.currentInstallation(repo, p.id).from)}</dd>
       <dt>${t('common.warrantyUntil')}</dt><dd>${i18n.date(eq.warrantyEnd)} ${pill(inWarranty ? t('common.inWarranty') : t('common.outOfWarranty'), inWarranty ? 'ok' : 'neutral')}</dd>
@@ -84,7 +86,9 @@ function overview(app, p, eq, m) {
     if (eq.flashPmax) add(t('profile.flashPmax'), `${i18n.num(eq.flashPmax, { minimumFractionDigits: 1 })} W`);
   }
   add(t('common.notes'), p.notes || '—');
-  return html`<div class="grid-2">${card({ title: t('profile.installedUnit'), icon: 'cpu', body: unit })}${card({ title: t('profile.specs'), icon: 'zap', body: html`<dl class="dl">${specs}</dl>` })}</div>`;
+  const unitCard = card({ title: t('profile.installedUnit'), icon: 'cpu', body: unit });
+  if (p.kind === 'device') return html`<div class="grid-2">${unitCard}${eq ? specsCard(app, m, eq) : card({ title: t('catalog.specs'), icon: 'sliders', body: html`<p class="muted">${t('profile.noUnit')}</p>` })}</div>`;
+  return html`<div class="grid-2">${unitCard}${card({ title: t('profile.specs'), icon: 'zap', body: html`<dl class="dl">${specs}</dl>` })}</div>${eq ? specsCard(app, m, eq) : ''}`;
 }
 
 function contents(app, p, kids) {

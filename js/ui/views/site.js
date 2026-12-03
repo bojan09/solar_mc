@@ -57,6 +57,7 @@ function overview(app, s) {
     ${kpiTile({ label: t('dash.inverters'), value: i18n.num(k('inverter')), icon: 'cpu', href: `#/sites/${s.id}?tab=inverters` })}
     ${kpiTile({ label: t('plant.strings'), value: k('string') ? i18n.num(k('string')) : '—', icon: 'grid' })}
     ${kpiTile({ label: t('dash.modules'), value: k('module') ? i18n.num(k('module')) : '—', icon: 'grid', sub: k('module') ? t('dash.modulesSub') : t('sites.notTracked') })}
+    ${kpiTile({ label: t('catalog.otherEquipment'), value: i18n.num(k('device')), icon: 'sliders', href: `#/equipment?tab=register&site=${s.id}` })}
   </section>
   <div class="grid-2">
     ${card({ title: t('plant.details'), icon: 'map-pin', actions: plantStatusBadge(app, s.status || 'operational'), body: html`<dl class="dl">

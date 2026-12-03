@@ -1,8 +1,9 @@
 import { currentPosition, currentEquipment, currentInstallation, siteOf } from '../hierarchy.js';
 import { buildWorkOrder, isActive } from '../workorders.js';
+import { UNIT_POSITION_KINDS, fitsPosition, nextAssetCode, validateSpecs, splitSpecs } from '../catalog.js';
 
 const DISPOSITIONS = ['removed', 'rma', 'scrapped'];
-const UNIT_KINDS = ['inverter', 'module'];
+const UNIT_KINDS = UNIT_POSITION_KINDS;
 
 function addYears(iso, n) {
   const d = new Date(iso);
@@ -16,22 +17,29 @@ const serialTaken = (repo, serial) => {
 };
 const meta = (ctx) => ({ orgId: ctx.actor.orgId, createdAt: ctx.now, createdBy: ctx.actor.id, updatedAt: ctx.now, updatedBy: ctx.actor.id });
 
-function newUnit(ctx, { modelId, serial, cost, date }) {
+// New serialised unit with its permanent asset ID (allocates from ctx.org counters; callers write ctx.org).
+function newUnit(ctx, { modelId, serial, cost, date, specs }) {
   const m = ctx.repo.get('models', modelId);
+  const type = ctx.repo.get('equipmentTypes', m.typeId);
   const at = date ? `${date}T09:00:00Z` : ctx.now;
+  const unitSpecs = type ? splitSpecs(type, 'unit', specs || {}) : { core: {}, specs: {} };
   return {
-    id: ctx.newId('eq'), modelId, serial: String(serial).trim(), status: 'operational', lifecycle: 'installed',
+    id: ctx.newId('eq'), assetCode: nextAssetCode(ctx, type?.prefix || 'EQ'), modelId, serial: String(serial).trim(), status: 'operational', lifecycle: 'installed',
     purchaseDate: at.slice(0, 10), purchaseCost: cost !== undefined && cost !== null && cost !== '' ? Math.round(Number(cost)) : m.price,
-    warrantyEnd: addYears(at, m.warrantyYears), replacesId: null, replacedById: null, ...meta(ctx),
+    warrantyEnd: addYears(at, m.warrantyYears), commissionedAt: at.slice(0, 10), replacesId: null, replacedById: null,
+    ...unitSpecs.core, specs: unitSpecs.specs, ...meta(ctx),
   };
 }
 const installation = (ctx, equipmentId, positionId, reason) => ({
   id: ctx.newId('ins'), equipmentId, positionId, from: ctx.now, to: null, reason, endReason: null, ...meta(ctx),
 });
 
-function validateNewUnit(ctx, pos, { modelId, serial, cost }) {
+function validateNewUnit(ctx, pos, { modelId, serial, cost, specs }) {
   const m = ctx.repo.get('models', modelId);
-  if (!m || m.type !== pos.kind) return 'model_mismatch';
+  if (!m || !fitsPosition(ctx.repo, m, pos)) return 'model_mismatch';
+  const type = ctx.repo.get('equipmentTypes', m.typeId);
+  const se = validateSpecs(type, 'unit', specs || {});
+  if (se) return se;
   if (!String(serial || '').trim()) return 'serial_required';
   if (serialTaken(ctx.repo, serial)) return 'serial_taken';
   if (cost !== undefined && cost !== null && cost !== '' && !(Number(cost) >= 0)) return 'invalid_amount';
@@ -98,6 +106,7 @@ export const replace = {
     const ins = currentInstallation(repo, pos.id);
     const unit = { ...newUnit(ctx, p), replacesId: old.id };
     const writes = [
+      { collection: 'orgs', record: ctx.org },
       { collection: 'installations', record: stamp(ctx, { ...ins, to: ctx.now, endReason: 'replaced' }) },
       { collection: 'equipment', record: stamp(ctx, { ...old, lifecycle: p.disposition, status: 'out_of_service', replacedById: unit.id }) },
       { collection: 'equipment', record: unit },
@@ -129,7 +138,7 @@ export const transfer = {
     const target = repo.get('positions', toPositionId);
     if (!eq || !target) return 'not_found';
     if (eq.lifecycle === 'scrapped') return 'unit_scrapped';
-    if (repo.get('models', eq.modelId).type !== target.kind) return 'model_mismatch';
+    if (!fitsPosition(repo, repo.get('models', eq.modelId), target)) return 'model_mismatch';
     if (currentPosition(repo, eq.id)?.id === target.id) return 'same_position';
     if (currentEquipment(repo, target.id)) return 'position_occupied';
     if (!String(reason || '').trim()) return 'reason_required';
@@ -170,11 +179,57 @@ export const create = {
     const pos = repo.get('positions', p.positionId);
     const unit = newUnit(ctx, p);
     return {
-      writes: [{ collection: 'equipment', record: unit }, { collection: 'installations', record: installation(ctx, unit.id, pos.id, 'new') }],
+      writes: [{ collection: 'orgs', record: ctx.org }, { collection: 'equipment', record: unit }, { collection: 'installations', record: installation(ctx, unit.id, pos.id, 'new') }],
       entityType: 'position', entityId: pos.id, siteId: siteOf(repo, pos.id)?.id ?? null, positionId: pos.id,
       after: { equipmentId: unit.id, serial: unit.serial }, reason: String(p.reason).trim(),
       summary: { key: 'audit.equipment.create', params: { code: pos.code, serial: unit.serial } },
       result: { equipmentId: unit.id },
+    };
+  },
+};
+
+// Unit corrections: serial (typos; the previous value stays in the audit), dates, cost, unit-level technical fields.
+const UNIT_FIELDS = ['serial', 'commissionedAt', 'warrantyEnd', 'purchaseCost', 'specs'];
+export const updateUnit = {
+  cap: 'editRecords',
+  validate(ctx, { equipmentId, changes = {} }) {
+    const eq = ctx.repo.get('equipment', equipmentId);
+    if (!eq) return 'not_found';
+    for (const k of Object.keys(changes)) if (!UNIT_FIELDS.includes(k)) return 'invalid_field';
+    if ('serial' in changes) {
+      if (!String(changes.serial || '').trim()) return 'serial_required';
+      const s = String(changes.serial).trim().toLowerCase();
+      if (ctx.repo.all('equipment').some((e) => e.id !== eq.id && e.serial.toLowerCase() === s)) return 'serial_taken';
+    }
+    for (const k of ['commissionedAt', 'warrantyEnd']) if (changes[k] && !/^\d{4}-\d{2}-\d{2}$/.test(changes[k])) return 'invalid_date';
+    if ('purchaseCost' in changes && !(Number(changes.purchaseCost) >= 0)) return 'invalid_amount';
+    if (changes.specs) {
+      const type = ctx.repo.get('equipmentTypes', ctx.repo.get('models', eq.modelId)?.typeId);
+      if (type) return validateSpecs(type, 'unit', changes.specs);
+    }
+    return null;
+  },
+  apply(ctx, { equipmentId, changes }) {
+    const eq = ctx.repo.get('equipment', equipmentId);
+    const type = ctx.repo.get('equipmentTypes', ctx.repo.get('models', eq.modelId)?.typeId);
+    const next = { ...eq };
+    const before = {}, after = {};
+    const set = (k, v) => { if ((eq[k] ?? null) !== (v ?? null)) { before[k] = eq[k] ?? null; after[k] = v; next[k] = v; } };
+    if ('serial' in changes) set('serial', String(changes.serial).trim());
+    if ('commissionedAt' in changes) set('commissionedAt', changes.commissionedAt || null);
+    if ('warrantyEnd' in changes) set('warrantyEnd', changes.warrantyEnd || null);
+    if ('purchaseCost' in changes) set('purchaseCost', Math.round(Number(changes.purchaseCost)));
+    if (changes.specs && type) {
+      const { core, specs } = splitSpecs(type, 'unit', changes.specs);
+      for (const [k, v] of Object.entries(core)) set(k, v);
+      const merged = { ...(eq.specs || {}), ...specs };
+      if (JSON.stringify(merged) !== JSON.stringify(eq.specs || {})) { before.specs = eq.specs || {}; after.specs = merged; next.specs = merged; }
+    }
+    const pos = currentPosition(ctx.repo, eq.id);
+    return {
+      noop: !Object.keys(after).length, writes: [{ collection: 'equipment', record: stamp(ctx, next) }],
+      entityType: 'equipment', entityId: eq.id, siteId: pos ? siteOf(ctx.repo, pos.id)?.id ?? null : null, positionId: pos?.id ?? null, before, after,
+      summary: { key: 'audit.equipment.update', params: { asset: eq.assetCode || eq.serial, fields: Object.keys(after).join(', ') } },
     };
   },
 };
