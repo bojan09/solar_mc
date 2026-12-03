@@ -1,10 +1,12 @@
 import { makeRng } from '../core/prng.js';
 import { ulid } from '../core/ids.js';
 import { DEFAULT_SETTINGS } from '../domain/settings.js';
+import { failureCodeRecords } from '../domain/taxonomy.js';
+import { addHistory } from './history.js';
 
 // SYNTHETIC DEMO DATA. Parameters are realistic for North Macedonian C&I / small-utility PV,
 // but no record represents a real asset. Replace with ingestion of real exports later (see docs/gaps.md).
-export const SEED_VERSION = 1;
+export const SEED_VERSION = 2;
 export const ORG_ID = 'org_sonce';
 const ADMIN = 'usr_admin';
 const STRING_LEN = 22;
@@ -49,7 +51,7 @@ export function generateSeed({ seed = 20261203, today = '2026-12-03' } = {}) {
   const C = { orgs: [], users: [], models: [], positions: [], equipment: [], installations: [], audit: [], meta: [] };
 
   const T = '2020-01-01T08:00:00Z';
-  C.orgs.push({ id: ORG_ID, name: 'Sonce Energija DOOEL', currency: 'MKD', secondaryCurrency: 'EUR', settings: structuredClone(DEFAULT_SETTINGS), ...stamp(T) });
+  C.orgs.push({ id: ORG_ID, name: 'Sonce Energija DOOEL', currency: 'MKD', secondaryCurrency: 'EUR', settings: structuredClone(DEFAULT_SETTINGS), counters: { wo: 0 }, ...stamp(T) });
   for (const u of USERS) {
     const { key, ...rest } = u;
     C.users.push({ id: `usr_${key}`, ...rest, permOverrides: {}, notificationPrefs: {}, ...stamp(T) });
@@ -73,7 +75,7 @@ export function generateSeed({ seed = 20261203, today = '2026-12-03' } = {}) {
       warrantyEnd: addYears(at, m.warrantyYears), replacesId: null, replacedById: null, ...extra, ...stamp(at),
     };
     C.equipment.push(eq);
-    C.installations.push({ id: newId('ins'), equipmentId: eq.id, positionId: pos.id, from: at, to: null, reason: 'initial', ...stamp(at) });
+    C.installations.push({ id: newId('ins'), equipmentId: eq.id, positionId: pos.id, from: at, to: null, reason: 'initial', endReason: null, ...stamp(at) });
     return eq;
   };
   const inverterStatus = () => {
@@ -139,11 +141,18 @@ export function generateSeed({ seed = 20261203, today = '2026-12-03' } = {}) {
     }
   }
 
+  const { woCount } = addHistory({ rng, newId, C, ORG_ID, today, settings: DEFAULT_SETTINGS, failureCodes: failureCodeRecords(ORG_ID) });
+  C.orgs[0].counters.wo = woCount;
+
   C.audit.push({
     id: 'aud_seed', orgId: ORG_ID, at: `${today}T07:00:00Z`, actorId: 'system', action: 'seed.import',
     entityType: 'org', entityId: ORG_ID, siteId: null, positionId: null, before: null, after: null, reason: null,
     summary: { key: 'audit.seed.import', params: {} },
   });
+  for (const name of Object.keys(C)) {
+    if (['orgs', 'users', 'models', 'meta'].includes(name)) continue;
+    for (const r of C[name]) if (!r.orgId) r.orgId = ORG_ID;
+  }
   C.meta.push({ id: 'seedVersion', value: SEED_VERSION }, { id: 'simToday', value: null });
   return { version: SEED_VERSION, collections: C };
 }

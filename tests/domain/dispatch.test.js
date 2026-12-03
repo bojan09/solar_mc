@@ -6,6 +6,7 @@ import { createDispatcher } from '../../js/domain/dispatch.js';
 import { registerCoreActions } from '../../js/domain/actions/index.js';
 import { createClock } from '../../js/core/dates.js';
 import { createBus } from '../../js/core/events.js';
+import { ACTIVE } from '../../js/domain/workorders.js';
 import * as H from '../../js/domain/hierarchy.js';
 
 async function setup() {
@@ -16,31 +17,30 @@ async function setup() {
   let n = 0;
   const d = createDispatcher({ repo, clock: createClock(() => '2026-12-03'), newId: (p) => `${p}_${++n}`, bus });
   registerCoreActions(d);
-  const inv = collections.positions.find((p) => p.kind === 'inverter');
+  // An operational inverter with no active work order, so fault-rule results are predictable.
+  const inv = collections.positions.find((p) => p.kind === 'inverter' && H.currentEquipment(repo, p.id).status === 'operational'
+    && !repo.where('workOrders', (w) => w.positionId === p.id && ACTIVE.includes(w.status)).length);
   return { repo, d, bus, inv, eq: H.currentEquipment(repo, inv.id), admin: repo.get('users', 'usr_admin') };
 }
 
 test('setStatus updates equipment and writes a complete audit entry', async () => {
   const { repo, d, inv, eq, admin } = await setup();
-  const target = eq.status === 'not_working' ? 'operational' : 'not_working';
-  const r = d.dispatch('equipment.setStatus', { equipmentId: eq.id, status: target, reason: 'Fan noise' }, admin);
+  const r = d.dispatch('equipment.setStatus', { equipmentId: eq.id, status: 'in_maintenance', reason: 'Fan noise' }, admin);
   assert.equal(r.ok, true);
-  assert.equal(repo.get('equipment', eq.id).status, target);
+  assert.equal(repo.get('equipment', eq.id).status, 'in_maintenance');
   assert.equal(repo.get('equipment', eq.id).updatedBy, 'usr_admin');
-  const a = repo.all('audit').find((x) => x.action === 'equipment.setStatus');
+  const a = repo.all('audit').find((x) => x.action === 'equipment.setStatus' && x.entityId === eq.id);
   assert.equal(a.actorId, 'usr_admin');
-  assert.equal(a.entityId, eq.id);
   assert.equal(a.positionId, inv.id);
   assert.equal(a.siteId, H.siteOf(repo, inv.id).id);
-  assert.deepEqual(a.before, { status: eq.status });
-  assert.deepEqual(a.after, { status: target });
+  assert.deepEqual(a.before, { status: 'operational' });
+  assert.deepEqual(a.after, { status: 'in_maintenance' });
   assert.equal(a.reason, 'Fan noise');
   assert.ok(a.at.startsWith('2026-12-03T'));
 });
 
 test('marking not_working returns the configured fault rule', async () => {
   const { repo, d, eq, admin } = await setup();
-  if (eq.status === 'not_working') d.dispatch('equipment.setStatus', { equipmentId: eq.id, status: 'operational', reason: 'x' }, admin);
   const r = d.dispatch('equipment.setStatus', { equipmentId: eq.id, status: 'not_working', reason: 'Offline' }, admin);
   assert.equal(r.result.followUp, repo.all('orgs')[0].settings.faultRule);
 });
@@ -52,8 +52,7 @@ test('validation errors leave data untouched and write no audit', async () => {
   assert.equal(run({ equipmentId: 'nope', status: 'operational', reason: 'x' }), 'not_found');
   assert.equal(run({ equipmentId: eq.id, status: 'bogus', reason: 'x' }), 'invalid_status');
   assert.equal(run({ equipmentId: eq.id, status: eq.status, reason: 'x' }), 'same_status');
-  const other = eq.status === 'operational' ? 'in_maintenance' : 'operational';
-  assert.equal(run({ equipmentId: eq.id, status: other, reason: '  ' }), 'reason_required');
+  assert.equal(run({ equipmentId: eq.id, status: 'in_maintenance', reason: '  ' }), 'reason_required');
   assert.equal(repo.count('audit'), before);
 });
 
@@ -82,7 +81,6 @@ test('emits change on success', async () => {
   const { d, bus, eq, admin } = await setup();
   let fired = 0;
   bus.on('change', () => fired++);
-  const other = eq.status === 'operational' ? 'in_maintenance' : 'operational';
-  d.dispatch('equipment.setStatus', { equipmentId: eq.id, status: other, reason: 'x' }, admin);
+  d.dispatch('equipment.setStatus', { equipmentId: eq.id, status: 'in_maintenance', reason: 'x' }, admin);
   assert.equal(fired, 1);
 });

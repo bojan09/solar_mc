@@ -407,7 +407,7 @@ import { fixture, readyToComplete } from './fixture.js';
 import * as H from '../../js/domain/hierarchy.js';
 import { lifecycleEvents } from '../../js/domain/lifecycle.js';
 import { qrUrl, extractId, resolveQr } from '../../js/domain/qr.js';
-import { woCost } from '../../js/domain/workorders.js';
+import { woCost, isActive } from '../../js/domain/workorders.js';
 
 const replacement = (f, extra = {}) => ({ positionId: f.inv.id, modelId: 'mdl_hua100', serial: 'HV21NEW0001', disposition: 'rma', reason: 'IGBT failure', ...extra });
 
@@ -521,11 +521,11 @@ test('fault rule: auto creates a WO once; ask and none only report', async () =>
   f.d.dispatch('equipment.setStatus', { equipmentId: eq.id, status: 'in_maintenance', reason: 'x' }, f.emp);
   const again = f.d.dispatch('equipment.setStatus', { equipmentId: eq.id, status: 'not_working', reason: 'again' }, f.emp);
   assert.equal(again.result.followUp, 'existing');
-  assert.equal(f.repo.where('workOrders', (w) => w.positionId === f.inv.id).length, 1);
+  assert.equal(f.repo.where('workOrders', (w) => w.positionId === f.inv.id && isActive(w)).length, 1);
   const g = await fixture();
   const e2 = H.currentEquipment(g.repo, g.inv.id);
   assert.equal(g.d.dispatch('equipment.setStatus', { equipmentId: e2.id, status: 'not_working', reason: 'x' }, g.emp).result.followUp, 'ask');
-  assert.equal(g.repo.count('workOrders'), 0);
+  assert.equal(g.repo.where('workOrders', (w) => w.positionId === g.inv.id && isActive(w)).length, 0);
 });
 
 test('lifecycle timeline covers install, repair, status, replacement and warranty', async () => {

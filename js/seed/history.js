@@ -1,0 +1,288 @@
+import { estimateLoss, priorityFor, SLA_DAYS } from '../domain/priority.js';
+import { PERMIT_ITEMS } from '../domain/workorders.js';
+import { SUPPLIERS, PARTS, partId } from './catalog.js';
+
+const DAY = 86400000, HOUR = 3600000;
+const START = Date.parse('2025-06-01T00:00:00Z');
+const MONTHS = 18;
+const iso = (ms) => new Date(ms).toISOString();
+const day = (ms) => iso(ms).slice(0, 10);
+const addYears = (ms, n) => { const d = new Date(ms); d.setUTCFullYear(d.getUTCFullYear() + n); return day(d.getTime()); };
+const FAN = { hua100: 'HUA-FAN-01', sma110: 'SMA-FAN-01', sun110: 'SUN-FAN-01' };
+const COMM = { hua100: 'HUA-COMM', sma110: 'SMA-COMM', sun110: 'SUN-COMM' };
+
+// Scenario library. parts: [partNumber | 'FAN' | 'COMM', qty].
+const INV = [
+  { w: 25, key: 'fan', title: 'Fan noise and high heatsink temperature', p: 'P11', c: 'C01', r: 'R01', parts: [['FAN', 1]], h: [1, 3], findings: 'Fan bearing worn; airflow reduced and heatsink temperature elevated.', note: 'Replaced fan, cleaned the air path and ran the inverter at full load for 30 minutes; temperatures within limits.' },
+  { w: 15, key: 'filter', title: 'Overtemperature derating', p: 'P04', c: 'C02', r: 'R05', parts: [['FLT-AIR-01', 1]], h: [1, 2], findings: 'Air filter heavily clogged with dust and pollen.', note: 'Replaced the air filter set and cleaned heatsink fins; derating cleared after restart and monitoring confirmed.' },
+  { w: 10, key: 'iso', title: 'Isolation fault on DC side', p: 'P03', c: 'C04', r: 'R03', parts: [['CBL-DC-6', 8], ['MC4-PAIR', 2]], h: [3, 6], findings: 'Rodent damage on DC string cable; insulation resistance below limit.', note: 'Cut out the damaged section, installed new 6 mm² cable and MC4 pair; insulation resistance measured above 1 MΩ.' },
+  { w: 14, key: 'igbt', title: 'Inverter offline, power stage fault', p: 'P01', c: 'C12', r: 'R08', parts: [], h: [2, 4], findings: 'Power stage fault code; unit does not start after reset.', note: 'Diagnosed IGBT failure, opened RMA with the manufacturer and installed a replacement unit; commissioning checks passed.' },
+  { w: 10, key: 'fw', title: 'No communication with monitoring', p: 'P08', c: 'C10', r: 'R07', parts: [], h: [0.5, 1.5], findings: 'Communication dropped after a firmware fault.', note: 'Updated firmware to the current release and re-registered with monitoring; communication stable for 24 hours.' },
+  { w: 8, key: 'grid', title: 'Grid fault trip', p: 'P07', c: 'C11', r: 'R04', parts: [], h: [0.5, 1], findings: 'Grid overvoltage trip recorded during evening peak.', note: 'Checked grid parameters, reset the inverter and confirmed normal reconnection; event reported to the DSO.' },
+  { w: 10, key: 'spd', title: 'SPD indicator tripped after storm', p: 'P12', c: 'C08', r: 'R01', parts: [['SPD-DC-T2', 1]], h: [1, 2], findings: 'DC surge protector indicator red after thunderstorm.', note: 'Replaced the DC surge protector cartridge and checked earthing continuity; indicator back to green.' },
+  { w: 10, key: 'dongle', title: 'Monitoring dongle offline', p: 'P08', c: 'C14', r: 'R01', parts: [['COMM', 1]], h: [1, 2], findings: 'Communication module unresponsive; no LED activity.', note: 'Replaced the communication module and configured APN and plant ID; data visible in the portal again.' },
+];
+const STRING = [
+  { key: 'mc4', title: 'Low string current', p: 'P05', c: 'C03', r: 'R06', parts: [['MC4-PAIR', 1]], h: [1, 3], findings: 'Burnt MC4 connector on the string; high contact resistance.', note: 'Replaced the connector pair, re-terminated with a calibrated crimp tool; string current back to the expected value.' },
+  { key: 'fuse', title: 'String with zero current', p: 'P06', c: 'C09', r: 'R01', parts: [['FUSE-15A', 2]], h: [1, 2], findings: 'String fuse blown on both poles.', note: 'Replaced both string fuses after checking Voc and polarity; string producing normally.' },
+];
+const MODULE = { key: 'hot', title: 'Hot spot on module', p: 'P10', c: 'C06', r: 'R05', parts: [], h: [1, 2], findings: 'Localised soiling (bird droppings) causing a hot spot.', note: 'Cleaned the module surface with DI water; thermal image afterwards shows no anomaly.' };
+const VEG = { key: 'veg', title: 'Vegetation shading on rows', p: 'P05', c: 'C07', r: 'R09', parts: [], h: [4, 10], findings: 'Grass and weeds shading the lower module row.', note: 'Mowed between rows and along the fence; lower rows fully unshaded, string currents balanced.', external: { vendor: 'Zelena Linija DOOEL', description: 'Mowing contractor', min: 12000, max: 24000, p: 0.5 } };
+const COMMENTS = ['On site, starting diagnosis.', 'Part taken from the Skopje warehouse.', 'Production restored, monitoring for 24 h.', 'Photos added to the record.'];
+
+export function addHistory(S) {
+  const { rng, newId, C, ORG_ID, today, settings } = S;
+  const todayMs = Date.parse(`${today}T08:00:00Z`);
+  const pos = new Map(C.positions.map((p) => [p.id, p]));
+  const eqById = new Map(C.equipment.map((e) => [e.id, e]));
+  const models = new Map(C.models.map((m) => [m.id, m]));
+  const openIns = new Map(C.installations.filter((i) => !i.to).map((i) => [i.positionId, i]));
+  const current = (pid) => { const i = openIns.get(pid); return i ? eqById.get(i.equipmentId) : null; };
+  const siteOf = (p) => { let x = p; while (x.parentId) x = pos.get(x.parentId); return x; };
+  const children = (pid) => C.positions.filter((p) => p.parentId === pid);
+  const users = C.users.filter((u) => u.active);
+  const techs = users.filter((u) => u.role === 'employee');
+  const meta = (at, by) => ({ orgId: ORG_ID, createdAt: at, createdBy: by, updatedAt: at, updatedBy: by });
+  const audit = (at, actorId, action, wo, key, params = {}, extra = {}) => C.audit.push({
+    id: newId('aud'), orgId: ORG_ID, at, actorId, action, entityType: 'workOrder', entityId: wo.id, siteId: wo.siteId,
+    positionId: wo.positionId, before: null, after: null, reason: null, summary: { key, params: { number: wo.number, ...params } }, ...extra,
+  });
+
+  C.failureCodes = S.failureCodes;
+  C.suppliers = SUPPLIERS.map((s) => {
+    const { key, ...rest } = s;
+    return { id: `sup_${key}`, ...rest, ...meta('2025-01-10T08:00:00Z', 'usr_admin') };
+  });
+  C.parts = PARTS.map(([pn, name, category, manufacturer, unitCost, minQty, target, sup, location, leadTimeDays, criticality]) => ({
+    id: partId(pn), partNumber: pn, name, category, manufacturer, unitCost, minQty, target, supplierId: `sup_${sup}`,
+    location, leadTimeDays, criticality, description: '', ...meta('2025-01-10T08:00:00Z', 'usr_admin'),
+  }));
+  const partByPn = new Map(C.parts.map((p) => [p.partNumber, p]));
+  const issued = new Map();
+  C.stockMovements = [];
+  C.costLines = [];
+  C.workOrders = [];
+  C.warrantyClaims = [];
+  C.approvals = [];
+
+  const kwpOf = (p) => {
+    if (p.kind === 'inverter') return p.dcKWp;
+    if (p.kind === 'string') return (p.moduleCount * 550) / 1000;
+    if (p.kind === 'module') return 0.55;
+    return children(p.id).reduce((s, c) => s + kwpOf(c), 0);
+  };
+  const pickW = (list) => {
+    const total = list.reduce((s, x) => s + x.w, 0);
+    let r = rng.next() * total;
+    for (const x of list) { r -= x.w; if (r < 0) return x; }
+    return list[list.length - 1];
+  };
+  const at = (m, from = 0, to = 29) => START + (m * 30 + rng.int(from, to)) * DAY + rng.int(7, 15) * HOUR;
+
+  // 1. Specs (when/where/what), then sort chronologically so numbers follow time.
+  const specs = [];
+  const modelKey = (e) => e.modelId.replace('mdl_', '');
+  const RATE = { hua100: 0.025, sma110: 0.03, sun110: 0.035 };
+  for (const inv of C.positions.filter((p) => p.kind === 'inverter')) {
+    const mk = modelKey(current(inv.id));
+    for (let m = 0; m < MONTHS; m++) if (rng.next() < RATE[mk]) specs.push({ t: at(m), pos: inv, sc: pickW(INV) });
+  }
+  const strings = C.positions.filter((p) => p.kind === 'string');
+  const modules = C.positions.filter((p) => p.kind === 'module');
+  for (let m = 0; m < MONTHS; m++) {
+    if (rng.chance(0.8)) specs.push({ t: at(m), pos: rng.pick(strings), sc: rng.pick(STRING) });
+    if (rng.chance(0.25)) specs.push({ t: at(m), pos: rng.pick(modules), sc: MODULE });
+  }
+  for (const site of C.positions.filter((p) => p.kind === 'site')) {
+    const blocks = children(site.id);
+    for (let q = 0; q < 6; q++) if (rng.chance(0.85)) specs.push({ t: START + (q * 91 + rng.int(0, 60)) * DAY + 8 * HOUR, pos: rng.pick(blocks), sc: VEG });
+  }
+  specs.sort((a, b) => a.t - b.t);
+
+  let n = 0;
+  let replaced = 0;
+  const addCost = (wo, f, by, atIso) => C.costLines.push({ id: newId('cost'), workOrderId: wo.id, purchaseOrderId: null, warrantyClaimId: null, note: '', date: atIso.slice(0, 10), ...f, ...meta(atIso, by) });
+  const issuePart = (wo, pn, qty, atMs, by) => {
+    const p = partByPn.get(pn);
+    issued.set(pn, (issued.get(pn) || 0) + qty);
+    C.stockMovements.push({ id: newId('mv'), partId: p.id, kind: 'issue', qty: -qty, unitCost: p.unitCost, workOrderId: wo.id, purchaseOrderId: null, reason: wo.number, at: iso(atMs), ...meta(iso(atMs), by) });
+    addCost(wo, { kind: 'part', partId: p.id, quantity: qty, unitCost: p.unitCost, amount: qty * p.unitCost, note: p.name }, by, iso(atMs));
+  };
+  const addLabour = (wo, userId, hours, atMs) => addCost(wo, { kind: 'labour', userId, hours, quantity: hours, unitCost: settings.labourRate, amount: Math.round(hours * settings.labourRate) }, userId, iso(atMs));
+  const permitAll = () => Object.fromEntries(PERMIT_ITEMS.map((k) => [k, true]));
+  const newWo = (p, sc, tReport, reporter, extra) => {
+    n++;
+    const loss = estimateLoss({ kwp: kwpOf(p), date: iso(tReport), tariff: settings.tariff });
+    const priority = priorityFor(loss.value, settings.priorityThresholds);
+    const eq = current(p.id);
+    return {
+      id: newId('wo'), orgId: ORG_ID, number: `WO-${String(n).padStart(6, '0')}`, type: 'corrective',
+      positionId: p.id, equipmentId: eq?.id ?? null, siteId: siteOf(p).id, title: sc.title, description: sc.findings,
+      priority, suggestedPriority: priority, priorityOverrideReason: null, status: 'open', assigneeId: null,
+      reportedAt: iso(tReport), reportedBy: reporter.id, assignedAt: null, startedAt: null, completedAt: null,
+      dueDate: day(tReport + SLA_DAYS[priority] * DAY), problemCode: sc.p, causeCode: null, remedyCode: null,
+      findings: '', completionNote: '', permit: {}, holdReason: null, cancelReason: null, estLostKWh: loss.kwh, estLostValue: loss.value,
+      pmOccurrenceId: null, inspectionId: null, comments: [], ...meta(iso(tReport), reporter.id), ...extra,
+    };
+  };
+
+  function replaceUnit(p, old, tMs, disposition, by) {
+    const m = models.get(old.modelId);
+    const ins = openIns.get(p.id);
+    Object.assign(ins, { to: iso(tMs), endReason: 'replaced', updatedAt: iso(tMs), updatedBy: by });
+    const unit = {
+      id: newId('eq'), modelId: m.id, serial: `${m.serialPrefix}${rng.int(100000000, 999999999)}`, status: 'operational', lifecycle: 'installed',
+      purchaseDate: day(tMs), purchaseCost: m.price, warrantyEnd: addYears(tMs, m.warrantyYears), replacesId: old.id, replacedById: null, ...meta(iso(tMs), by),
+    };
+    Object.assign(old, { lifecycle: disposition, status: 'out_of_service', replacedById: unit.id, updatedAt: iso(tMs), updatedBy: by });
+    C.equipment.push(unit);
+    eqById.set(unit.id, unit);
+    const ni = { id: newId('ins'), equipmentId: unit.id, positionId: p.id, from: iso(tMs), to: null, reason: 'replacement', endReason: null, ...meta(iso(tMs), by) };
+    C.installations.push(ni);
+    openIns.set(p.id, ni);
+    C.audit.push({ id: newId('aud'), orgId: ORG_ID, at: iso(tMs), actorId: 'usr_admin', action: 'equipment.replace', entityType: 'position', entityId: p.id, siteId: siteOf(p).id, positionId: p.id, before: { equipmentId: old.id, serial: old.serial }, after: { equipmentId: unit.id, serial: unit.serial }, reason: 'Power stage failure', summary: { key: 'audit.equipment.replace', params: { code: p.code, old: old.serial, new: unit.serial } } });
+    return unit;
+  }
+
+  // 2. Completed history.
+  const CLAIM_STEPS = [['draft', 0], ['submitted', 1], ['approved', 7], ['shipped', 9], ['credited', 40]];
+  const CLAIM_STOP = ['credited', 'shipped', 'submitted'];
+  for (const s of specs) {
+    const reporter = rng.pick(users);
+    const tech = rng.pick(techs);
+    const tAssign = s.t + rng.int(1, 24) * HOUR;
+    const tStart = tAssign + rng.int(2, 48) * HOUR;
+    const tDone = tStart + rng.int(1, 72) * HOUR;
+    if (tDone > todayMs - DAY) continue;
+    const sc = s.sc;
+    const wo = newWo(s.pos, sc, s.t, reporter, {});
+    let remedy = sc.r, note = sc.note;
+    const eq = current(s.pos.id);
+    const ext = [];
+    let replacePlan = false;
+    if (sc.key === 'igbt') {
+      if (replaced < 3 && eq && eq.warrantyEnd >= day(tDone)) replacePlan = true;
+      else { remedy = 'R03'; note = 'Power stage repaired by the external service partner; unit tested under load and returned to operation.'; ext.push({ vendor: 'Inverter Service Balkan DOOEL', description: 'Power stage repair', amount: rng.int(38, 52) * 1000 }); }
+    }
+    if (sc.external && rng.chance(sc.external.p)) ext.push({ vendor: sc.external.vendor, description: sc.external.description, amount: rng.int(sc.external.min / 1000, sc.external.max / 1000) * 1000 });
+    Object.assign(wo, {
+      status: 'completed', assigneeId: tech.id, assignedAt: iso(tAssign), startedAt: iso(tStart), completedAt: iso(tDone),
+      causeCode: sc.c, remedyCode: remedy, findings: sc.findings, completionNote: note, permit: permitAll(),
+      comments: rng.chance(0.5) ? [{ id: newId('cmt'), at: iso(tStart + HOUR), userId: tech.id, text: rng.pick(COMMENTS) }] : [],
+      updatedAt: iso(tDone), updatedBy: tech.id,
+    });
+    C.workOrders.push(wo);
+    const hours = Math.round(rng.float(sc.h[0], sc.h[1]) * 2) / 2 || 0.5;
+    if (hours >= 3) {
+      const helper = rng.pick(techs.filter((u) => u.id !== tech.id));
+      addLabour(wo, tech.id, Math.ceil(hours / 2 * 2) / 2, tDone);
+      addLabour(wo, helper.id, Math.floor(hours / 2 * 2) / 2 || 0.5, tDone);
+    } else addLabour(wo, tech.id, hours, tDone);
+    const mk = eq ? modelKey(eq) : null;
+    for (const [pn0, qty] of sc.parts) {
+      const pn = pn0 === 'FAN' ? FAN[mk] : pn0 === 'COMM' ? COMM[mk] : pn0;
+      if (pn) issuePart(wo, pn, qty, tDone - HOUR, tech.id);
+    }
+    for (const x of ext) addCost(wo, { kind: 'external', quantity: 1, unitCost: x.amount, amount: x.amount, vendor: x.vendor, note: x.description }, tech.id, iso(tDone));
+    audit(iso(s.t), reporter.id, 'wo.create', wo, 'audit.wo.create', { title: wo.title });
+    audit(iso(tDone), tech.id, 'wo.transition', wo, 'audit.wo.completed', {}, { before: { status: 'in_progress' }, after: { status: 'completed' } });
+    if (replacePlan) {
+      const m = models.get(eq.modelId);
+      const unit = replaceUnit(s.pos, eq, tDone, 'rma', 'usr_admin');
+      addCost(wo, { kind: 'replacement', equipmentId: unit.id, quantity: 1, unitCost: m.price, amount: m.price, note: `${m.manufacturer} ${m.model} ${unit.serial}` }, 'usr_admin', iso(tDone));
+      const stop = CLAIM_STOP[replaced];
+      const history = [];
+      for (const [st, d] of CLAIM_STEPS) {
+        const tt = tDone + d * DAY;
+        if (tt > todayMs) break;
+        history.push({ at: iso(tt), status: st, by: 'usr_admin' });
+        if (st === stop) break;
+      }
+      const last = history[history.length - 1];
+      const claim = {
+        id: newId('wc'), workOrderId: wo.id, equipmentId: eq.id, manufacturer: m.manufacturer, status: last.status,
+        rmaNumber: history.some((h) => h.status === 'approved') ? `RMA-${rng.int(100000, 999999)}` : '',
+        creditedAmount: last.status === 'credited' ? m.price : 0, note: '', history, ...meta(iso(tDone), 'usr_admin'),
+      };
+      C.warrantyClaims.push(claim);
+      if (claim.status === 'credited') {
+        C.costLines.push({ id: newId('cost'), workOrderId: wo.id, purchaseOrderId: null, warrantyClaimId: claim.id, kind: 'warranty_credit', quantity: 1, unitCost: -m.price, amount: -m.price, date: last.at.slice(0, 10), note: `RMA ${claim.rmaNumber}`, ...meta(last.at, 'usr_admin') });
+      }
+      replaced++;
+    }
+  }
+
+  // 3. A module removed after hail (empty position awaiting an approved replacement).
+  const hailPos = modules[rng.int(0, modules.length - 1)];
+  const hailUnit = current(hailPos.id);
+  const tHail = todayMs - 14 * DAY;
+  const hailReporter = techs[0];
+  const hailWo = newWo(hailPos, { title: 'Broken module glass after hail', findings: 'Front glass shattered on one module; string isolated.', p: 'P09' }, tHail, hailReporter, {});
+  Object.assign(hailWo, {
+    status: 'completed', assigneeId: hailReporter.id, assignedAt: iso(tHail + HOUR), startedAt: iso(tHail + 2 * HOUR), completedAt: iso(tHail + 5 * HOUR),
+    causeCode: 'C14', remedyCode: 'R02', findings: 'Front glass shattered on one module after hail; no other damage found in the row.',
+    completionNote: 'Removed the damaged module and bridged the string safely; replacement module requested through approval.', permit: permitAll(),
+  });
+  C.workOrders.push(hailWo);
+  addLabour(hailWo, hailReporter.id, 2, tHail + 5 * HOUR);
+  audit(iso(tHail), hailReporter.id, 'wo.create', hailWo, 'audit.wo.create', { title: hailWo.title });
+  audit(iso(tHail + 5 * HOUR), hailReporter.id, 'wo.transition', hailWo, 'audit.wo.completed');
+  const hi = openIns.get(hailPos.id);
+  Object.assign(hi, { to: iso(tHail + 4 * HOUR), endReason: 'removed' });
+  openIns.delete(hailPos.id);
+  Object.assign(hailUnit, { lifecycle: 'scrapped', status: 'out_of_service' });
+
+  // 4. Active WOs for every non-operational inverter.
+  const CYCLE = ['open', 'assigned', 'in_progress', 'open', 'assigned', 'in_progress', 'on_hold'];
+  const ACTIVE_SC = { not_working: [INV[3], INV[1]], in_maintenance: [INV[0], INV[4], INV[6]] };
+  const troubled = C.positions.filter((p) => p.kind === 'inverter' && ['not_working', 'in_maintenance'].includes(current(p.id)?.status))
+    .sort((a, b) => a.code.localeCompare(b.code));
+  const activeByPos = new Map();
+  troubled.forEach((p, i) => {
+    const eq = current(p.id);
+    const sc = rng.pick(ACTIVE_SC[eq.status]);
+    const tReport = todayMs - rng.int(1, 20) * DAY - rng.int(0, 6) * HOUR;
+    const reporter = rng.pick(users);
+    const status = CYCLE[i % CYCLE.length];
+    const wo = newWo(p, sc, tReport, reporter, { description: sc.findings });
+    if (status !== 'open') {
+      const tech = rng.pick(techs);
+      Object.assign(wo, { status, assigneeId: tech.id, assignedAt: iso(tReport + 3 * HOUR) });
+      if (status === 'in_progress' || status === 'on_hold') {
+        Object.assign(wo, { startedAt: iso(tReport + 20 * HOUR), permit: permitAll(), causeCode: sc.c });
+        addLabour(wo, tech.id, 1.5, tReport + 22 * HOUR);
+      }
+      if (status === 'on_hold') wo.holdReason = 'Waiting for spare part from supplier';
+    }
+    C.workOrders.push(wo);
+    activeByPos.set(p.id, wo);
+    audit(iso(tReport), reporter.id, 'wo.create', wo, 'audit.wo.create', { title: wo.title });
+  });
+
+  // 5. Pending approvals.
+  const nw = troubled.find((p) => current(p.id).status === 'not_working');
+  if (nw) {
+    const m = models.get(current(nw.id).modelId);
+    const wo = activeByPos.get(nw.id);
+    C.approvals.push({
+      id: newId('apr'), type: 'replace_equipment', status: 'pending', note: 'Power stage failure confirmed on site; spare unit available.',
+      payload: { positionId: nw.id, modelId: m.id, serial: `${m.serialPrefix}${rng.int(100000000, 999999999)}`, disposition: 'rma', reason: 'Power stage failure', woId: wo.id, cost: m.price },
+      requestedBy: wo.reportedBy === 'usr_admin' ? techs[1].id : wo.reportedBy, requestedAt: iso(todayMs - DAY), decidedBy: null, decidedAt: null, decisionNote: null,
+      siteId: siteOf(nw).id, positionId: nw.id, ...meta(iso(todayMs - DAY), techs[1].id),
+    });
+  }
+  C.approvals.push({
+    id: newId('apr'), type: 'create_equipment', status: 'pending', note: 'Replacement for the module removed after hail.',
+    payload: { positionId: hailPos.id, modelId: 'mdl_ja550', serial: `JA2105${rng.int(100000000, 999999999)}`, reason: 'Replace module removed after hail damage', cost: 6800 },
+    requestedBy: hailReporter.id, requestedAt: iso(tHail + 6 * HOUR), decidedBy: null, decidedAt: null, decisionNote: null,
+    siteId: siteOf(hailPos).id, positionId: hailPos.id, ...meta(iso(tHail + 6 * HOUR), hailReporter.id),
+  });
+
+  // 6. Opening stock = target + everything issued, so the ledger ends at the catalog target.
+  for (const p of C.parts) {
+    C.stockMovements.unshift({ id: newId('mv'), partId: p.id, kind: 'receive', qty: p.target + (issued.get(p.partNumber) || 0), unitCost: p.unitCost, workOrderId: null, purchaseOrderId: null, reason: 'Opening stock', at: '2025-05-20T08:00:00Z', ...meta('2025-05-20T08:00:00Z', 'usr_admin') });
+  }
+  for (const p of C.parts) delete p.target;
+  C.workOrders.sort((a, b) => a.number.localeCompare(b.number));
+  return { woCount: n };
+}

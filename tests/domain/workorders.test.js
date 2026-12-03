@@ -10,10 +10,12 @@ const create = (f, actor, extra = {}) => f.d.dispatch('wo.create', { positionId:
 
 test('create: numbering, suggested priority, due date, equipment link, audit, notifications', async () => {
   const f = await fixture();
+  const base = f.repo.all('orgs')[0].counters?.wo || 0;
+  const num = (k) => `WO-${String(base + k).padStart(6, '0')}`;
   const r = create(f, f.emp);
   assert.equal(r.ok, true);
   const wo = f.repo.get('workOrders', r.result.id);
-  assert.equal(wo.number, 'WO-000001');
+  assert.equal(wo.number, num(1));
   assert.equal(wo.status, 'open');
   assert.equal(wo.priority, 'medium');
   assert.equal(wo.suggestedPriority, 'medium');
@@ -23,7 +25,7 @@ test('create: numbering, suggested priority, due date, equipment link, audit, no
   assert.equal(wo.reportedBy, 'usr_e1');
   assert.ok(f.repo.all('audit').some((a) => a.action === 'wo.create' && a.entityId === wo.id));
   assert.ok(f.repo.all('notifications').some((n) => n.userId === 'usr_admin' && n.event === 'wo.created'));
-  assert.equal(create(f, f.emp).result.number, 'WO-000002');
+  assert.equal(create(f, f.emp).result.number, num(2));
 });
 
 test('create: priority override needs a reason; bad code rejected', async () => {
