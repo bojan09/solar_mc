@@ -87,3 +87,5 @@ details > summary { cursor: pointer; }
 .dt.matrix input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--primary); }
 .dt.matrix thead th:first-child, .dt.matrix tbody th[scope="row"] { position: sticky; left: 0; background: var(--surface); z-index: 1; min-width: 200px; }
 .select-sm { height: 32px; padding: 0 var(--sp-2); font-size: var(--fs-sm); }
+.thumb-btn { padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: var(--r-sm); }
+.thumb-btn:focus-visible { box-shadow: var(--focus); }

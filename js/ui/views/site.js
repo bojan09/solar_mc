@@ -7,6 +7,8 @@ import { statusPanel } from '../components/statusPanel.js';
 import { tabsNav } from '../components/tabs.js';
 import { crumbs, auditTimeline, notFound, editButton, editPosition, invertersTable, blocksTable, byAtDesc, qrPanel, qrButton } from './common.js';
 import { documentsPanel } from './documents.js';
+import { plantSummary } from '../../domain/plants.js';
+import { plantStatusBadge, plantDialog } from './plantCommon.js';
 import { pmPanel } from './common.js';
 import { inspectionTable, newInspectionDialog } from './inspections.js';
 
@@ -18,7 +20,7 @@ export function render(app, { id }, query) {
   if (!s || s.kind !== 'site') return notFound(app);
   const tabs = [['overview', t('common.overview')], ['blocks', t('dash.blocks')], ['inverters', t('dash.inverters')], ['pm', t('pm.tab')], ['inspections', t('nav.inspections')], ['documents', t('docs.title')], ['qr', t('qr.title')], ['history', t('common.history')]];
   const tab = tabs.some(([k]) => k === query.tab) ? query.tab : 'overview';
-  const head = html`${crumbs(app, s)}<div class="page-head"><div><h1>${s.name}</h1><div class="sub"><span class="mono">${s.code}</span>${icon('map-pin', 14)}<span>${s.city}</span></div></div><div class="page-actions">${qrButton(app, `#/sites/${s.id}`)}${editButton(app, s.id)}</div></div>${tabsNav(tabs, tab, `#/sites/${s.id}`)}`;
+  const head = html`${crumbs(app, s)}<div class="page-head"><div><h1>${s.name}</h1><div class="sub"><span class="mono">${s.code}</span>${plantStatusBadge(app, s.status || 'operational')}${icon('map-pin', 14)}<span>${s.city}</span></div></div><div class="page-actions">${qrButton(app, `#/sites/${s.id}`)}${editButton(app, s.id)}</div></div>${tabsNav(tabs, tab, `#/sites/${s.id}`)}`;
   let body;
   if (tab === 'blocks') body = blocksTable(app, s.id);
   else if (tab === 'inverters') body = invertersTable(app, s.id, `site-inv-${s.id}`);
@@ -36,26 +38,48 @@ export function render(app, { id }, query) {
 
 function overview(app, s) {
   const { repo, t, i18n } = app;
-  const c = H.countByKind(repo, s.id);
+  const sum = plantSummary(repo, s.id);
+  const k = (x) => sum.kinds[x] || 0;
   const inv = orderedCounts(app, H.statusCounts(repo, s.id, 'inverter'));
-  return html`<section class="kpi-grid">
-    ${kpiTile({ label: t('dash.blocks'), value: i18n.num(c.block), icon: 'layers', href: `#/sites/${s.id}?tab=blocks` })}
-    ${kpiTile({ label: t('dash.inverters'), value: i18n.num(c.inverter), icon: 'zap', href: `#/sites/${s.id}?tab=inverters` })}
-    ${kpiTile({ label: t('dash.modules'), value: c.module ? i18n.num(c.module) : '—', icon: 'grid', sub: c.module ? t('dash.modulesSub') : t('sites.notTracked') })}
-    ${kpiTile({ label: t('dash.capacity'), value: `${i18n.num(H.kwp(repo, s.id), { maximumFractionDigits: 0 })} kWp`, icon: 'sun' })}
+  const kw = (v) => i18n.num(v, { maximumFractionDigits: 0 });
+  const map = s.lat != null && s.lng != null ? html` <a href="https://www.openstreetmap.org/?mlat=${s.lat}&mlon=${s.lng}#map=16/${s.lat}/${s.lng}" target="_blank" rel="noopener noreferrer">${t('plant.map')}</a>` : '';
+  const ratio = sum.acKw ? i18n.num(sum.dcKwp / sum.acKw, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—';
+  const people = sum.personnel.length
+    ? html`<ul class="plain-list">${sum.personnel.map((u) => html`<li>${app.can('viewEmployees') ? html`<a href="#/employees/${u.id}">${u.name}</a>` : u.name} <span class="muted small">· ${t(`role.${u.role}`)}${u.phone ? ` · ${u.phone}` : ''}</span></li>`)}</ul>`
+    : html`<p class="muted">${t('plant.noPersonnel')}</p>`;
+  const photos = sum.photos.length
+    ? html`<div class="thumbs">${sum.photos.slice(0, 8).map((d) => html`<button type="button" class="thumb-btn" data-action="docOpen" data-id="${d.id}" aria-label="${d.name}"><img src="${d.dataUrl}" alt="${d.name}" loading="lazy"></button>`)}</div>`
+    : html`<p class="muted">${t('plant.noPhotos')}</p>`;
+  return html`<section class="kpi-grid" aria-label="${t('plant.figures')}">
+    ${kpiTile({ label: t('plant.dc'), value: `${kw(sum.dcKwp)} kWp`, icon: 'sun' })}
+    ${kpiTile({ label: t('plant.ac'), value: `${kw(sum.acKw)} kW`, icon: 'zap' })}
+    ${kpiTile({ label: t('dash.blocks'), value: i18n.num(k('block')), icon: 'layers', href: `#/sites/${s.id}?tab=blocks` })}
+    ${kpiTile({ label: t('dash.inverters'), value: i18n.num(k('inverter')), icon: 'cpu', href: `#/sites/${s.id}?tab=inverters` })}
+    ${kpiTile({ label: t('plant.strings'), value: k('string') ? i18n.num(k('string')) : '—', icon: 'grid' })}
+    ${kpiTile({ label: t('dash.modules'), value: k('module') ? i18n.num(k('module')) : '—', icon: 'grid', sub: k('module') ? t('dash.modulesSub') : t('sites.notTracked') })}
   </section>
   <div class="grid-2">
-    ${card({ title: t('common.details'), icon: 'map-pin', body: html`<dl class="dl">
-      <dt>${t('common.code')}</dt><dd class="mono">${s.code}</dd>
-      <dt>${t('common.name')}</dt><dd>${s.name}</dd>
-      <dt>${t('common.city')}</dt><dd>${s.city}</dd>
-      <dt>${t('common.address')}</dt><dd>${s.address || '—'}</dd>
+    ${card({ title: t('plant.details'), icon: 'map-pin', actions: plantStatusBadge(app, s.status || 'operational'), body: html`<dl class="dl">
+      <dt>${t('plant.code')}</dt><dd class="mono">${s.code}</dd>
+      <dt>${t('common.address')}</dt><dd>${[s.address, s.city].filter(Boolean).join(', ') || '—'}</dd>
+      <dt>${t('common.coordinates')}</dt><dd><span class="mono">${s.lat ?? '—'}, ${s.lng ?? '—'}</span>${map}</dd>
       <dt>${t('common.commissioned')}</dt><dd>${i18n.date(s.commissionedAt)}</dd>
-      <dt>${t('common.coordinates')}</dt><dd class="mono">${s.lat}, ${s.lng}</dd>
       <dt>${t('common.description')}</dt><dd>${s.description || '—'}</dd></dl>` })}
+    ${card({ title: t('plant.technical'), icon: 'zap', body: html`<dl class="dl">
+      <dt>${t('plant.dcac')}</dt><dd class="mono">${kw(sum.dcKwp)} kWp / ${kw(sum.acKw)} kW · ${ratio}</dd>
+      <dt>${t('plant.units')}</dt><dd>${i18n.num(sum.units)}${sum.emptySlots ? html` <span class="badge badge-warn">${t('plant.emptySlots', { n: sum.emptySlots })}</span>` : ''}</dd>
+      <dt>${t('plant.mounting')}</dt><dd>${s.mounting ? t(`plant.mountings.${s.mounting}`) : '—'}</dd>
+      <dt>${t('plant.gridPoint')}</dt><dd>${s.gridPoint || '—'}</dd>
+      <dt>${t('plant.voltageLevel')}</dt><dd>${s.voltageLevel || '—'}</dd>
+      <dt>${t('plant.exportLimit')}</dt><dd class="mono">${s.exportLimitKw != null ? `${kw(s.exportLimitKw)} kW` : '—'}</dd>
+      <dt>${t('plant.dso')}</dt><dd>${s.dso || '—'}</dd></dl>` })}
+  </div>
+  <div class="grid-2">
     ${card({ title: t('dash.statusTitle'), icon: 'zap', body: statusPanel(app, inv, t('dash.inverters')) })}
-  </div>`;
+    ${card({ title: t('plant.personnel'), icon: 'user', actions: app.can('viewEmployees') ? html`<a href="#/employees">${t('plant.manageOnProfiles')}</a>` : '', body: people })}
+  </div>
+  ${card({ title: t('plant.photos'), icon: 'image', actions: html`<a href="#/sites/${s.id}?tab=documents">${t('plant.allDocuments')}</a>`, body: photos })}`;
 }
 
 export const actions = {
-  inspect: (app, el) => newInspectionDialog(app, el.dataset.id), edit: (app, el) => editPosition(app, el.dataset.id) };
+  inspect: (app, el) => newInspectionDialog(app, el.dataset.id), edit: (app, el) => plantDialog(app, el.dataset.id) };

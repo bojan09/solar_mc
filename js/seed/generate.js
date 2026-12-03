@@ -10,7 +10,7 @@ import { DEFAULT_DEPARTMENTS } from '../domain/org.js';
 
 // SYNTHETIC DEMO DATA. Parameters are realistic for North Macedonian C&I / small-utility PV,
 // but no record represents a real asset. Replace with ingestion of real exports later (see docs/gaps.md).
-export const SEED_VERSION = 7;
+export const SEED_VERSION = 8;
 export const ORG_ID = 'org_sonce';
 const ADMIN = 'usr_admin';
 const STRING_LEN = 22;
@@ -24,11 +24,11 @@ const MODELS = [
 ];
 
 const SITES = [
-  { code: 'SK01', name: 'Скопје – Илинден', city: 'Скопје', address: 'Индустриска зона Илинден бб, 1041 Илинден', lat: 41.994, lng: 21.566, kwp: 2400, blocks: 4, models: ['hua100'], commissioned: '2021-06-15', detailed: true },
-  { code: 'BT01', name: 'Битола – Жабени', city: 'Битола', address: 'Жабени бб, 7000 Битола', lat: 41.064, lng: 21.39, kwp: 4800, blocks: 6, models: ['sma110', 'sun110'], commissioned: '2022-04-20' },
-  { code: 'ST01', name: 'Штип – Ново Село', city: 'Штип', address: 'Ново Село бб, 2000 Штип', lat: 41.741, lng: 22.203, kwp: 1200, blocks: 3, models: ['hua100'], commissioned: '2020-09-01' },
-  { code: 'KV01', name: 'Кавадарци – Возарци', city: 'Кавадарци', address: 'Возарци бб, 1430 Кавадарци', lat: 41.46, lng: 22.0, kwp: 600, blocks: 3, models: ['sun110'], commissioned: '2023-05-10' },
-  { code: 'SR01', name: 'Струмица – Муртино', city: 'Струмица', address: 'Муртино бб, 2400 Струмица', lat: 41.42, lng: 22.69, kwp: 3000, blocks: 5, models: ['sma110'], commissioned: '2022-10-05' },
+  { code: 'SK01', gridPoint: 'ТС Илинден 2, ќелија 4', voltageLevel: 'СН 10 kV', mounting: 'ground', exportLimitKw: 2000, name: 'Скопје – Илинден', city: 'Скопје', address: 'Индустриска зона Илинден бб, 1041 Илинден', lat: 41.994, lng: 21.566, kwp: 2400, blocks: 4, models: ['hua100'], commissioned: '2021-06-15', detailed: true },
+  { code: 'BT01', gridPoint: 'ТС Жабени, ќелија 2', voltageLevel: 'СН 35 kV', mounting: 'ground', exportLimitKw: 4000, name: 'Битола – Жабени', city: 'Битола', address: 'Жабени бб, 7000 Битола', lat: 41.064, lng: 21.39, kwp: 4800, blocks: 6, models: ['sma110', 'sun110'], commissioned: '2022-04-20' },
+  { code: 'ST01', gridPoint: 'ТС Ново Село', voltageLevel: 'СН 10 kV', mounting: 'ground', exportLimitKw: 1000, name: 'Штип – Ново Село', city: 'Штип', address: 'Ново Село бб, 2000 Штип', lat: 41.741, lng: 22.203, kwp: 1200, blocks: 3, models: ['hua100'], commissioned: '2020-09-01' },
+  { code: 'KV01', gridPoint: 'ТС Возарци', voltageLevel: 'СН 10 kV', mounting: 'ground', exportLimitKw: 500, name: 'Кавадарци – Возарци', city: 'Кавадарци', address: 'Возарци бб, 1430 Кавадарци', lat: 41.46, lng: 22.0, kwp: 600, blocks: 3, models: ['sun110'], commissioned: '2023-05-10' },
+  { code: 'SR01', gridPoint: 'ТС Муртино 1', voltageLevel: 'СН 35 kV', mounting: 'ground', exportLimitKw: 2500, name: 'Струмица – Муртино', city: 'Струмица', address: 'Муртино бб, 2400 Струмица', lat: 41.42, lng: 22.69, kwp: 3000, blocks: 5, models: ['sma110'], commissioned: '2022-10-05' },
 ];
 
 const USERS = [
@@ -115,7 +115,8 @@ export function generateSeed({ seed = 20261203, today = '2026-12-03' } = {}) {
     const at = `${s.commissioned}T09:00:00Z`;
     const site = addPosition(at, {
       kind: 'site', parentId: null, code: s.code, name: s.name, city: s.city, address: s.address,
-      lat: s.lat, lng: s.lng, commissionedAt: s.commissioned,
+      lat: s.lat, lng: s.lng, commissionedAt: s.commissioned, status: s.code === 'KV01' ? 'limited' : 'operational',
+      gridPoint: s.gridPoint, voltageLevel: s.voltageLevel, mounting: s.mounting, exportLimitKw: s.exportLimitKw, dso: 'Електродистрибуција ДООЕЛ',
       description: `${(s.kwp / 1000).toFixed(1).replace('.', ',')} MWp фотонапонска централа на земја со стринг-инвертори.`,
     });
     const invModels = s.models.map((k) => model[k]);

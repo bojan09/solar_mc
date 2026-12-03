@@ -9,6 +9,7 @@ import * as pm from './pm.js';
 import * as ins from './inspections.js';
 import * as auth from './auth.js';
 import * as emp from './employees.js';
+import * as plant from './plants.js';
 
 export function registerCoreActions(d) {
   d.register('equipment.setStatus', equipment.setStatus);
@@ -57,6 +58,8 @@ export function registerCoreActions(d) {
   d.register('department.create', emp.deptCreate);
   d.register('department.update', emp.deptUpdate);
   d.register('role.setCap', emp.roleSetCap);
+  d.register('plant.create', plant.create);
+  d.register('plant.update', plant.update);
   d.register('pmTemplate.create', pm.templateCreate);
   d.register('pmTemplate.update', pm.templateUpdate);
   d.register('pm.apply', pm.apply);
