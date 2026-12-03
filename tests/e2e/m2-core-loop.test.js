@@ -50,7 +50,7 @@ test('scenarios 1–3 and 7: report → assign → permit → diagnose → parts
   const inv = await pickInverter(page);
 
   // 1. Employee scans the inverter label and reports the fault.
-  await asUser(page, 'usr_e1', 'Marija Trajkovska');
+  await asUser(page, 'usr_e1', 'Марија Трајковска');
   await go(page, `#/q/${inv.id}`, `h1:text-is("${inv.code}")`);
   await page.click('a:has-text("Report fault")');
   await page.waitForSelector('#wo-form');
@@ -68,7 +68,7 @@ test('scenarios 1–3 and 7: report → assign → permit → diagnose → parts
   assert.equal(await page.isVisible('button[data-action="assign"]'), false);
 
   // 2. Admin assigns it.
-  await asUser(page, 'usr_admin', 'Aleksandar Petrovski');
+  await asUser(page, 'usr_admin', 'Александар Петровски');
   await page.goto(woUrl);
   await page.waitForSelector('button[data-action="assign"]');
   await page.click('button[data-action="assign"]');
@@ -77,7 +77,7 @@ test('scenarios 1–3 and 7: report → assign → permit → diagnose → parts
   await page.waitForSelector('.page-head .sub:has-text("Assigned")');
 
   // 3. Technician: permit, start, diagnosis, part, labour, completion.
-  await asUser(page, 'usr_e1', 'Marija Trajkovska');
+  await asUser(page, 'usr_e1', 'Марија Трајковска');
   await page.goto(woUrl);
   await page.waitForSelector('button[data-action="start"]');
   await page.click('button[data-action="start"]');
@@ -105,7 +105,7 @@ test('scenarios 1–3 and 7: report → assign → permit → diagnose → parts
   await page.selectOption('#f-partId', 'part_hua_fan_01');
   await page.fill('#f-qty', '1');
   await submitDialog(page);
-  await page.waitForSelector('td:has-text("Huawei SUN2000 external fan")');
+  await page.waitForSelector('td:has-text("Надворешен вентилатор Huawei SUN2000")');
   assert.equal(await stockOf(page, 'part_hua_fan_01'), before - 1);
 
   await page.click('button[data-action="addLabour"]');
@@ -137,7 +137,7 @@ test('scenarios 4–5: employee requests replacement, admin approves, histories 
   const inv = await pickInverter(page);
   const oldUnit = await ev(page, (pid) => { const a = window.__app; const i = a.repo.all('installations').find((n) => n.positionId === pid && !n.to); return a.repo.get('equipment', i.equipmentId); }, inv.id);
 
-  await asUser(page, 'usr_e2', 'Goran Nikolovski');
+  await asUser(page, 'usr_e2', 'Горан Николовски');
   await go(page, `#/positions/${inv.id}`);
   await page.click('button[data-action="replace"]');
   await page.waitForSelector('dialog[open] .warn-note');
@@ -149,7 +149,7 @@ test('scenarios 4–5: employee requests replacement, admin approves, histories 
   assert.ok(await page.isVisible('text=Waiting for an administrator decision'));
   assert.equal(await page.isVisible('button[data-action="approve"]'), false);
 
-  await asUser(page, 'usr_admin', 'Aleksandar Petrovski');
+  await asUser(page, 'usr_admin', 'Александар Петровски');
   await go(page, '#/approvals');
   const cardSel = `.card:has(a.mono:text-is("${inv.code}"))`;
   await page.click(`${cardSel} button[data-action="approve"]`);

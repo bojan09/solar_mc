@@ -14,22 +14,22 @@ const COMM = { hua100: 'HUA-COMM', sma110: 'SMA-COMM', sun110: 'SUN-COMM' };
 
 // Scenario library. parts: [partNumber | 'FAN' | 'COMM', qty].
 const INV = [
-  { w: 25, key: 'fan', title: 'Fan noise and high heatsink temperature', p: 'P11', c: 'C01', r: 'R01', parts: [['FAN', 1]], h: [1, 3], findings: 'Fan bearing worn; airflow reduced and heatsink temperature elevated.', note: 'Replaced fan, cleaned the air path and ran the inverter at full load for 30 minutes; temperatures within limits.' },
-  { w: 15, key: 'filter', title: 'Overtemperature derating', p: 'P04', c: 'C02', r: 'R05', parts: [['FLT-AIR-01', 1]], h: [1, 2], findings: 'Air filter heavily clogged with dust and pollen.', note: 'Replaced the air filter set and cleaned heatsink fins; derating cleared after restart and monitoring confirmed.' },
-  { w: 10, key: 'iso', title: 'Isolation fault on DC side', p: 'P03', c: 'C04', r: 'R03', parts: [['CBL-DC-6', 8], ['MC4-PAIR', 2]], h: [3, 6], findings: 'Rodent damage on DC string cable; insulation resistance below limit.', note: 'Cut out the damaged section, installed new 6 mm² cable and MC4 pair; insulation resistance measured above 1 MΩ.' },
-  { w: 14, key: 'igbt', title: 'Inverter offline, power stage fault', p: 'P01', c: 'C12', r: 'R08', parts: [], h: [2, 4], findings: 'Power stage fault code; unit does not start after reset.', note: 'Diagnosed IGBT failure, opened RMA with the manufacturer and installed a replacement unit; commissioning checks passed.' },
-  { w: 10, key: 'fw', title: 'No communication with monitoring', p: 'P08', c: 'C10', r: 'R07', parts: [], h: [0.5, 1.5], findings: 'Communication dropped after a firmware fault.', note: 'Updated firmware to the current release and re-registered with monitoring; communication stable for 24 hours.' },
-  { w: 8, key: 'grid', title: 'Grid fault trip', p: 'P07', c: 'C11', r: 'R04', parts: [], h: [0.5, 1], findings: 'Grid overvoltage trip recorded during evening peak.', note: 'Checked grid parameters, reset the inverter and confirmed normal reconnection; event reported to the DSO.' },
-  { w: 10, key: 'spd', title: 'SPD indicator tripped after storm', p: 'P12', c: 'C08', r: 'R01', parts: [['SPD-DC-T2', 1]], h: [1, 2], findings: 'DC surge protector indicator red after thunderstorm.', note: 'Replaced the DC surge protector cartridge and checked earthing continuity; indicator back to green.' },
-  { w: 10, key: 'dongle', title: 'Monitoring dongle offline', p: 'P08', c: 'C14', r: 'R01', parts: [['COMM', 1]], h: [1, 2], findings: 'Communication module unresponsive; no LED activity.', note: 'Replaced the communication module and configured APN and plant ID; data visible in the portal again.' },
+  { w: 25, key: 'fan', title: 'Бучава од вентилатор и висока температура на ладилникот', p: 'P11', c: 'C01', r: 'R01', parts: [['FAN', 1]], h: [1, 3], findings: 'Истрошен лежај на вентилаторот; намален проток на воздух и покачена температура на ладилникот.', note: 'Заменет вентилатор, исчистен воздушниот канал и инверторот работеше 30 минути под полно оптоварување; температурите се во граници.' },
+  { w: 15, key: 'filter', title: 'Намалена моќност поради прегревање', p: 'P04', c: 'C02', r: 'R05', parts: [['FLT-AIR-01', 1]], h: [1, 2], findings: 'Филтерот за воздух е многу затнат со прашина и полен.', note: 'Заменет комплетот филтри и исчистени ребрата на ладилникот; по рестарт намалувањето на моќноста исчезна, потврдено преку мониторингот.' },
+  { w: 10, key: 'iso', title: 'Грешка во изолацијата на DC страна', p: 'P03', c: 'C04', r: 'R03', parts: [['CBL-DC-6', 8], ['MC4-PAIR', 2]], h: [3, 6], findings: 'Оштетување од глодари на DC стринг-кабелот; отпорот на изолација е под границата.', note: 'Отстранет оштетениот дел, поставен нов кабел 6 mm² и пар MC4 конектори; измерен отпор на изолација над 1 MΩ.' },
+  { w: 14, key: 'igbt', title: 'Инверторот е исклучен, грешка во енергетскиот степен', p: 'P01', c: 'C12', r: 'R08', parts: [], h: [2, 4], findings: 'Код за грешка во енергетскиот степен; уредот не се вклучува по рестарт.', note: 'Дијагностициран дефект на IGBT, отворен RMA кај производителот и вграден заменски уред; проверките при пуштање во работа се успешни.' },
+  { w: 10, key: 'fw', title: 'Нема комуникација со мониторингот', p: 'P08', c: 'C10', r: 'R07', parts: [], h: [0.5, 1.5], findings: 'Комуникацијата прекина по грешка во фирмверот.', note: 'Ажуриран фирмверот на тековната верзија и повторно регистриран во мониторингот; комуникацијата е стабилна 24 часа.' },
+  { w: 8, key: 'grid', title: 'Исклучување поради мрежна грешка', p: 'P07', c: 'C11', r: 'R04', parts: [], h: [0.5, 1], findings: 'Регистрирано исклучување поради пренапон во мрежата за време на вечерниот врв.', note: 'Проверени параметрите на мрежата, рестартиран инверторот и потврдено нормално повторно приклучување; настанот е пријавен кај операторот на дистрибутивниот систем.' },
+  { w: 10, key: 'spd', title: 'Активиран индикатор на пренапонската заштита по невреме', p: 'P12', c: 'C08', r: 'R01', parts: [['SPD-DC-T2', 1]], h: [1, 2], findings: 'Индикаторот на DC пренапонската заштита е црвен по грмотевичното невреме.', note: 'Заменет патронот на DC пренапонската заштита и проверен континуитетот на заземјувањето; индикаторот повторно е зелен.' },
+  { w: 10, key: 'dongle', title: 'Комуникацискиот модул е исклучен', p: 'P08', c: 'C14', r: 'R01', parts: [['COMM', 1]], h: [1, 2], findings: 'Комуникацискиот модул не реагира; нема активност на LED.', note: 'Заменет комуникацискиот модул и конфигурирани APN и ID на централата; податоците повторно се видливи на порталот.' },
 ];
 const STRING = [
-  { key: 'mc4', title: 'Low string current', p: 'P05', c: 'C03', r: 'R06', parts: [['MC4-PAIR', 1]], h: [1, 3], findings: 'Burnt MC4 connector on the string; high contact resistance.', note: 'Replaced the connector pair, re-terminated with a calibrated crimp tool; string current back to the expected value.' },
-  { key: 'fuse', title: 'String with zero current', p: 'P06', c: 'C09', r: 'R01', parts: [['FUSE-15A', 2]], h: [1, 2], findings: 'String fuse blown on both poles.', note: 'Replaced both string fuses after checking Voc and polarity; string producing normally.' },
+  { key: 'mc4', title: 'Ниска струја на стринг', p: 'P05', c: 'C03', r: 'R06', parts: [['MC4-PAIR', 1]], h: [1, 3], findings: 'Изгорен MC4 конектор на стрингот; висок контактен отпор.', note: 'Заменет парот конектори, повторно кримпувани со калибриран алат; струјата на стрингот е повторно во очекуваната вредност.' },
+  { key: 'fuse', title: 'Стринг без струја', p: 'P06', c: 'C09', r: 'R01', parts: [['FUSE-15A', 2]], h: [1, 2], findings: 'Прегорени осигурувачи на стрингот на двата пола.', note: 'Заменети двата осигурувачи по проверка на Voc и поларитетот; стрингот произведува нормално.' },
 ];
-const MODULE = { key: 'hot', title: 'Hot spot on module', p: 'P10', c: 'C06', r: 'R05', parts: [], h: [1, 2], findings: 'Localised soiling (bird droppings) causing a hot spot.', note: 'Cleaned the module surface with DI water; thermal image afterwards shows no anomaly.' };
-const VEG = { key: 'veg', title: 'Vegetation shading on rows', p: 'P05', c: 'C07', r: 'R09', parts: [], h: [4, 10], findings: 'Grass and weeds shading the lower module row.', note: 'Mowed between rows and along the fence; lower rows fully unshaded, string currents balanced.', external: { vendor: 'Zelena Linija DOOEL', description: 'Mowing contractor', min: 12000, max: 24000, p: 0.5 } };
-const COMMENTS = ['On site, starting diagnosis.', 'Part taken from the Skopje warehouse.', 'Production restored, monitoring for 24 h.', 'Photos added to the record.'];
+const MODULE = { key: 'hot', title: 'Топла точка на модул', p: 'P10', c: 'C06', r: 'R05', parts: [], h: [1, 2], findings: 'Локална нечистотија (птичји измет) предизвикува топла точка.', note: 'Исчистена површината на модулот со деминерализирана вода; термалната снимка потоа не покажува аномалија.' };
+const VEG = { key: 'veg', title: 'Засенчување од вегетација на редовите', p: 'P05', c: 'C07', r: 'R09', parts: [], h: [4, 10], findings: 'Трева и плевел го засенчуваат долниот ред модули.', note: 'Искосено меѓу редовите и покрај оградата; долните редови се целосно без сенка, струите на стринговите се израмнети.', external: { vendor: 'Зелена Линија ДООЕЛ', description: 'Изведувач за косење', min: 12000, max: 24000, p: 0.5 } };
+const COMMENTS = ['На локација, почнувам дијагностика.', 'Делот е земен од магацинот во Скопје.', 'Производството е вратено, следење 24 часа.', 'Фотографиите се додадени во записот.'];
 
 export function addHistory(S) {
   const { rng, newId, C, ORG_ID, today, settings } = S;
@@ -141,7 +141,7 @@ export function addHistory(S) {
     const ni = { id: newId('ins'), equipmentId: unit.id, positionId: p.id, from: iso(tMs), to: null, reason: 'replacement', endReason: null, ...meta(iso(tMs), by) };
     C.installations.push(ni);
     openIns.set(p.id, ni);
-    C.audit.push({ id: newId('aud'), orgId: ORG_ID, at: iso(tMs), actorId: 'usr_admin', action: 'equipment.replace', entityType: 'position', entityId: p.id, siteId: siteOf(p).id, positionId: p.id, before: { equipmentId: old.id, serial: old.serial }, after: { equipmentId: unit.id, serial: unit.serial }, reason: 'Power stage failure', summary: { key: 'audit.equipment.replace', params: { code: p.code, old: old.serial, new: unit.serial } } });
+    C.audit.push({ id: newId('aud'), orgId: ORG_ID, at: iso(tMs), actorId: 'usr_admin', action: 'equipment.replace', entityType: 'position', entityId: p.id, siteId: siteOf(p).id, positionId: p.id, before: { equipmentId: old.id, serial: old.serial }, after: { equipmentId: unit.id, serial: unit.serial }, reason: 'Дефект на енергетскиот степен', summary: { key: 'audit.equipment.replace', params: { code: p.code, old: old.serial, new: unit.serial } } });
     return unit;
   }
 
@@ -163,7 +163,7 @@ export function addHistory(S) {
     let replacePlan = false;
     if (sc.key === 'igbt') {
       if (replaced < 3 && eq && eq.warrantyEnd >= day(tDone)) replacePlan = true;
-      else { remedy = 'R03'; note = 'Power stage repaired by the external service partner; unit tested under load and returned to operation.'; ext.push({ vendor: 'Inverter Service Balkan DOOEL', description: 'Power stage repair', amount: rng.int(38, 52) * 1000 }); }
+      else { remedy = 'R03'; note = 'Енергетскиот степен е поправен од надворешниот сервисен партнер; уредот е тестиран под оптоварување и вратен во работа.'; ext.push({ vendor: 'Инвертер Сервис Балкан ДООЕЛ', description: 'Поправка на енергетски степен', amount: rng.int(38, 52) * 1000 }); }
     }
     if (sc.external && rng.chance(sc.external.p)) ext.push({ vendor: sc.external.vendor, description: sc.external.description, amount: rng.int(sc.external.min / 1000, sc.external.max / 1000) * 1000 });
     Object.assign(wo, {
@@ -218,11 +218,11 @@ export function addHistory(S) {
   const hailUnit = current(hailPos.id);
   const tHail = todayMs - 14 * DAY;
   const hailReporter = techs[0];
-  const hailWo = newWo(hailPos, { title: 'Broken module glass after hail', findings: 'Front glass shattered on one module; string isolated.', p: 'P09' }, tHail, hailReporter, {});
+  const hailWo = newWo(hailPos, { title: 'Скршено стакло на модул по град', findings: 'Предното стакло на еден модул е скршено; стрингот е изолиран.', p: 'P09' }, tHail, hailReporter, {});
   Object.assign(hailWo, {
     status: 'completed', assigneeId: hailReporter.id, assignedAt: iso(tHail + HOUR), startedAt: iso(tHail + 2 * HOUR), completedAt: iso(tHail + 5 * HOUR),
-    causeCode: 'C14', remedyCode: 'R02', findings: 'Front glass shattered on one module after hail; no other damage found in the row.',
-    completionNote: 'Removed the damaged module and bridged the string safely; replacement module requested through approval.', permit: permitAll(),
+    causeCode: 'C14', remedyCode: 'R02', findings: 'Предното стакло на еден модул е скршено по град; во редот не се пронајдени други оштетувања.',
+    completionNote: 'Отстранет оштетениот модул и стрингот безбедно премостен; заменски модул е побаран преку одобрување.', permit: permitAll(),
   });
   C.workOrders.push(hailWo);
   addLabour(hailWo, hailReporter.id, 2, tHail + 5 * HOUR);
@@ -253,7 +253,7 @@ export function addHistory(S) {
         Object.assign(wo, { startedAt: iso(tReport + 20 * HOUR), permit: permitAll(), causeCode: sc.c });
         addLabour(wo, tech.id, 1.5, tReport + 22 * HOUR);
       }
-      if (status === 'on_hold') wo.holdReason = 'Waiting for spare part from supplier';
+      if (status === 'on_hold') wo.holdReason = 'Се чека резервен дел од добавувачот';
     }
     C.workOrders.push(wo);
     activeByPos.set(p.id, wo);
@@ -266,15 +266,15 @@ export function addHistory(S) {
     const m = models.get(current(nw.id).modelId);
     const wo = activeByPos.get(nw.id);
     C.approvals.push({
-      id: newId('apr'), type: 'replace_equipment', status: 'pending', note: 'Power stage failure confirmed on site; spare unit available.',
-      payload: { positionId: nw.id, modelId: m.id, serial: `${m.serialPrefix}${rng.int(100000000, 999999999)}`, disposition: 'rma', reason: 'Power stage failure', woId: wo.id, cost: m.price },
+      id: newId('apr'), type: 'replace_equipment', status: 'pending', note: 'Дефектот на енергетскиот степен е потврден на лице место; резервен уред е достапен.',
+      payload: { positionId: nw.id, modelId: m.id, serial: `${m.serialPrefix}${rng.int(100000000, 999999999)}`, disposition: 'rma', reason: 'Дефект на енергетскиот степен', woId: wo.id, cost: m.price },
       requestedBy: wo.reportedBy === 'usr_admin' ? techs[1].id : wo.reportedBy, requestedAt: iso(todayMs - DAY), decidedBy: null, decidedAt: null, decisionNote: null,
       siteId: siteOf(nw).id, positionId: nw.id, ...meta(iso(todayMs - DAY), techs[1].id),
     });
   }
   C.approvals.push({
-    id: newId('apr'), type: 'create_equipment', status: 'pending', note: 'Replacement for the module removed after hail.',
-    payload: { positionId: hailPos.id, modelId: 'mdl_ja550', serial: `JA2105${rng.int(100000000, 999999999)}`, reason: 'Replace module removed after hail damage', cost: 6800 },
+    id: newId('apr'), type: 'create_equipment', status: 'pending', note: 'Замена за модулот отстранет по град.',
+    payload: { positionId: hailPos.id, modelId: 'mdl_ja550', serial: `JA2105${rng.int(100000000, 999999999)}`, reason: 'Замена на модулот отстранет поради оштетување од град', cost: 6800 },
     requestedBy: hailReporter.id, requestedAt: iso(tHail + 6 * HOUR), decidedBy: null, decidedAt: null, decisionNote: null,
     siteId: siteOf(hailPos).id, positionId: hailPos.id, ...meta(iso(tHail + 6 * HOUR), hailReporter.id),
   });
@@ -282,7 +282,7 @@ export function addHistory(S) {
   // 6. Purchase history, then opening stock = target + issued − received, so the ledger ends at the catalog target.
   const { received, count: poCount } = addPurchasing(S, partByPn);
   for (const p of C.parts) {
-    C.stockMovements.unshift({ id: newId('mv'), partId: p.id, kind: 'receive', qty: p.target + (issued.get(p.partNumber) || 0) - (received.get(p.id) || 0), unitCost: p.unitCost, workOrderId: null, purchaseOrderId: null, reason: 'Opening stock', at: '2025-05-20T08:00:00Z', ...meta('2025-05-20T08:00:00Z', 'usr_admin') });
+    C.stockMovements.unshift({ id: newId('mv'), partId: p.id, kind: 'receive', qty: p.target + (issued.get(p.partNumber) || 0) - (received.get(p.id) || 0), unitCost: p.unitCost, workOrderId: null, purchaseOrderId: null, reason: 'Почетна залиха', at: '2025-05-20T08:00:00Z', ...meta('2025-05-20T08:00:00Z', 'usr_admin') });
   }
   for (const p of C.parts) delete p.target;
   C.workOrders.sort((a, b) => a.number.localeCompare(b.number));

@@ -152,6 +152,8 @@ export function woTable(app, wos, id) {
 }
 
 // ---- QR ----
+export const qrButton = (app, base) => html`<a class="btn" href="${base}?tab=qr">${icon('qr-code', 16)}${app.t('qr.title')}</a>`;
+
 export function qrPanel(app, id, label, help) {
   const url = qrUrl(location.href, id);
   return html`<div class="card"><div class="qr-panel"><div class="qr-img">${qrSvg(url, { size: 220, label })}</div>

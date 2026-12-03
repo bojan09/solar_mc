@@ -46,3 +46,11 @@ video.scan { width: 100%; max-width: 420px; border-radius: var(--r-md); backgrou
 @media (max-width: 767px) { .line-form { grid-template-columns: minmax(0, 1fr); } }
 .nowrap { white-space: nowrap; }
 .line-form { align-items: start; }
+
+/* Documents */
+.doc-upload { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sp-3); margin-top: var(--sp-4); }
+.doc-upload .field { min-width: 180px; }
+.doc-upload .file-btn { margin-top: 0; }
+.doc-upload small { flex-basis: 100%; }
+.link-btn { background: none; border: 0; padding: 0; color: var(--primary); font: inherit; text-align: left; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.link-btn:hover { text-decoration: underline; }

@@ -26,6 +26,11 @@ export function createRepo(adapter = null, { onError = (e) => console.error(e) }
       if (adapter) Promise.resolve(adapter.put(c, rec)).catch(onError);
       return rec;
     },
+    remove(c, id) {
+      col(c).delete(id);
+      repo.version++;
+      if (adapter) Promise.resolve(adapter.delete(c, id)).catch(onError);
+    },
     async bulkPut(c, recs) {
       const m = col(c);
       for (const r of recs) m.set(r.id, r);

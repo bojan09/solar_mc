@@ -94,7 +94,7 @@ function costsCard(app, wo, active) {
   const lines = costLinesOf(repo, wo.id).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   const sum = woCost(repo, wo.id);
   const desc = (l) => {
-    if (l.kind === 'labour') return `${userName(app, l.userId)} · ${l.hours} h${l.note ? ` · ${l.note}` : ''}`;
+    if (l.kind === 'labour') return `${userName(app, l.userId)} · ${i18n.num(l.hours)} ${t('common.hoursShort')}${l.note ? ` · ${l.note}` : ''}`;
     if (l.kind === 'part') return `${l.quantity} × ${l.note}`;
     if (l.kind === 'external') return `${l.note}${l.vendor ? ` · ${l.vendor}` : ''}`;
     return l.note;

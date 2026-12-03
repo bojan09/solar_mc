@@ -61,7 +61,7 @@ export const setStatus = {
       result.followUp = openWo ? 'existing' : ctx.settings.faultRule;
       result.woId = openWo?.id || null;
       if (!openWo && ctx.settings.faultRule === 'auto') {
-        const { wo, org } = buildWorkOrder(ctx, { positionId: pos.id, title: `${pos.code}: not working`, description: String(reason).trim() });
+        const { wo, org } = buildWorkOrder(ctx, { positionId: pos.id, title: `${pos.code}: не работи`, description: String(reason).trim() });
         writes.push({ collection: 'orgs', record: org }, { collection: 'workOrders', record: wo });
         extraAudits.push({ action: 'wo.create', entityType: 'workOrder', entityId: wo.id, siteId: wo.siteId, positionId: pos.id, summary: { key: 'audit.wo.auto', params: { number: wo.number } } });
         result.woId = wo.id;

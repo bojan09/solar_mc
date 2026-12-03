@@ -5,7 +5,8 @@ import { card } from '../components/cards.js';
 import { statusBadge, pill } from '../components/badge.js';
 import { tabsNav } from '../components/tabs.js';
 import { lifecycleEvents } from '../../domain/lifecycle.js';
-import { auditTimeline, hrefFor, notFound, installationTable, byAtDesc, woTable, qrPanel, lifecycleList } from './common.js';
+import { auditTimeline, hrefFor, notFound, installationTable, byAtDesc, woTable, qrPanel, lifecycleList, qrButton } from './common.js';
+import { documentsPanel } from './documents.js';
 import { transferDialog } from './equipmentActions.js';
 
 export const title = (app, { id }) => app.repo.get('equipment', id)?.serial || app.t('notfound.title');
@@ -16,16 +17,18 @@ export function render(app, { id }, query) {
   if (!e) return notFound(app);
   const m = repo.get('models', e.modelId);
   const pos = H.currentPosition(repo, e.id);
-  const tabs = [['overview', t('common.overview')], ['lifecycle', t('lifecycle.title')], ['workorders', t('wo.workOrders')], ['qr', t('qr.title')], ['history', t('common.history')]];
+  const tabs = [['overview', t('common.overview')], ['lifecycle', t('lifecycle.title')], ['workorders', t('wo.workOrders')], ['documents', t('docs.title')], ['qr', t('qr.title')], ['history', t('common.history')]];
   const tab = tabs.some(([k]) => k === query.tab) ? query.tab : 'overview';
   const btns = [];
   if (pos) btns.push(html`<a class="btn" href="${hrefFor(pos)}">${t('profile.openPosition')}</a>`);
+  btns.push(qrButton(app, `#/units/${e.id}`));
   if (e.lifecycle !== 'scrapped' && app.can('editRecords')) btns.push(html`<button class="btn" type="button" data-action="transfer" data-id="${e.id}">${icon('arrow-right-left', 16)}${t('profile.transfer')}</button>`);
   const head = html`<nav class="crumbs" aria-label="${t('common.breadcrumb')}"><a href="#/equipment">${t('nav.equipment')}</a>${icon('chevron-right', 12)}<span aria-current="page">${e.serial}</span></nav>
   <div class="page-head"><div><h1 class="mono">${e.serial}</h1><div class="sub">${pill(t('profile.unit'), 'info')}<span>${m.manufacturer} ${m.model}</span>${statusBadge(app, e.status)}${pill(t(`lifecycle.${e.lifecycle}`), 'neutral')}</div></div>
     <div class="page-actions">${btns}</div></div>${tabsNav(tabs, tab, `#/units/${e.id}`)}`;
   if (tab === 'lifecycle') return html`${head}${card({ title: t('lifecycle.title'), icon: 'history', body: lifecycleList(app, lifecycleEvents(repo, e.id)) })}`;
   if (tab === 'workorders') return html`${head}${woTable(app, repo.where('workOrders', (w) => w.equipmentId === e.id), `unit-wo-${e.id}`)}`;
+  if (tab === 'documents') return html`${head}${documentsPanel(app, 'equipment', e.id)}`;
   if (tab === 'qr') return html`${head}${qrPanel(app, e.id, e.serial, t('qr.unitHelp'))}`;
   if (tab === 'history') return html`${head}${card({ title: t('common.history'), icon: 'activity', body: auditTimeline(app, repo.all('audit').filter((a) => a.entityId === e.id).sort(byAtDesc)) })}`;
   const ins = repo.all('installations').filter((i) => i.equipmentId === e.id);

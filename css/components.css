@@ -41,7 +41,7 @@ a.kpi:hover { border-color: var(--primary); text-decoration: none; }
 textarea.input { height: auto; min-height: 96px; padding: var(--sp-2) var(--sp-3); resize: vertical; width: 100%; }
 .input[aria-invalid="true"], .select[aria-invalid="true"] { border-color: var(--danger); }
 
-.table-wrap { overflow-x: auto; }
+.table-wrap { overflow-x: auto; position: relative; } /* contains .sr-only children so they cannot widen the page */
 table.dt { width: 100%; border-collapse: collapse; font-size: var(--fs-md); }
 .dt th, .dt td { padding: 10px var(--sp-3); border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
 .dt th { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; color: var(--text-2); font-weight: 600; background: var(--surface-2); white-space: nowrap; }

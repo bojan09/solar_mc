@@ -108,7 +108,7 @@ test('employees see supply read-only by default', async () => {
   const { page, ctx } = await open();
   await page.click('[data-menu="user"]');
   await page.click('[data-user="usr_e1"]');
-  await page.waitForSelector('.userbtn:has-text("Marija Trajkovska")');
+  await page.waitForSelector('.userbtn:has-text("Марија Трајковска")');
   await go(page, '#/inventory');
   assert.ok(await page.isVisible('text=Receiving and adjusting needs the inventory permission.'));
   assert.equal(await page.isVisible('button[data-action="newPart"]'), false);

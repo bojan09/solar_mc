@@ -31,6 +31,11 @@ function adapter(db, stores) {
       tx.objectStore(store).put(rec);
       return done(tx);
     },
+    delete(store, id) {
+      const tx = db.transaction(store, 'readwrite');
+      tx.objectStore(store).delete(id);
+      return done(tx);
+    },
     bulkPut(store, recs) {
       const tx = db.transaction(store, 'readwrite');
       const os = tx.objectStore(store);

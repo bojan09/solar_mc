@@ -4,6 +4,7 @@ import * as wo from './workorders.js';
 import * as approvals from './approvals.js';
 import * as warranty from './warranty.js';
 import * as inv from './inventory.js';
+import * as docs from './documents.js';
 
 export function registerCoreActions(d) {
   d.register('equipment.setStatus', equipment.setStatus);
@@ -37,4 +38,6 @@ export function registerCoreActions(d) {
   d.register('po.receive', inv.poReceive);
   d.register('po.cancel', inv.poCancel);
   d.register('po.fromLowStock', inv.poFromLowStock);
+  d.register('doc.upload', docs.upload);
+  d.register('doc.remove', docs.remove);
 }

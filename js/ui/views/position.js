@@ -6,7 +6,8 @@ import { statusBadge, statusInfo, pill } from '../components/badge.js';
 import { tabsNav } from '../components/tabs.js';
 import { dataTable } from '../components/table.js';
 import { lifecycleEvents } from '../../domain/lifecycle.js';
-import { crumbs, auditTimeline, hrefFor, notFound, editButton, editPosition, installationTable, byAtDesc, woTable, qrPanel, lifecycleList } from './common.js';
+import { crumbs, auditTimeline, hrefFor, notFound, editButton, editPosition, installationTable, byAtDesc, woTable, qrPanel, lifecycleList, qrButton } from './common.js';
+import { documentsPanel } from './documents.js';
 import { replaceDialog, installDialog } from './equipmentActions.js';
 
 const UNIT_KINDS = ['inverter', 'module'];
@@ -22,13 +23,14 @@ export function render(app, { id }, query) {
   const m = eq && repo.get('models', eq.modelId);
   const kids = H.childrenOf(repo, p.id);
   const tabs = [['overview', t('common.overview')], ...(kids.length ? [['contents', t('common.contents')]] : []), ['workorders', t('wo.workOrders')],
-    ...(eq ? [['lifecycle', t('lifecycle.title')]] : []), ...(UNIT_KINDS.includes(p.kind) ? [['qr', t('qr.title')]] : []), ['history', t('common.history')]];
+    ...(eq ? [['lifecycle', t('lifecycle.title')]] : []), ['documents', t('docs.title')], ['qr', t('qr.title')], ['history', t('common.history')]];
   const tab = tabs.some(([k]) => k === query.tab) ? query.tab : 'overview';
   const btns = [];
   if (app.can('createWO')) btns.push(html`<a class="btn btn-primary" href="#/work-orders/new?position=${p.id}">${icon('alert-triangle', 16)}${t('profile.reportFault')}</a>`);
   if (eq && app.can('editRecords')) btns.push(html`<button class="btn" type="button" data-action="changeStatus" data-id="${eq.id}">${icon('wrench', 16)}${t('profile.changeStatus')}</button>`);
   if (UNIT_KINDS.includes(p.kind) && eq) btns.push(html`<button class="btn" type="button" data-action="replace" data-id="${p.id}">${icon('repeat', 16)}${t('profile.replace')}</button>`);
   if (UNIT_KINDS.includes(p.kind) && !eq) btns.push(html`<button class="btn" type="button" data-action="install" data-id="${p.id}">${icon('plus', 16)}${t('profile.install')}</button>`);
+  btns.push(qrButton(app, `#/positions/${p.id}`));
   btns.push(editButton(app, p.id));
   const head = html`${crumbs(app, p)}<div class="page-head"><div><h1 class="mono">${p.code}</h1><div class="sub">${pill(t(`kind.${p.kind}`), 'info')}<span>${p.name}</span>${eq ? statusBadge(app, eq.status) : statusBadge(app, 'empty')}</div></div><div class="page-actions">${btns}</div></div>${tabsNav(tabs, tab, `#/positions/${p.id}`)}`;
   let body;
@@ -37,6 +39,7 @@ export function render(app, { id }, query) {
     const ids = new Set(H.subtree(repo, p.id).map((x) => x.id));
     body = woTable(app, repo.where('workOrders', (w) => ids.has(w.positionId)), `pos-wo-${p.id}`);
   } else if (tab === 'lifecycle') body = card({ title: t('lifecycle.title'), icon: 'history', body: lifecycleList(app, lifecycleEvents(repo, eq.id)) });
+  else if (tab === 'documents') body = documentsPanel(app, 'position', p.id);
   else if (tab === 'qr') body = qrPanel(app, p.id, p.code, t('qr.positionHelp'));
   else if (tab === 'history') body = history(app, p);
   else body = overview(app, p, eq, m);

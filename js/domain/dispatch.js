@@ -2,7 +2,7 @@ import { can } from './permissions.js';
 
 // Single write path. Handler shape:
 // { cap, validate(ctx, payload) -> null | code | {code, details},
-//   apply(ctx, payload) -> { writes:[{collection, record}], entityType, entityId, siteId, positionId,
+//   apply(ctx, payload) -> { writes:[{collection, record}], deletes?:[{collection, id}], entityType, entityId, siteId, positionId,
 //     before, after, reason, summary:{key, params}, extraAudits?:[sameShape + action?],
 //     notify?:[{userId, event, title:{key, params}, link}], result?, noop? } }
 export function createDispatcher({ repo, clock, newId, bus }) {
@@ -30,6 +30,7 @@ export function createDispatcher({ repo, clock, newId, bus }) {
       const out = h.apply(ctx, payload);
       if (out.noop) return { ok: true, result: out.result, noop: true };
       for (const w of out.writes) repo.put(w.collection, w.record);
+      for (const x of out.deletes || []) repo.remove(x.collection, x.id);
       const main = audit(ctx, name, out);
       repo.put('audit', main);
       for (const x of out.extraAudits || []) repo.put('audit', audit(ctx, name, x));

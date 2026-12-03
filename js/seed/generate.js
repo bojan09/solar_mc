@@ -3,10 +3,11 @@ import { ulid } from '../core/ids.js';
 import { DEFAULT_SETTINGS } from '../domain/settings.js';
 import { failureCodeRecords } from '../domain/taxonomy.js';
 import { addHistory } from './history.js';
+import { addDocuments } from './documents.js';
 
 // SYNTHETIC DEMO DATA. Parameters are realistic for North Macedonian C&I / small-utility PV,
 // but no record represents a real asset. Replace with ingestion of real exports later (see docs/gaps.md).
-export const SEED_VERSION = 3;
+export const SEED_VERSION = 4;
 export const ORG_ID = 'org_sonce';
 const ADMIN = 'usr_admin';
 const STRING_LEN = 22;
@@ -20,19 +21,19 @@ const MODELS = [
 ];
 
 const SITES = [
-  { code: 'SK01', name: 'Skopje – Ilinden', city: 'Skopje', address: 'Industrial zone Ilinden bb, 1041 Ilinden', lat: 41.994, lng: 21.566, kwp: 2400, blocks: 4, models: ['hua100'], commissioned: '2021-06-15', detailed: true },
-  { code: 'BT01', name: 'Bitola – Žabeni', city: 'Bitola', address: 'Žabeni bb, 7000 Bitola', lat: 41.064, lng: 21.39, kwp: 4800, blocks: 6, models: ['sma110', 'sun110'], commissioned: '2022-04-20' },
-  { code: 'ST01', name: 'Štip – Novo Selo', city: 'Štip', address: 'Novo Selo bb, 2000 Štip', lat: 41.741, lng: 22.203, kwp: 1200, blocks: 3, models: ['hua100'], commissioned: '2020-09-01' },
-  { code: 'KV01', name: 'Kavadarci – Vozarci', city: 'Kavadarci', address: 'Vozarci bb, 1430 Kavadarci', lat: 41.46, lng: 22.0, kwp: 600, blocks: 3, models: ['sun110'], commissioned: '2023-05-10' },
-  { code: 'SR01', name: 'Strumica – Murtino', city: 'Strumica', address: 'Murtino bb, 2400 Strumica', lat: 41.42, lng: 22.69, kwp: 3000, blocks: 5, models: ['sma110'], commissioned: '2022-10-05' },
+  { code: 'SK01', name: 'Скопје – Илинден', city: 'Скопје', address: 'Индустриска зона Илинден бб, 1041 Илинден', lat: 41.994, lng: 21.566, kwp: 2400, blocks: 4, models: ['hua100'], commissioned: '2021-06-15', detailed: true },
+  { code: 'BT01', name: 'Битола – Жабени', city: 'Битола', address: 'Жабени бб, 7000 Битола', lat: 41.064, lng: 21.39, kwp: 4800, blocks: 6, models: ['sma110', 'sun110'], commissioned: '2022-04-20' },
+  { code: 'ST01', name: 'Штип – Ново Село', city: 'Штип', address: 'Ново Село бб, 2000 Штип', lat: 41.741, lng: 22.203, kwp: 1200, blocks: 3, models: ['hua100'], commissioned: '2020-09-01' },
+  { code: 'KV01', name: 'Кавадарци – Возарци', city: 'Кавадарци', address: 'Возарци бб, 1430 Кавадарци', lat: 41.46, lng: 22.0, kwp: 600, blocks: 3, models: ['sun110'], commissioned: '2023-05-10' },
+  { code: 'SR01', name: 'Струмица – Муртино', city: 'Струмица', address: 'Муртино бб, 2400 Струмица', lat: 41.42, lng: 22.69, kwp: 3000, blocks: 5, models: ['sma110'], commissioned: '2022-10-05' },
 ];
 
 const USERS = [
-  { key: 'admin', name: 'Aleksandar Petrovski', role: 'admin', email: 'a.petrovski@sonce.example', phone: '+389 70 100 200', active: true },
-  { key: 'e1', name: 'Marija Trajkovska', role: 'employee', email: 'm.trajkovska@sonce.example', phone: '+389 70 100 201', active: true },
-  { key: 'e2', name: 'Goran Nikolovski', role: 'employee', email: 'g.nikolovski@sonce.example', phone: '+389 70 100 202', active: true },
-  { key: 'e3', name: 'Elena Dimitrova', role: 'employee', email: 'e.dimitrova@sonce.example', phone: '+389 70 100 203', active: true },
-  { key: 'e4', name: 'Stefan Ilievski', role: 'employee', email: 's.ilievski@sonce.example', phone: '+389 70 100 204', active: false },
+  { key: 'admin', name: 'Александар Петровски', role: 'admin', email: 'a.petrovski@sonce.example', phone: '+389 70 100 200', active: true },
+  { key: 'e1', name: 'Марија Трајковска', role: 'employee', email: 'm.trajkovska@sonce.example', phone: '+389 70 100 201', active: true },
+  { key: 'e2', name: 'Горан Николовски', role: 'employee', email: 'g.nikolovski@sonce.example', phone: '+389 70 100 202', active: true },
+  { key: 'e3', name: 'Елена Димитрова', role: 'employee', email: 'e.dimitrova@sonce.example', phone: '+389 70 100 203', active: true },
+  { key: 'e4', name: 'Стефан Илиевски', role: 'employee', email: 's.ilievski@sonce.example', phone: '+389 70 100 204', active: false },
 ];
 
 const pad = (n, w = 2) => String(n).padStart(w, '0');
@@ -51,7 +52,7 @@ export function generateSeed({ seed = 20261203, today = '2026-12-03' } = {}) {
   const C = { orgs: [], users: [], models: [], positions: [], equipment: [], installations: [], audit: [], meta: [] };
 
   const T = '2020-01-01T08:00:00Z';
-  C.orgs.push({ id: ORG_ID, name: 'Sonce Energija DOOEL', currency: 'MKD', secondaryCurrency: 'EUR', settings: structuredClone(DEFAULT_SETTINGS), counters: { wo: 0 }, ...stamp(T) });
+  C.orgs.push({ id: ORG_ID, name: 'Сонце Енергија ДООЕЛ', currency: 'MKD', secondaryCurrency: 'EUR', settings: structuredClone(DEFAULT_SETTINGS), counters: { wo: 0 }, ...stamp(T) });
   for (const u of USERS) {
     const { key, ...rest } = u;
     C.users.push({ id: `usr_${key}`, ...rest, permOverrides: {}, notificationPrefs: {}, ...stamp(T) });
@@ -93,9 +94,9 @@ export function generateSeed({ seed = 20261203, today = '2026-12-03' } = {}) {
     for (let k = 0; k < nStr; k++) {
       const mi = k % m.mppts;
       if (!mppts.has(mi)) mppts.set(mi, addPosition(at, { kind: 'mppt', parentId: inv.id, code: `${inv.code}-M${pad(mi + 1)}`, name: `MPPT ${mi + 1}` }));
-      const str = addPosition(at, { kind: 'string', parentId: mppts.get(mi).id, code: `${inv.code}-S${pad(k + 1)}`, name: `String ${k + 1}`, moduleCount: STRING_LEN });
+      const str = addPosition(at, { kind: 'string', parentId: mppts.get(mi).id, code: `${inv.code}-S${pad(k + 1)}`, name: `Стринг ${k + 1}`, moduleCount: STRING_LEN });
       for (let j = 0; j < STRING_LEN; j++) {
-        const pos = addPosition(at, { kind: 'module', parentId: str.id, code: `${str.code}-${pad(j + 1)}`, name: `Module ${j + 1}` });
+        const pos = addPosition(at, { kind: 'module', parentId: str.id, code: `${str.code}-${pad(j + 1)}`, name: `Модул ${j + 1}` });
         install(mod, pos, at, rng.chance(0.004) ? 'not_working' : 'operational', { flashPmax: Math.round((mod.wp + rng.float(0, 5)) * 10) / 10 });
       }
     }
@@ -106,7 +107,7 @@ export function generateSeed({ seed = 20261203, today = '2026-12-03' } = {}) {
     const site = addPosition(at, {
       kind: 'site', parentId: null, code: s.code, name: s.name, city: s.city, address: s.address,
       lat: s.lat, lng: s.lng, commissionedAt: s.commissioned,
-      description: `${(s.kwp / 1000).toFixed(1)} MWp ground-mounted plant with string inverters.`,
+      description: `${(s.kwp / 1000).toFixed(1).replace('.', ',')} MWp фотонапонска централа на земја со стринг-инвертори.`,
     });
     const invModels = s.models.map((k) => model[k]);
     const avgKw = invModels.reduce((a, m) => a + m.ratedKw, 0) / invModels.length;
@@ -120,7 +121,7 @@ export function generateSeed({ seed = 20261203, today = '2026-12-03' } = {}) {
       const letter = String.fromCharCode(65 + b);
       const col = b % cols, row = Math.floor(b / cols);
       blocks.push(addPosition(at, {
-        kind: 'block', parentId: site.id, code: `${s.code}-${letter}`, name: `Block ${letter}`,
+        kind: 'block', parentId: site.id, code: `${s.code}-${letter}`, name: `Блок ${letter}`,
         layout: { x: Math.round(gap + col * (bw + gap)), y: Math.round(gap + row * (bh + gap)), w: Math.round(bw), h: Math.round(bh) },
       }));
     }
@@ -132,7 +133,7 @@ export function generateSeed({ seed = 20261203, today = '2026-12-03' } = {}) {
       const L = blk.layout;
       const n = pad(i + 1);
       const inv = addPosition(at, {
-        kind: 'inverter', parentId: blk.id, code: `${blk.code}-INV${n}`, name: `Inverter ${n}`,
+        kind: 'inverter', parentId: blk.id, code: `${blk.code}-INV${n}`, name: `Инвертор ${n}`,
         ratedKw: m.ratedKw, dcKWp: Math.round(m.ratedKw * DC_AC_RATIO * 10) / 10,
         layout: { x: Math.round(L.x + (slot + 0.5) * (L.w / perBlock)), y: Math.round(L.y + L.h - 20) },
       });
@@ -144,6 +145,7 @@ export function generateSeed({ seed = 20261203, today = '2026-12-03' } = {}) {
   const { woCount, poCount } = addHistory({ rng, newId, C, ORG_ID, today, settings: DEFAULT_SETTINGS, failureCodes: failureCodeRecords(ORG_ID) });
   C.orgs[0].counters.wo = woCount;
   C.orgs[0].counters.po = poCount;
+  addDocuments({ C, ORG_ID });
 
   C.audit.push({
     id: 'aud_seed', orgId: ORG_ID, at: `${today}T07:00:00Z`, actorId: 'system', action: 'seed.import',

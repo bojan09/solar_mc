@@ -123,7 +123,7 @@ test('switching user and resetting demo data', async () => {
   const { page, ctx } = await open();
   await page.click('[data-menu="user"]');
   await page.click('[data-user="usr_e1"]');
-  await page.waitForSelector('.userbtn:has-text("Marija Trajkovska")');
+  await page.waitForSelector('.userbtn:has-text("Марија Трајковска")');
   await page.click('[data-menu="user"]');
   await page.click('[data-action="resetData"]');
   await page.click('dialog button[type="submit"]');
