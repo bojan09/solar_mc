@@ -113,7 +113,7 @@ export function startShell(app) {
       if (q) app.navigate(`#/search?q=${encodeURIComponent(q)}`);
     },
   };
-  const find = (table, name) => current?.view.actions?.[name] || table[name];
+  const find = (table, name) => current?.view.actions?.[name] || table[name] || app.extraActions?.[name];
 
   document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-action]');
@@ -201,6 +201,6 @@ function shellHtml(app) {
   </div>
   <nav class="bottomnav" aria-label="${t('nav.mobile')}">${BOTTOM.map((b) => (b.action
     ? html`<button type="button" data-action="${b.action}">${icon(b.icon, 22)}<span>${t(`nav.${b.key}`)}</span></button>`
-    : html`<a href="${b.href}" data-nav="${b.key}">${icon(b.icon, 22)}<span>${t(`nav.${b.key}`)}</span></a>`))}</nav>
+    : html`<a href="${b.href}" data-nav="${b.nav || b.key}">${icon(b.icon, 22)}<span>${t(`nav.${b.key}`)}</span></a>`))}</nav>
 </div>`;
 }

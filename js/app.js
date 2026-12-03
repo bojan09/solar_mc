@@ -10,10 +10,10 @@ import { createClock } from './core/dates.js';
 import { createBus } from './core/events.js';
 import { createIdGen } from './core/ids.js';
 import { createI18n } from './i18n/index.js';
-import en from './i18n/en.js';
-import mk from './i18n/mk.js';
+import { dicts } from './i18n/dict.js';
 import { prefs } from './ui/prefs.js';
 import { startShell } from './ui/shell.js';
+import { qrActions } from './ui/qrActions.js';
 
 async function reseed(repo) {
   await repo.clear();
@@ -26,7 +26,7 @@ export async function boot() {
   const repo = createRepo(adapter);
   await repo.load();
   const lang = prefs.get('lang') || (navigator.language?.toLowerCase().startsWith('mk') ? 'mk' : 'en');
-  const i18n = createI18n({ en, mk }, lang);
+  const i18n = createI18n(dicts, lang);
   if (repo.get('meta', 'seedVersion')?.value !== SEED_VERSION) {
     document.querySelector('.boot').textContent = i18n.t('app.loading');
     await reseed(repo);
@@ -38,7 +38,7 @@ export async function boot() {
 
   const tables = new Map();
   const app = {
-    repo, bus, clock, i18n, dispatcher,
+    repo, bus, clock, i18n, dispatcher, extraActions: qrActions,
     t: (k, p) => i18n.t(k, p),
     org: () => repo.all('orgs')[0],
     settings: () => repo.all('orgs')[0]?.settings || DEFAULT_SETTINGS,
@@ -49,7 +49,11 @@ export async function boot() {
     can(cap) { return can(this.user, cap, this.settings()); },
     run(action, payload) {
       const r = dispatcher.dispatch(action, payload, this.user);
-      if (!r.ok) app.toast(app.t(`err.${r.error}`), 'err');
+      if (!r.ok) {
+        const base = app.t(`err.${r.error}`);
+        const details = (r.details || []).map((d) => app.t(`err.${d}`)).join(', ');
+        app.toast(details ? `${base}: ${details}` : base, 'err');
+      }
       return r;
     },
     tableState(id, defaults = {}) {

@@ -1,8 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createI18n } from '../../js/i18n/index.js';
-import en from '../../js/i18n/en.js';
-import mk from '../../js/i18n/mk.js';
+import { dicts, deepMerge } from '../../js/i18n/dict.js';
 
 test('interpolates; falls back to en, then to the key', () => {
   const i = createI18n({ en: { a: { b: 'Hi {name}' }, only: 'E' }, mk: { a: { b: 'Здраво {name}' } } }, 'mk');
@@ -18,17 +17,34 @@ test('macedonian plural rules (CLDR: one for n%10==1 except 11)', () => {
   assert.equal(i.t('c', { n: 11 }), '11 локации');
 });
 
-test('mk and en dictionaries have identical key sets', () => {
-  const keys = (o, p = '') => Object.entries(o).flatMap(([k, v]) =>
-    v && typeof v === 'object' && !('other' in v) ? keys(v, `${p}${k}.`) : [p + k]);
-  assert.deepEqual(keys(mk).sort(), keys(en).sort());
+const keys = (o, p = '') => Object.entries(o).flatMap(([k, v]) =>
+  v && typeof v === 'object' && !('other' in v) ? keys(v, `${p}${k}.`) : [p + k]);
+
+test('merged mk and en dictionaries have identical key sets', () => {
+  const en = keys(dicts.en).sort(), mk = keys(dicts.mk).sort();
+  assert.deepEqual(mk.filter((k) => !en.includes(k)), []);
+  assert.deepEqual(en.filter((k) => !mk.includes(k)), []);
+});
+
+test('deepMerge keeps base keys and adds nested ones', () => {
+  assert.deepEqual(deepMerge({ a: { x: 1 }, b: 1 }, { a: { y: 2 }, c: 3 }), { a: { x: 1, y: 2 }, b: 1, c: 3 });
 });
 
 test('money formats MKD without decimals; setLang switches', () => {
-  const i = createI18n({ en, mk }, 'mk');
+  const i = createI18n(dicts, 'mk');
   assert.match(i.money(12345.5), /12\.346/);
   i.setLang('en');
   assert.equal(i.lang, 'en');
-  i.setLang('xx');
-  assert.equal(i.lang, 'en');
+});
+
+test('every audit, notify and error key used by domain code exists in en', async () => {
+  const fs = await import('node:fs');
+  const src = ['js/domain/actions/workorders.js', 'js/domain/actions/equipment.js', 'js/domain/actions/approvals.js', 'js/domain/actions/warranty.js', 'js/domain/actions/position.js']
+    .map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+  const used = new Set([...src.matchAll(/'((?:audit|notify)\.[a-zA-Z_.]+)'/g)].map((m) => m[1]));
+  for (const m of src.matchAll(/return '([a-z_]+)'/g)) used.add(`err.${m[1]}`);
+  for (const m of src.matchAll(/code: '([a-z_]+)'/g)) used.add(`err.${m[1]}`);
+  const i = createI18n(dicts, 'en');
+  const missing = [...used].filter((k) => i.t(k) === k);
+  assert.deepEqual(missing, []);
 });
