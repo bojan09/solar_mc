@@ -1,0 +1,4 @@
+.results { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.results li { display: flex; gap: var(--sp-3); align-items: center; flex-wrap: wrap; }
+.warn-note { display: flex; gap: var(--sp-2); align-items: center; color: var(--text-2); font-size: var(--fs-sm); }
+.section-title { margin: var(--sp-5) 0 var(--sp-3); }

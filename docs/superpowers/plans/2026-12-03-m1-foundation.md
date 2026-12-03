@@ -67,3 +67,9 @@
 - `npm test` passes, covering invariants, permissions, dispatch, hierarchy, seed determinism, i18n key parity, table state and router.
 - `npm run test:e2e` passes: the dashboard shows derived counts; drilling down to an inverter and changing its status creates an audit entry; the change survives a reload; language and theme switching work; at 390px width the bottom nav and drawer work; reset restores the seed data.
 - The browser console shows no errors.
+
+## Deviations found during execution (2026-12-03)
+- Block profile: the inverter list moved from a separate tab onto the overview. The spec requires "connected inverters" on the block profile, and the e2e drill-down exposed that they were hidden behind a tab.
+- Mobile drawer: the closed drawer now also gets `visibility: hidden`. Before, it was off-screen but still keyboard-focusable (found by the e2e test).
+- CSS: the desktop hamburger button showed because `.btn` overrode `display:none` in the cascade; the selector is now more specific. KPI values no longer wrap. The topbar spacer is hidden on mobile so the search field gets the width.
+- Dashboard attention list: sorted by severity (not working → out of service → in maintenance), then by code.
