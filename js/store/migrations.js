@@ -5,7 +5,7 @@ import { normaliseDoc } from '../domain/documents.js';
 import { normaliseNotification } from '../domain/notifications.js';
 import { PROBLEM_CATEGORY } from '../domain/taxonomy.js';
 import { withDemoPin } from '../domain/auth.js';
-import { DEFAULT_ROLES, RETIRED_ROLES } from '../domain/permissions.js';
+import { DEFAULT_ROLES, RETIRED_ROLES, ALL_CAPS } from '../domain/permissions.js';
 import { DEFAULT_DEPARTMENTS, EMPLOYEE_DEFAULTS } from '../domain/org.js';
 import { DEFAULT_TYPES, assignAssetCodes } from '../domain/catalog.js';
 import { buildTopology } from '../seed/topology.js';
@@ -180,6 +180,13 @@ MIGRATIONS.push({ version: 18, name: 'transformer type is a station type', up(re
 } });
 MIGRATIONS.push({ version: 19, name: 'diagram markers: documents get an empty marker list', up(repo) {
   for (const d of repo.all('documents')) if (!Array.isArray(d.hotspots)) repo.put('documents', { ...d, hotspots: [] });
+} });
+MIGRATIONS.push({ version: 20, name: 'export and history capabilities (owner only by default)', up(repo) {
+  for (const org of repo.all('orgs')) {
+    const roles = structuredClone(org.settings?.roles || {});
+    if (roles.admin) roles.admin.caps = [...ALL_CAPS];
+    repo.put('orgs', { ...org, settings: { ...org.settings, roles } });
+  }
 } });
 export const SCHEMA_VERSION = MIGRATIONS.at(-1).version;
 // Stores older than this seed version predate migrations and are re-seeded once.

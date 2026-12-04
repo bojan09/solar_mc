@@ -6,6 +6,7 @@ export const CAPABILITIES = {
   documents: ['uploadPhotos', 'uploadDocs', 'replaceAttachments', 'delete'],
   supply: ['manageInventory', 'viewPurchasing', 'managePOs'],
   insights: ['viewCosts'],
+  data: ['exportData', 'exportReports', 'viewOpsHistory'],
   administration: ['viewEmployees', 'manageEmployees', 'manageRoles', 'viewAudit', 'configure'],
 };
 export const ALL_CAPS = Object.values(CAPABILITIES).flat();
