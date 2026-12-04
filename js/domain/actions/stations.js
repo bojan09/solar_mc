@@ -33,31 +33,40 @@ export const register = {
   },
   apply(ctx, p) {
     const { repo } = ctx;
-    const parent = repo.get('positions', p.parentId);
-    const m = repo.get('models', p.modelId);
-    const site = H.siteOf(repo, parent.id);
-    const code = String(p.code || '').trim().toUpperCase() || nextStationCode(repo, site);
-    const pos = { id: ctx.newId('pos'), kind: 'device', typeId: m.typeId, parentId: parent.id, code, name: String(p.name).trim(), decommissioned: false, notes: String(p.notes || '').trim(), ...meta(ctx) };
-    const unit = newUnit(ctx, { modelId: p.modelId, serial: p.serial, cost: p.cost, date: p.date, specs: p.specs });
-    const at = `${p.date}T09:00:00Z`;
-    const writes = [
-      { collection: 'orgs', record: ctx.org }, { collection: 'positions', record: pos }, { collection: 'equipment', record: unit },
-      { collection: 'installations', record: { id: ctx.newId('ins'), equipmentId: unit.id, positionId: pos.id, from: at, to: null, reason: 'new', endReason: null, ...meta(ctx) } },
-    ];
-    if (p.locationId) writes.push({ collection: 'positionLocations', record: { id: ctx.newId('pl'), positionId: pos.id, locationId: p.locationId, slot: null, from: ctx.now, to: null, reason: null, endReason: null, ...meta(ctx) } });
+    const { writes, pos, unit, site, code } = buildStation(ctx, p);
     return {
-      writes, entityType: 'position', entityId: pos.id, siteId: site.id, positionId: pos.id,
+      writes: [{ collection: 'orgs', record: ctx.org }, ...writes], entityType: 'position', entityId: pos.id, siteId: site.id, positionId: pos.id,
       after: { code, equipmentId: unit.id, serial: unit.serial }, summary: { key: 'audit.station.register', params: { code, serial: unit.serial } },
       result: { id: pos.id, equipmentId: unit.id, code },
     };
   },
 };
 
+// Position, unit with asset ID, installation and optional location for one station (the caller writes ctx.org).
+// `taken`: codes already generated in this batch, so automatic codes stay unique.
+export function buildStation(ctx, p, taken = new Set()) {
+  const { repo } = ctx;
+  const parent = repo.get('positions', p.parentId);
+  const m = repo.get('models', p.modelId);
+  const site = H.siteOf(repo, parent.id);
+  const code = String(p.code || '').trim().toUpperCase() || nextStationCode(repo, site, taken);
+  taken.add(code);
+  const pos = { id: ctx.newId('pos'), kind: 'device', typeId: m.typeId, parentId: parent.id, code, name: String(p.name).trim(), decommissioned: false, notes: String(p.notes || '').trim(), ...meta(ctx) };
+  const unit = newUnit(ctx, { modelId: p.modelId, serial: p.serial, cost: p.cost, date: p.date, specs: p.specs });
+  const at = `${p.date}T09:00:00Z`;
+  const writes = [
+    { collection: 'positions', record: pos }, { collection: 'equipment', record: unit },
+    { collection: 'installations', record: { id: ctx.newId('ins'), equipmentId: unit.id, positionId: pos.id, from: at, to: null, reason: 'new', endReason: null, ...meta(ctx) } },
+  ];
+  if (p.locationId) writes.push({ collection: 'positionLocations', record: { id: ctx.newId('pl'), positionId: pos.id, locationId: p.locationId, slot: null, from: ctx.now, to: null, reason: null, endReason: null, ...meta(ctx) } });
+  return { writes, pos, unit, site, code };
+}
+
 // Next free `<plant>-TR<n>` code.
-export function nextStationCode(repo, site) {
+export function nextStationCode(repo, site, taken = new Set()) {
   for (let n = 1; ; n++) {
     const c = `${site.code}-TR${n}`;
-    if (!codeTaken(repo, c)) return c;
+    if (!codeTaken(repo, c) && !taken.has(c)) return c;
   }
 }
 

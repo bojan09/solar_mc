@@ -5,6 +5,9 @@ import { validateLayout } from '../layout.js';
 import { newUnit, installation } from './equipment.js';
 import * as H from '../hierarchy.js';
 import { incoming, locationLink } from '../topology.js';
+import { buildStation } from './stations.js';
+import { unitChange } from './equipment.js';
+import { buildOp, MAX_ERRORS } from '../operations.js';
 
 export const MAX_ITEMS = 20000;
 const MAX_SVG = 5 * 1024 * 1024;
@@ -20,6 +23,16 @@ function nextNumber(ctx) {
   ctx.org = { ...ctx.org, counters: { ...(ctx.org.counters || {}), import: n } };
   return `IMP-${String(n).padStart(6, '0')}`;
 }
+
+// Every import also lands in the Import & Export History (append-only operations log).
+const fmtOf = (name) => { const e = String(name || '').split('.').pop().toLowerCase(); return ['xlsx', 'csv', 'dxf'].includes(e) ? e : null; };
+function opWrite(ctx, impRec, { siteCodes = [], total, created = 0, updated = 0, skipped = 0 }) {
+  return { collection: 'operations', record: buildOp(ctx, {
+    type: 'import', status: 'success', format: fmtOf(impRec.fileName), fileName: impRec.fileName, scope: { sites: siteCodes, datasets: [impRec.kind] },
+    counts: { processed: total, created, updated, skipped, failed: 0 }, ref: impRec.number,
+  }) };
+}
+const siteCodesOf = (repo, ids) => [...new Set(ids.map((id) => repo.get('positions', id)?.code).filter(Boolean))];
 
 function shapeErr(items) {
   if (!Array.isArray(items) || !items.length) return 'import_empty';
@@ -77,6 +90,7 @@ export const units = {
       });
     }
     impRec.created = { units: installed + registered, installed, registered };
+    writes.push(opWrite(ctx, impRec, { total: items.length, created: installed + registered, skipped: items.filter((x) => x.excluded).length }));
     writes.unshift({ collection: 'orgs', record: ctx.org }, { collection: 'imports', record: impRec });
     return {
       writes, extraAudits, entityType: 'import', entityId: impRec.id, after: impRec.created,
@@ -150,6 +164,7 @@ export const structure = {
     }
     const siteId = sites.size === 1 ? [...sites][0] : null;
     const impRec = record(ctx, { kind: 'structure', fileName, mapping, siteId, items, created: c });
+    writes.push(opWrite(ctx, impRec, { siteCodes: siteCodesOf(repo, [...sites]), total: items.length, created: c.positions, skipped: items.filter((x) => x.excluded).length }));
     writes.unshift({ collection: 'orgs', record: ctx.org }, { collection: 'imports', record: impRec });
     return {
       writes, entityType: 'import', entityId: impRec.id, siteId, after: c,
@@ -213,6 +228,7 @@ export const dxf = {
       }) });
       c.documents++;
     }
+    writes.push(opWrite(ctx, impRec, { siteCodes: [site.code], total: impRec.rows, created: (c.locations || 0) + (c.located || 0), skipped: impRec.excluded }));
     writes.unshift({ collection: 'orgs', record: ctx.org }, { collection: 'imports', record: impRec });
     return {
       writes, entityType: 'import', entityId: impRec.id, siteId: site.id, after: c,
@@ -227,3 +243,126 @@ function toBase64(s) {
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(bin);
 }
+
+// ---- Stations: one row = one transformer station (position, unit with asset ID, installation) ----
+export const stationsImport = {
+  cap: 'importData',
+  validate(ctx, { items }) {
+    if (!ctx.can('directEquipment')) return 'forbidden';
+    const e = shapeErr(items);
+    if (e) return e;
+    return invalid(I.validateStations(ctx.repo, clone(items), ctx.today));
+  },
+  apply(ctx, { items: raw, fileName, mapping }) {
+    const items = I.validateStations(ctx.repo, clone(raw), ctx.today);
+    const writes = [], taken = new Set(), extraAudits = [], sites = new Set();
+    const impRec = record(ctx, { kind: 'stations', fileName, mapping, items, created: {} });
+    let n = 0;
+    for (const it of items) {
+      if (it.excluded) continue;
+      const v = it.values;
+      const b = buildStation(ctx, { parentId: it.parentId, name: v.name, code: v.code, modelId: it.modelId, serial: v.serial, date: I.parseDate(v.installDate), notes: v.notes }, taken);
+      for (const w of b.writes) writes.push(w);
+      for (const w of b.writes) if (w.collection === 'equipment') w.record.importId = impRec.id;
+      sites.add(b.site.id);
+      extraAudits.push({ action: 'station.register', entityType: 'position', entityId: b.pos.id, siteId: b.site.id, positionId: b.pos.id, after: { code: b.code, importId: impRec.id }, summary: { key: 'audit.import.station', params: { code: b.code, number: impRec.number } } });
+      n++;
+    }
+    impRec.created = { stations: n };
+    writes.push(opWrite(ctx, impRec, { siteCodes: siteCodesOf(ctx.repo, [...sites]), total: items.length, created: n, skipped: items.filter((x) => x.excluded).length }));
+    writes.unshift({ collection: 'orgs', record: ctx.org }, { collection: 'imports', record: impRec });
+    return { writes, extraAudits, entityType: 'import', entityId: impRec.id, after: impRec.created, summary: { key: 'audit.import.stations', params: { number: impRec.number, n } }, result: { id: impRec.id, number: impRec.number, ...impRec.created } };
+  },
+};
+
+// ---- Updates: technical fields, dates and cost of existing units, one audit entry per changed unit ----
+export const updatesImport = {
+  cap: 'importData',
+  validate(ctx, { items }) {
+    if (!ctx.can('editRecords')) return 'forbidden';
+    const e = shapeErr(items);
+    if (e) return e;
+    return invalid(I.validateUpdates(ctx.repo, clone(items), ctx.today));
+  },
+  apply(ctx, { items: raw, fileName, mapping }) {
+    const items = I.validateUpdates(ctx.repo, clone(raw), ctx.today);
+    // Several rows may touch one unit: merge their changes first.
+    const merged = new Map();
+    for (const it of items) {
+      if (it.excluded) continue;
+      const cur = merged.get(it.unitId) || { changes: {} };
+      Object.assign(cur.changes, it.changes, it.changes.specs ? { specs: { ...(cur.changes.specs || {}), ...it.changes.specs } } : {});
+      merged.set(it.unitId, cur);
+    }
+    const writes = [], extraAudits = [];
+    const impRec = record(ctx, { kind: 'updates', fileName, mapping, items, created: {} });
+    let updated = 0, unchanged = 0;
+    const sites = new Set();
+    for (const [id, { changes }] of merged) {
+      const eq = ctx.repo.get('equipment', id);
+      const { next, before, after } = unitChange(ctx, eq, changes);
+      if (!Object.keys(after).length) { unchanged++; continue; }
+      next.updatedAt = ctx.now; next.updatedBy = ctx.actor.id;
+      writes.push({ collection: 'equipment', record: next });
+      const pos = H.currentPosition(ctx.repo, eq.id);
+      const site = pos ? H.siteOf(ctx.repo, pos.id) : null;
+      if (site) sites.add(site.id);
+      extraAudits.push({ action: 'equipment.update', entityType: 'equipment', entityId: eq.id, siteId: site?.id ?? null, positionId: pos?.id ?? null, before, after,
+        summary: { key: 'audit.import.update', params: { asset: eq.assetCode || eq.serial, fields: Object.keys(after).join(', '), number: impRec.number } } });
+      updated++;
+    }
+    const skipped = items.filter((x) => x.excluded).length + unchanged;
+    impRec.created = { updated, unchanged };
+    writes.push(opWrite(ctx, impRec, { siteCodes: siteCodesOf(ctx.repo, [...sites]), total: items.length, updated, skipped }));
+    writes.unshift({ collection: 'orgs', record: ctx.org }, { collection: 'imports', record: impRec });
+    return { writes, extraAudits, entityType: 'import', entityId: impRec.id, after: impRec.created, summary: { key: 'audit.import.updates', params: { number: impRec.number, n: updated } }, result: { id: impRec.id, number: impRec.number, ...impRec.created } };
+  },
+};
+
+// ---- Links: inverters to stations (active AC connections) ----
+export const linksImport = {
+  cap: 'importData',
+  validate(ctx, { items }) {
+    if (!ctx.can('editRecords')) return 'forbidden';
+    const e = shapeErr(items);
+    if (e) return e;
+    return invalid(I.validateLinks(ctx.repo, clone(items)));
+  },
+  apply(ctx, { items: raw, fileName, mapping }) {
+    const { repo } = ctx;
+    const items = I.validateLinks(repo, clone(raw));
+    const writes = [], sites = new Set();
+    const impRec = record(ctx, { kind: 'links', fileName, mapping, items, created: {} });
+    let created = 0, already = 0;
+    for (const it of items) {
+      if (it.excluded) continue;
+      if (it.already) { already++; continue; }
+      const inv = repo.get('positions', it.inverterId), st = repo.get('positions', it.stationId);
+      const site = H.siteOf(repo, st.id);
+      sites.add(site.id);
+      writes.push({ collection: 'connections', record: { id: ctx.newId('con'), siteId: site.id, fromId: inv.id, fromPort: 'AC', toId: st.id, toPort: last(inv.code), kind: 'ac', from: ctx.now, to: null, reason: `Import ${impRec.number}`, endReason: null, ...meta(ctx) } });
+      created++;
+    }
+    impRec.created = { links: created, already };
+    writes.push(opWrite(ctx, impRec, { siteCodes: siteCodesOf(repo, [...sites]), total: items.length, created, skipped: items.filter((x) => x.excluded).length + already }));
+    writes.unshift({ collection: 'orgs', record: ctx.org }, { collection: 'imports', record: impRec });
+    return { writes, entityType: 'import', entityId: impRec.id, after: impRec.created, summary: { key: 'audit.import.links', params: { number: impRec.number, n: created } }, result: { id: impRec.id, number: impRec.number, ...impRec.created } };
+  },
+};
+
+// A rejected import is logged too (status failed, with the row errors), so the history shows every attempt.
+export const importFail = {
+  cap: 'importData',
+  validate(ctx, { kind, fileName, errors }) {
+    if (!I.IMPORT_KINDS.includes(kind) && kind !== 'dxf') return 'invalid_field';
+    return Array.isArray(errors) ? null : 'invalid_field';
+  },
+  apply(ctx, { kind, fileName, errors, total, siteCode }) {
+    const op = buildOp(ctx, {
+      type: 'import', status: 'failed', format: fmtOf(fileName), fileName: String(fileName || '').slice(0, 200), scope: { sites: siteCode ? [siteCode] : [], datasets: [kind] },
+      counts: { processed: Number(total) || errors.length, failed: errors.length }, errors: errors.slice(0, MAX_ERRORS),
+    });
+    return { writes: [{ collection: 'orgs', record: ctx.org }, { collection: 'operations', record: op }], entityType: 'operation', entityId: op.id, siteId: null, positionId: null,
+      summary: { key: 'audit.op.importFailed', params: { number: op.number, file: op.fileName || '—' } }, result: { id: op.id, number: op.number } };
+  },
+};

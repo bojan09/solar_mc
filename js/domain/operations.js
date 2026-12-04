@@ -5,7 +5,7 @@ import { sha256 } from '../core/sha256.js';
 
 export const OP_TYPES = ['export', 'import', 'backup', 'restore'];
 export const OP_STATUS = ['success', 'partial', 'failed'];
-export const FORMATS = ['xlsx', 'csv', 'pdf', 'json', 'zip'];
+export const FORMATS = ['xlsx', 'csv', 'pdf', 'json', 'zip', 'dxf'];
 export const FILE_RETENTION = { count: 25, bytes: 50 * 1024 * 1024, maxFile: 25 * 1024 * 1024 };
 export const GENESIS = '0'.repeat(64);
 export const MAX_ERRORS = 200;

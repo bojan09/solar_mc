@@ -113,6 +113,10 @@ export function registerCoreActions(d) {
   d.register('import.units', imp.units);
   d.register('import.structure', imp.structure);
   d.register('import.dxf', imp.dxf);
+  d.register('import.stations', imp.stationsImport);
+  d.register('import.updates', imp.updatesImport);
+  d.register('import.links', imp.linksImport);
+  d.register('import.fail', imp.importFail);
   d.register('qr.generate', qr.generate);
   d.register('fault.report', flt.report);
   d.register('fault.triage', flt.triage);

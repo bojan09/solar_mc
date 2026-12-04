@@ -1,9 +1,11 @@
 // Bulk import (V2.6): field definitions, column mapping, normalisation and validation. Pure: (repo, rows) → issues.
 // Used by the preview (live) and by the import actions (re-run at confirm against current data).
 import * as H from './hierarchy.js';
-import { fitsPosition } from './catalog.js';
+import { fitsPosition, validateSpecs } from './catalog.js';
+import { isStationType, isStation } from './stations.js';
+import { outgoing } from './topology.js';
 
-export const IMPORT_KINDS = ['units', 'structure'];
+export const IMPORT_KINDS = ['units', 'structure', 'stations', 'updates', 'links'];
 export const PAGE = 100;
 const f = (key, mk, en, syn = [], required = false) => ({ key, label: { mk, en }, syn: [key, mk, en, ...syn], required });
 export const FIELDS = {
@@ -26,6 +28,28 @@ export const FIELDS = {
     f('modules', 'Панели во стринг', 'Panels per string', ['modules', 'panels', 'панели', 'модули', 'modules per string'], true),
     f('table', 'Маса', 'Table', ['table code', 'rack', 'маса код']),
     f('zone', 'Зона', 'Zone', ['zone code']),
+  ],
+  stations: [
+    f('site', 'Централа', 'Plant', ['site', 'plant code', 'код на централа'], true),
+    f('block', 'Блок', 'Block', ['block code']),
+    f('name', 'Назив на станицата', 'Station name', ['name', 'designation', 'назив', 'station'], true),
+    f('code', 'Код на станицата', 'Station code', ['code', 'station code', 'код']),
+    f('model', 'Модел', 'Model', ['модел на опрема', 'equipment model', 'manufacturer model'], true),
+    f('serial', 'Сериски број', 'Serial number', ['serial', 'sn', 's/n', 'сериски'], true),
+    f('installDate', 'Датум на инсталација', 'Installation date', ['installed', 'install date', 'installation', 'инсталирано'], true),
+    f('notes', 'Забелешки', 'Notes', ['note', 'comment', 'забелешка']),
+  ],
+  updates: [
+    f('asset', 'ID на средство или сериски број', 'Asset ID or serial', ['asset', 'asset id', 'asset code', 'serial', 'serial number', 'id на средство', 'сериски број'], true),
+    f('field', 'Поле', 'Field', ['technical field', 'spec', 'поле', 'парамeтар']),
+    f('value', 'Вредност', 'Value', ['spec value', 'вредност']),
+    f('commissionedAt', 'Пуштање во работа', 'Commissioned', ['commissioning date', 'commissioned at', 'датум на пуштање']),
+    f('warrantyEnd', 'Крај на гаранција', 'Warranty end', ['warranty', 'warranty until', 'гаранција']),
+    f('cost', 'Набавна цена', 'Purchase cost', ['price', 'purchase cost', 'цена']),
+  ],
+  links: [
+    f('inverter', 'Инвертер', 'Inverter', ['inverter code', 'inv'], true),
+    f('station', 'Станица', 'Station', ['station code', 'transformer', 'трафостаница'], true),
   ],
 };
 
@@ -58,6 +82,9 @@ export const templateRows = (kind, lang = 'mk') => {
   const head = FIELDS[kind].map((fd) => fd.label[lang] || fd.label.en);
   const ex = kind === 'units'
     ? [['JA2105000000001', 'JAM72S30-550/MR', 'SK01-A-INV01-S01-01', '', '2026-11-20', '9500', ''], ['HV21000000001', 'SUN2000-100KTL-M2', '', 'OLD-INV-77', '20.11.2026', '', '']]
+    : kind === 'stations' ? [['SK01', 'SK01-A', 'Трафостаница 2', '', 'Маслен трансформатор 2500 kVA 10/0,4 kV', 'TRF-0001-A', '2026-11-20', ''], ['BT01', '', 'Трафостаница 2', 'BT01-TR2', 'Маслен трансформатор 2500 kVA 10/0,4 kV', 'TRF-0002-A', '20.11.2026', 'Резерва']]
+    : kind === 'updates' ? [['TRF-000001', 'oilTestDue', '2027-05-01', '', '', ''], ['HV21000000001', '', '', '2026-11-20', '2036-11-20', '150000']]
+    : kind === 'links' ? [['SK01-A-INV01', 'SK01-TR1'], ['SK01-A-INV02', 'SK01-TR1']]
     : [['SK01', 'SK01-E', 'SK01-E-INV21', '100', '1', 'SK01-E-INV21-S01', '20', 'SK01-E-T01', 'SK01-E-Z'], ['SK01', 'SK01-E', 'SK01-E-INV21', '100', '1', 'SK01-E-INV21-S02', '20', 'SK01-E-T02', 'SK01-E-Z']];
   return [head, ...ex];
 };
@@ -240,7 +267,160 @@ export function summary(items) {
   }
   return s;
 }
-export const validate = (repo, kind, items, today, opts) => (kind === 'units' ? validateUnits(repo, items, today, opts) : validateStructure(repo, items));
+
+// ---- Stations: one row = one transformer station (position + unit) ----
+export function validateStations(repo, items, today) {
+  const sites = new Map(repo.where('positions', (p) => p.kind === 'site').map((p) => [up(p.code), p]));
+  const codes = new Set(repo.all('positions').map((p) => up(p.code)));
+  const serials = new Set(repo.all('equipment').map((e) => lower(e.serial)));
+  const models = modelIndex(repo);
+  const live = items.filter((x) => !x.excluded);
+  const fCode = counts(live, (x) => up(x.values.code));
+  const fSerial = counts(live, (x) => lower(x.values.serial));
+  for (const it of items) {
+    const v = it.values, issues = [];
+    const err = (field, code) => issues.push({ field, code, level: 'error' });
+    it.parentId = null; it.modelId = null;
+    const site = sites.get(up(v.site));
+    if (!String(v.site || '').trim()) err('site', 'required');
+    else if (!site) err('site', 'site_unknown');
+    let parent = site || null;
+    if (String(v.block || '').trim() && site) {
+      const b = repo.all('positions').find((p) => up(p.code) === up(v.block));
+      if (!b || b.kind !== 'block') err('block', 'block_unknown');
+      else if (b.parentId !== site.id) err('block', 'relation_mismatch');
+      else parent = b;
+    }
+    it.parentId = parent && !issues.length ? parent.id : null;
+    if (!String(v.name || '').trim()) err('name', 'required');
+    else if (String(v.name).trim().length > 120) err('name', 'too_long');
+    const code = up(v.code);
+    if (code) {
+      if (!CODE.test(code)) err('code', 'invalid_code');
+      else if (codes.has(code)) err('code', 'code_taken');
+      else if (!it.excluded && fCode.get(code) > 1) err('code', 'dup_file');
+    }
+    const ms = models.get(lower(v.model)) || [];
+    if (!String(v.model || '').trim()) err('model', 'required');
+    else if (!ms.length) err('model', 'model_unknown');
+    else if (ms.length > 1) err('model', 'model_ambiguous');
+    else if (!isStationType(repo.get('equipmentTypes', ms[0].typeId))) err('model', 'not_station_model');
+    else it.modelId = ms[0].id;
+    const s = String(v.serial || '').trim();
+    if (!s) err('serial', 'required');
+    else if (!SERIAL.test(s)) err('serial', 'serial_format');
+    else if (serials.has(lower(s))) err('serial', 'serial_taken');
+    else if (!it.excluded && fSerial.get(lower(s)) > 1) err('serial', 'dup_file');
+    const d = parseDate(v.installDate);
+    if (!String(v.installDate || '').trim()) err('installDate', 'required');
+    else if (d === null) err('installDate', 'invalid_date');
+    else if (today && d > today) err('installDate', 'date_in_future');
+    it.issues = issues;
+  }
+  return items;
+}
+
+// ---- Updates: one row = one unit, optionally one technical field, plus dates and cost ----
+const unitIndex = (repo) => {
+  const by = new Map();
+  for (const e of repo.all('equipment')) { if (e.assetCode) by.set(lower(e.assetCode), e); }
+  for (const e of repo.all('equipment')) { const k = lower(e.serial); if (!by.has(k)) by.set(k, e); }
+  return by;
+};
+// Finds a unit-level technical field of the unit's type by key or label.
+export function unitField(repo, unit, text) {
+  const type = repo.get('equipmentTypes', repo.get('models', unit.modelId)?.typeId);
+  const t = lower(text);
+  return type ? type.fields.find((fd) => fd.scope === 'unit' && [fd.key, fd.label, fd.labelEn].some((x) => lower(x) === t)) || null : null;
+}
+export function validateUpdates(repo, items, today) {
+  const idx = unitIndex(repo);
+  const live = items.filter((x) => !x.excluded);
+  const pairs = counts(live, (x) => (x.values.field && String(x.values.value ?? '').trim() ? `${lower(x.values.asset)}|${lower(x.values.field)}` : ''));
+  const dates = new Map();
+  for (const it of live) for (const k of ['commissionedAt', 'warrantyEnd', 'cost']) { const val = String(it.values[k] || '').trim(); if (!val) continue; const key = `${lower(it.values.asset)}|${k}`; if (!dates.has(key)) dates.set(key, new Set()); dates.get(key).add(val); }
+  for (const it of items) {
+    const v = it.values, issues = [];
+    const err = (field, code) => issues.push({ field, code, level: 'error' });
+    const warn = (field, code) => issues.push({ field, code, level: 'warning' });
+    it.unitId = null; it.changes = null;
+    const unit = idx.get(lower(v.asset));
+    if (!String(v.asset || '').trim()) err('asset', 'required');
+    else if (!unit) err('asset', 'unit_unknown');
+    else if (['scrapped', 'retired'].includes(unit.lifecycle)) err('asset', 'unit_final');
+    const hasField = String(v.field || '').trim(), hasValue = String(v.value ?? '').trim();
+    if (!!hasField !== !!hasValue) err(hasField ? 'value' : 'field', 'field_value_pair');
+    const changes = {};
+    if (unit && hasField && hasValue) {
+      const fd = unitField(repo, unit, v.field);
+      if (!fd) err('field', 'field_unknown');
+      else {
+        const type = repo.get('equipmentTypes', repo.get('models', unit.modelId)?.typeId);
+        const val = fd.type === 'number' ? parseNumber(v.value) : fd.type === 'date' ? parseDate(v.value) : String(v.value).trim();
+        if (val === null) err('value', fd.type === 'date' ? 'invalid_date' : 'invalid_number');
+        else if (validateSpecs({ fields: type.fields }, 'unit', { [fd.key]: val })) err('value', 'invalid_value');
+        else changes.specs = { [fd.key]: val };
+        if (!it.excluded && !issues.length && pairs.get(`${lower(v.asset)}|${lower(v.field)}`) > 1) err('field', 'dup_file');
+      }
+    }
+    for (const k of ['commissionedAt', 'warrantyEnd']) {
+      const raw = String(v[k] || '').trim();
+      if (!raw) continue;
+      const d = parseDate(raw);
+      if (d === null) err(k, 'invalid_date');
+      else if (k === 'commissionedAt' && today && d > today) err(k, 'date_in_future');
+      else changes[k] = d;
+      if (!it.excluded && dates.get(`${lower(v.asset)}|${k}`)?.size > 1) err(k, 'conflict_in_file');
+    }
+    if (String(v.cost || '').trim()) {
+      const c = parseNumber(v.cost);
+      if (c === null || c < 0) err('cost', 'invalid_amount'); else changes.purchaseCost = c;
+      if (!it.excluded && dates.get(`${lower(v.asset)}|cost`)?.size > 1) err('cost', 'conflict_in_file');
+    }
+    if (!Object.keys(changes).length && !issues.length) err('asset', 'nothing_to_update');
+    if (unit && !issues.length) {
+      const same = (changes.commissionedAt === undefined || changes.commissionedAt === (unit.commissionedAt || '')) && (changes.warrantyEnd === undefined || changes.warrantyEnd === (unit.warrantyEnd || ''))
+        && (changes.purchaseCost === undefined || Math.round(changes.purchaseCost) === unit.purchaseCost)
+        && (!changes.specs || Object.entries(changes.specs).every(([k, val]) => (unit[k] ?? unit.specs?.[k] ?? null) === val));
+      if (same) warn('asset', 'no_change');
+      it.unitId = unit.id; it.changes = changes;
+    }
+    it.issues = issues;
+  }
+  return items;
+}
+
+// ---- Links: one row = one inverter linked to one station ----
+export function validateLinks(repo, items) {
+  const pos = new Map(repo.all('positions').map((p) => [up(p.code), p]));
+  const live = items.filter((x) => !x.excluded);
+  const byInv = new Map();
+  for (const it of live) { const k = up(it.values.inverter); if (k) byInv.set(k, [...(byInv.get(k) || []), up(it.values.station)]); }
+  for (const it of items) {
+    const v = it.values, issues = [];
+    const err = (field, code) => issues.push({ field, code, level: 'error' });
+    it.inverterId = null; it.stationId = null; it.already = false;
+    const inv = pos.get(up(v.inverter)), st = pos.get(up(v.station));
+    if (!String(v.inverter || '').trim()) err('inverter', 'required');
+    else if (!inv || inv.kind !== 'inverter' || inv.decommissioned) err('inverter', 'inverter_unknown');
+    if (!String(v.station || '').trim()) err('station', 'required');
+    else if (!st || !isStation(repo, st) || st.decommissioned) err('station', 'station_unknown');
+    if (inv && st && !issues.length) {
+      const siteOf = (p) => { let x = p; while (x && x.kind !== 'site') x = repo.get('positions', x.parentId); return x?.id; };
+      if (siteOf(inv) !== siteOf(st)) err('station', 'cross_site');
+      const cur = outgoing(repo, inv.id).find((c) => !c.to && ['ac', 'dc'].includes(c.kind));
+      if (cur && cur.toId === st.id) issues.push({ field: 'station', code: 'already_linked', level: 'warning' }), it.already = true;
+      else if (cur) err('inverter', 'inverter_linked');
+      if (!it.excluded && (byInv.get(up(v.inverter)) || []).length > 1) err('inverter', 'dup_file');
+    }
+    if (!issues.some((x) => x.level === 'error')) { it.inverterId = inv?.id || null; it.stationId = st?.id || null; }
+    it.issues = issues;
+  }
+  return items;
+}
+
+export const validate = (repo, kind, items, today, opts) => (kind === 'units' ? validateUnits(repo, items, today, opts) : kind === 'stations' ? validateStations(repo, items, today)
+  : kind === 'updates' ? validateUpdates(repo, items, today) : kind === 'links' ? validateLinks(repo, items) : validateStructure(repo, items));
 // Errors first, then sheet order.
 export const ordered = (items) => [...items].sort((a, b) => (hasErrors(b) && !b.excluded) - (hasErrors(a) && !a.excluded) || a.row - b.row);
 

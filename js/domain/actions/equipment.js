@@ -190,6 +190,24 @@ export const create = {
 };
 
 // Unit corrections: serial (typos; the previous value stays in the audit), dates, cost, unit-level technical fields.
+// Applies unit corrections to a copy of the record and reports what changed (shared by the action and bulk imports).
+export function unitChange(ctx, eq, changes) {
+  const type = ctx.repo.get('equipmentTypes', ctx.repo.get('models', eq.modelId)?.typeId);
+  const next = { ...eq };
+  const before = {}, after = {};
+  const set = (k, v) => { if ((eq[k] ?? null) !== (v ?? null)) { before[k] = eq[k] ?? null; after[k] = v; next[k] = v; } };
+  if ('serial' in changes) set('serial', String(changes.serial).trim());
+  if ('commissionedAt' in changes) set('commissionedAt', changes.commissionedAt || null);
+  if ('warrantyEnd' in changes) set('warrantyEnd', changes.warrantyEnd || null);
+  if ('purchaseCost' in changes) set('purchaseCost', Math.round(Number(changes.purchaseCost)));
+  if (changes.specs && type) {
+    const { core, specs } = splitSpecs(type, 'unit', changes.specs);
+    for (const [k, v] of Object.entries(core)) set(k, v);
+    const merged = { ...(eq.specs || {}), ...specs };
+    if (JSON.stringify(merged) !== JSON.stringify(eq.specs || {})) { before.specs = eq.specs || {}; after.specs = merged; next.specs = merged; }
+  }
+  return { next, before, after };
+}
 const UNIT_FIELDS = ['serial', 'commissionedAt', 'warrantyEnd', 'purchaseCost', 'specs'];
 export const updateUnit = {
   cap: 'editRecords',
@@ -212,20 +230,7 @@ export const updateUnit = {
   },
   apply(ctx, { equipmentId, changes }) {
     const eq = ctx.repo.get('equipment', equipmentId);
-    const type = ctx.repo.get('equipmentTypes', ctx.repo.get('models', eq.modelId)?.typeId);
-    const next = { ...eq };
-    const before = {}, after = {};
-    const set = (k, v) => { if ((eq[k] ?? null) !== (v ?? null)) { before[k] = eq[k] ?? null; after[k] = v; next[k] = v; } };
-    if ('serial' in changes) set('serial', String(changes.serial).trim());
-    if ('commissionedAt' in changes) set('commissionedAt', changes.commissionedAt || null);
-    if ('warrantyEnd' in changes) set('warrantyEnd', changes.warrantyEnd || null);
-    if ('purchaseCost' in changes) set('purchaseCost', Math.round(Number(changes.purchaseCost)));
-    if (changes.specs && type) {
-      const { core, specs } = splitSpecs(type, 'unit', changes.specs);
-      for (const [k, v] of Object.entries(core)) set(k, v);
-      const merged = { ...(eq.specs || {}), ...specs };
-      if (JSON.stringify(merged) !== JSON.stringify(eq.specs || {})) { before.specs = eq.specs || {}; after.specs = merged; next.specs = merged; }
-    }
+    const { next, before, after } = unitChange(ctx, eq, changes);
     const pos = currentPosition(ctx.repo, eq.id);
     return {
       noop: !Object.keys(after).length, writes: [{ collection: 'equipment', record: stamp(ctx, next) }],

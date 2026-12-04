@@ -194,6 +194,14 @@ function rerender(app) {
   app.renderMain();
   if (id) document.getElementById(id)?.focus();
 }
+// A file that still has errors is logged once as a failed import (with its row errors) when the error report is downloaded
+// or when the server-side check rejects the confirm.
+function logFailed(app, w) {
+  const errors = w.items.filter((it) => !it.excluded && I.hasErrors(it)).flatMap((it) => it.issues.filter((x) => x.level === 'error').map((x) => ({ row: it.row, ref: it.label || it.values?.serial || it.values?.asset || it.values?.inverter || it.values?.string || it.values?.name || '', reason: `${x.field}: ${app.t(`imp.err.${x.code}`)}` })));
+  if (!errors.length || w.failLogged === w.fileName) return;
+  w.failLogged = w.fileName;
+  app.dispatcher.dispatch('import.fail', { kind: w.kind, fileName: w.fileName, errors, total: w.items.length, siteCode: w.siteId ? app.repo.get('positions', w.siteId)?.code : '' }, app.user);
+}
 const fail = (app, e) => { app.toast(app.t(`imp.err.${e?.code || 'read_failed'}`), 'err'); };
 
 export const actions = {
@@ -266,6 +274,7 @@ export const actions = {
     if (w.kind === 'dxf') {
       downloadCsv('dxf-report.csv', [['kind', 'label', 'code', 'status', 'issues'], ...w.items.map((r) => [r.kind, r.label, r.code, r.excluded ? 'excluded' : I.hasErrors(r) ? 'error' : 'ok', (r.issues || []).map((x) => app.t(`imp.err.${x.code}`)).join(' | ')])]);
     } else downloadCsv(`${w.fileName.replace(/\.[^.]+$/, '')}-report.csv`, I.reportRows(w.kind, w.items, (c) => app.t(`imp.err.${c}`)));
+    if (w.kind !== 'dxf') logFailed(app, w);
   },
   dxOpt(app, el) { wiz.dxf.opts[el.dataset.k] = el.value; app.renderMain(); },
   dxLink(app, el) { wiz.dxf.linkStrings = el.checked; },
@@ -292,7 +301,15 @@ export const actions = {
       const strip = w.items.map(({ row, values, excluded }) => ({ row, values, excluded }));
       r = app.run(`import.${w.kind}`, { items: strip, fileName: w.fileName, mapping: w.mapping });
     }
-    if (!r.ok) { if (r.error === 'import_invalid') { revalidate(app, w); w.filter = 'errors'; app.renderMain(); } return; }
+    if (!r.ok) {
+      if (r.error === 'import_invalid') {
+        revalidate(app, w);
+        w.filter = 'errors';
+        logFailed(app, w);
+        app.renderMain();
+      }
+      return;
+    }
     wiz = null;
     app.toast(app.t('imp.doneToast', { number: r.result.number }));
     app.navigate(`#/imports/${r.result.id}`);

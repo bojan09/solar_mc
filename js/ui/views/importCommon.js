@@ -2,8 +2,8 @@ import { html } from '../html.js';
 import { icon } from '../icons.js';
 import { toCsv } from '../../core/csv.js';
 
-export const KINDS = ['units', 'structure', 'dxf'];
-export const KIND_ICON = { units: 'cpu', structure: 'layers', dxf: 'map-pin' };
+export const KINDS = ['units', 'structure', 'stations', 'updates', 'links', 'dxf'];
+export const KIND_ICON = { units: 'cpu', structure: 'layers', stations: 'zap', updates: 'pencil', links: 'link', dxf: 'map-pin' };
 
 export const crumbs = (app, here) => html`<nav class="crumbs" aria-label="${app.t('common.breadcrumb')}"><a href="#/imports">${app.t('nav.imports')}</a>${here ? html`${icon('chevron-right', 12)}<span aria-current="page">${here}</span>` : ''}</nav>`;
 
