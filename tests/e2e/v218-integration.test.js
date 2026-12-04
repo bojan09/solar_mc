@@ -94,6 +94,7 @@ for (const [user, role] of ROLES) {
 test('data survives a reload; invalid links show a not-found page; dark theme renders key pages', async () => {
   const { page, ctx, errors } = await open();
   const wo = await ev(page, () => { const app = window.__app; const w = app.repo.all('workOrders').find((x) => x.status === 'open' || x.status === 'assigned'); app.run('wo.update', { woId: w.id, changes: { title: 'Persisted title' } }); return w.id; });
+  await page.waitForTimeout(500); // let the write-through reach IndexedDB before reloading
   await page.reload();
   await page.waitForSelector('.userbtn');
   assert.equal(await ev(page, (id) => window.__app.repo.get('workOrders', id).title, wo), 'Persisted title', 'IndexedDB keeps the change');

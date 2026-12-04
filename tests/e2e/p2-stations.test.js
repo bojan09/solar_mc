@@ -35,7 +35,8 @@ const toast = (page, text) => page.waitForSelector(`.toast:has-text("${text}")`)
 test('owner: list, filters, profile tabs, associated inverter opens its profile', async () => {
   const { page, ctx, errors } = await open();
   await page.click('.sidebar a[href="#/stations"]');
-  await page.waitForSelector('#stations table.dt, table.dt');
+  await page.waitForSelector('h1:has-text("Transformer stations")');
+  await page.waitForSelector('table.dt tbody tr');
   assert.equal(await page.locator('table.dt tbody tr').count(), 5, 'one transformer station per plant');
   await page.selectOption('#stf-site', await ev(page, () => window.__app.repo.all('positions').find((p) => p.code === 'SK01').id));
   await page.waitForFunction(() => location.hash.includes('site='));
