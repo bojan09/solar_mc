@@ -14,6 +14,8 @@ import { isOccOverdue, isOccDueSoon } from '../../domain/pm.js';
 import { FAULT_OPEN } from '../../domain/faults.js';
 import { warrantyState } from '../../domain/lifecycle.js';
 import { addDays, isoDate } from '../../core/dates.js';
+import { costOf, presetRange } from '../../domain/costs.js';
+import { pmCompliance } from '../../domain/pm.js';
 import { isFieldRole } from '../../domain/workbench.js';
 import * as my from './my.js';
 
@@ -53,6 +55,10 @@ export function render(app) {
   const faults = repo.where('faults', (f) => inSite(f) && FAULT_OPEN.includes(f.status));
   const occs = repo.where('pmOccurrences', inSite);
   const lead = app.settings().pmLeadDays;
+  const installed = repo.where('equipment', (e) => e.lifecycle === 'installed' && (!root || H.siteOf(repo, H.currentPosition(repo, e.id)?.id)?.id === root)).length;
+  const range = presetRange('last12', today);
+  const cost = app.can('viewCosts') ? costOf(repo, { site: root || '', ...range }) : null;
+  const pmRate = pmCompliance(repo, range.from, range.to, app.settings().pmGraceDays ?? 7, (o) => inSite(o));
 
   // ---- Tier 1: needs attention ----
   const items = [
@@ -83,6 +89,7 @@ export function render(app) {
     ${stat({ label: t('dash.blocks'), value: n(counts.block), href: root ? `#/sites/${root}?tab=blocks` : '#/sites' })}
     ${stat({ label: t('dash.inverters'), value: n(counts.inverter), href: `#/equipment?type=inverter${sq}` })}
     ${stat({ label: t('dash.modules'), value: n(counts.module), href: `#/equipment?type=module${sq}` })}
+    ${stat({ label: t('dash.installedEquipment'), value: n(installed), href: '#/equipment?tab=register' })}
     ${stat({ label: t('dash.capacity'), value: `${i18n.num(capacity / 1000, { maximumFractionDigits: 2 })} MWp` })}</div>`;
   const statusLinks = html`<section aria-label="${t('dash.statusTitle')}"><h3 class="sub-h">${t('dash.statusTitle')}</h3>${statusBar(app, inv)}
     <div class="stat-row stat-row-status">${inv.map(([k, v]) => stat({ label: html`<span class="sw" style="background:var(--${statusInfo(app, k).tone})"></span>${statusInfo(app, k).label}`, value: n(v),
@@ -112,7 +119,9 @@ export function render(app) {
   const recentWos = [...active].sort((a, b) => b.reportedAt.localeCompare(a.reportedAt)).slice(0, 6);
   const woHead = html`<div class="stat-row">${stat({ label: t('dash.openWos'), value: n(active.length), href: '#/work-orders?filter=open' })}
     ${stat({ label: t('dash.overdueWos'), value: n(active.filter((w) => isOverdue(w, today)).length), href: '#/work-orders?filter=overdue', tone: active.some((w) => isOverdue(w, today)) ? 'danger' : undefined })}
-    ${stat({ label: t('dash.unassignedWos'), value: n(active.filter((w) => w.status === 'open').length), href: '#/work-orders?filter=unassigned' })}</div>`;
+    ${stat({ label: t('dash.unassignedWos'), value: n(active.filter((w) => w.status === 'open').length), href: '#/work-orders?filter=unassigned' })}
+    ${pmRate.due ? stat({ label: t('dash.pmRate'), value: `${n(Math.round(pmRate.rate * 100))}%`, sub: t('dash.pmRateSub', { done: pmRate.onTime, due: pmRate.due }), href: '#/reliability' }) : ''}
+    ${cost ? stat({ label: t('dash.cost12'), value: i18n.money(cost.net), href: `#/costs${root ? `?site=${root}` : ''}` }) : ''}</div>`;
   const wosBody = recentWos.length
     ? html`${woHead}<div class="table-wrap"><table class="dt"><thead><tr><th>${t('wo.number')}</th><th>${t('wo.title')}</th><th>${t('wo.assignee')}</th><th>${t('common.status')}</th></tr></thead><tbody>${recentWos.map((w) =>
       html`<tr><td><a class="mono" href="#/work-orders/${w.id}">${w.number}</a><br>${priorityBadge(app, w.priority)}</td><td>${w.title}<br><span class="muted small mono">${repo.get('positions', w.positionId)?.code}</span></td><td>${person(app, w.assigneeId)}</td><td>${woStatusBadge(app, w.status)}</td></tr>`)}</tbody></table></div>`

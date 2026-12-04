@@ -1,3 +1,6 @@
+import { donut, stackedBars } from '../components/charts.js';
+import { faultDistribution, maintenanceHistory } from '../../domain/reliability.js';
+import { presetRange } from '../../domain/costs.js';
 import { costCard } from './costs.js';
 import { html } from '../html.js';
 import { icon } from '../icons.js';
@@ -53,6 +56,15 @@ function overview(app, s) {
   const photos = sum.photos.length
     ? html`<div class="thumbs">${sum.photos.slice(0, 8).map((d) => html`<button type="button" class="thumb-btn" data-action="docOpen" data-id="${d.id}" aria-label="${d.name}"><img src="${d.dataUrl}" alt="${d.name}" loading="lazy"></button>`)}</div>`
     : html`<p class="muted">${t('plant.noPhotos')}</p>`;
+  const dist = faultDistribution(repo, s.id);
+  const FAULT_TONE = { electrical: 'info', mechanical: 'warn', communication: 'neutral', environmental: 'ok', safety: 'danger', other: 'neutral' };
+  const distCard = card({ title: t('plant.faultDist'), icon: 'alert-triangle', actions: html`<a href="#/faults?site=${s.id}">${t('common.viewAll')}</a>`, body: dist.length
+    ? html`<div class="donut-wrap">${donut(dist.map((d) => ({ label: t(`wo.categories.${d.key}`), value: d.value, tone: FAULT_TONE[d.key] || 'neutral' })), { center: i18n.num(dist.reduce((a, d) => a + d.value, 0)), sub: t('plant.faults') })}
+      <ul class="legend">${dist.map((d) => html`<li><span class="sw" style="background:var(--${FAULT_TONE[d.key] || 'neutral'})"></span>${t(`wo.categories.${d.key}`)} <b>${i18n.num(d.value)}</b></li>`)}</ul></div>`
+    : html`<p class="muted">${t('plant.noFaults')}</p>` });
+  const hist = maintenanceHistory(repo, s.id, presetRange('last12', app.clock.todayIso()).from, app.clock.todayIso());
+  const histCard = card({ title: t('plant.maintHistory'), icon: 'wrench', actions: html`<a href="#/reliability?site=${s.id}">${t('plant.reliability')}</a>`, body: stackedBars(hist.map((h) => ({ label: h.month, short: h.month.slice(2), parts: [{ key: 'preventive', value: h.preventive }, { key: 'corrective', value: h.corrective }] })),
+    [{ key: 'preventive', tone: 'ok', label: t('wo.types.preventive') }, { key: 'corrective', tone: 'warn', label: t('wo.types.corrective') }], { fmt: (n) => i18n.num(n), empty: t('plant.noHistory') }) });
   return html`<section class="kpi-grid" aria-label="${t('plant.figures')}">
     ${kpiTile({ label: t('plant.dc'), value: `${kw(sum.dcKwp)} kWp`, icon: 'sun' })}
     ${kpiTile({ label: t('plant.ac'), value: `${kw(sum.acKw)} kW`, icon: 'zap' })}
@@ -82,6 +94,7 @@ function overview(app, s) {
     ${card({ title: t('dash.statusTitle'), icon: 'zap', body: statusPanel(app, inv, t('dash.inverters')) })}
     ${card({ title: t('plant.personnel'), icon: 'user', actions: app.can('viewEmployees') ? html`<a href="#/employees">${t('plant.manageOnProfiles')}</a>` : '', body: people })}
   </div>
+  <div class="grid-2">${distCard}${histCard}</div>
   ${card({ title: t('plant.photos'), icon: 'image', actions: html`<a href="#/sites/${s.id}?tab=documents">${t('plant.allDocuments')}</a>`, body: photos })}`;
 }
 

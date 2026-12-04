@@ -35,5 +35,5 @@ export function stackedBars(months, series, { height = 200, fmt = (n) => String(
   }).join('');
   const aria = esc(months.map((m) => `${m.label}: ${fmt(m.parts.reduce((s, p) => s + Math.max(0, p.value), 0))}`).join('; '));
   const legend = series.map((s) => `<span class="legend-i"><i style="background:var(--${esc(s.tone)})"></i>${esc(s.label)}</span>`).join('');
-  return raw(`<div class="chart-wrap"><svg class="bars" viewBox="0 0 ${W} ${height}" role="img" aria-label="${aria}" preserveAspectRatio="none"><line x1="0" x2="${W}" y1="${height - padB}" y2="${height - padB}" stroke="var(--border)"/>${bars}</svg><div class="bar-ticks" aria-hidden="true">${months.map((m) => `<span>${esc(m.short || m.label)}</span>`).join('')}</div><div class="legend">${legend}</div></div>`);
+  return raw(`<div class="chart-wrap"><svg class="bars" viewBox="0 0 ${W} ${height}" role="img" aria-label="${aria}" preserveAspectRatio="none"><line x1="0" x2="${W}" y1="${height - padB}" y2="${height - padB}" stroke="var(--border)"/>${bars}</svg><div class="bar-ticks" aria-hidden="true">${months.map((m) => `<span>${esc(m.short || m.label)}</span>`).join('')}</div><div class="chart-legend">${legend}</div></div>`);
 }
