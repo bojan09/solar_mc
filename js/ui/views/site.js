@@ -1,4 +1,4 @@
-import { donut, stackedBars } from '../components/charts.js';
+import { donut, barChart } from '../components/charts.js';
 import { faultDistribution, maintenanceHistory } from '../../domain/reliability.js';
 import { presetRange } from '../../domain/costs.js';
 import { costCard } from './costs.js';
@@ -63,8 +63,7 @@ function overview(app, s) {
       <ul class="legend">${dist.map((d) => html`<li><span class="sw" style="background:var(--${FAULT_TONE[d.key] || 'neutral'})"></span>${t(`wo.categories.${d.key}`)} <b>${i18n.num(d.value)}</b></li>`)}</ul></div>`
     : html`<p class="muted">${t('plant.noFaults')}</p>` });
   const hist = maintenanceHistory(repo, s.id, presetRange('last12', app.clock.todayIso()).from, app.clock.todayIso());
-  const histCard = card({ title: t('plant.maintHistory'), icon: 'wrench', actions: html`<a href="#/reliability?site=${s.id}">${t('plant.reliability')}</a>`, body: stackedBars(hist.map((h) => ({ label: h.month, short: h.month.slice(2), parts: [{ key: 'preventive', value: h.preventive }, { key: 'corrective', value: h.corrective }] })),
-    [{ key: 'preventive', tone: 'ok', label: t('wo.types.preventive') }, { key: 'corrective', tone: 'warn', label: t('wo.types.corrective') }], { fmt: (n) => i18n.num(n), empty: t('plant.noHistory') }) });
+  const histCard = card({ title: t('plant.maintHistory'), icon: 'wrench', actions: html`<a href="#/reliability?site=${s.id}">${t('plant.reliability')}</a>`, body: barChart(hist.map((h) => ({ label: h.month, short: h.month.slice(5), values: [h.preventive, h.corrective] })), { series: [{ tone: 'ok', label: t('wo.types.preventive') }, { tone: 'warn', label: t('wo.types.corrective') }], fmt: (n) => i18n.num(n), empty: t('plant.noHistory') }) });
   return html`<section class="kpi-grid" aria-label="${t('plant.figures')}">
     ${kpiTile({ label: t('plant.dc'), value: `${kw(sum.dcKwp)} kWp`, icon: 'sun' })}
     ${kpiTile({ label: t('plant.ac'), value: `${kw(sum.acKw)} kW`, icon: 'zap' })}

@@ -415,3 +415,7 @@ a.kpi.kpi-compact:hover .kpi-value { color: var(--primary); }
 @media (min-width: 1340px) { .cost-cards { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 .cost-tile-head .kpi-sub { min-height: 1.3em; }
 .cost-tile .bc-x span:nth-child(even) { visibility: hidden; }
+.bc-col { gap: 1px; }
+.bc-col .bc-nil { visibility: hidden; }
+.bc-col b { flex: 1; min-width: 0; align-self: flex-end; }
+.bc-wrap .bc-legend { margin-top: var(--sp-2); }

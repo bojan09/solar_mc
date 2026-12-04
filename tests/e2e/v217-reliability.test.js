@@ -41,7 +41,7 @@ test('reliability page: tagged figures with sample sizes, thin samples withheld,
   await page.waitForSelector('h2:has-text("By equipment type")');
   assert.ok(await page.isVisible('td:has-text("Not enough data")'));
   assert.ok(await page.isVisible('h2:has-text("Repeated failures")'));
-  assert.ok(await page.isVisible('svg.bars'));
+  assert.ok(await page.isVisible('.bc-cols b:not(.bc-nil)'));
   // Plant filter changes the failure count and lands in the URL.
   const before = await page.textContent('.kpi.metric:has-text("Failures") .kpi-value');
   const site = await ev(page, () => window.__app.repo.all('positions').find((p) => p.kind === 'site' && p.code === 'BT01').id);

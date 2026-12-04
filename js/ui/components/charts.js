@@ -48,17 +48,24 @@ export function niceScale(max, intervals = 3) {
 }
 const compact = (n) => (n >= 1e6 ? `${+(n / 1e6).toFixed(2)}M` : n >= 1e3 ? `${+(n / 1e3).toFixed(1)}k` : String(+n.toFixed(1)));
 
-// V2.19 single-series monthly bars with their own y-axis and gridlines (HTML, so text never stretches).
-// months: [{label, short, value}]. Each card scales to its own data.
-export function barChart(months, { tone = 'info', fmt = (n) => String(n), tick = compact, empty = '', height = 140 } = {}) {
-  if (!months.length || months.every((m) => !m.value)) return raw(`<p class="muted chart-empty">${esc(empty)}</p>`);
-  const { top, step } = niceScale(Math.max(...months.map((m) => Math.max(0, m.value))));
+// V2.19 monthly bars with their own y-axis and gridlines (HTML, so text never stretches).
+// months: [{label, short, value}] or, for grouped bars, [{label, short, values:[...]}] with `series: [{tone, label}]`.
+export function barChart(months, { tone = 'info', series = null, fmt = (n) => String(n), tick = compact, empty = '', height = 140 } = {}) {
+  const vals = (m) => (series ? m.values : [m.value]).map((v) => Math.max(0, v || 0));
+  if (!months.length || months.every((m) => !vals(m).some(Boolean))) return raw(`<p class="muted chart-empty">${esc(empty)}</p>`);
+  const { top, step } = niceScale(Math.max(...months.flatMap(vals)));
   const n = Math.round(top / step);
   const ticks = Array.from({ length: n + 1 }, (_, i) => i * step);
   const axis = ticks.map((v) => `<span style="bottom:${((v / top) * 100).toFixed(2)}%">${esc(tick(v))}</span>`).join('');
   const grid = ticks.map((v) => `<i style="bottom:${((v / top) * 100).toFixed(2)}%"></i>`).join('');
-  const cols = months.map((m) => `<div class="bc-col" title="${esc(m.label)}: ${esc(fmt(m.value))}">${m.value > 0 ? `<b style="height:${((m.value / top) * 100).toFixed(2)}%"></b>` : ''}</div>`).join('');
+  const tones = series ? series.map((x) => x.tone) : [tone];
+  const cols = months.map((m) => {
+    const title = series ? `${m.label}: ${series.map((x, i) => `${x.label} ${fmt(vals(m)[i])}`).join(', ')}` : `${m.label}: ${fmt(m.value)}`;
+    const bars = vals(m).map((v, i) => (v > 0 ? `<b style="height:${((v / top) * 100).toFixed(2)}%;background:var(--${esc(tones[i])})"></b>` : `<b class="bc-nil"></b>`)).join('');
+    return `<div class="bc-col" title="${esc(title)}">${bars}</div>`;
+  }).join('');
   const labels = months.map((m) => `<span>${esc(m.short || m.label)}</span>`).join('');
-  const aria = esc(months.map((m) => `${m.label}: ${fmt(m.value)}`).join('; '));
-  return raw(`<div class="bc" style="--bc-tone:var(--${esc(tone)});--bc-h:${height}px" role="img" aria-label="${aria}"><div class="bc-axis" aria-hidden="true">${axis}</div><div class="bc-plot"><div class="bc-grid" aria-hidden="true">${grid}</div><div class="bc-cols">${cols}</div></div><div class="bc-x" aria-hidden="true">${labels}</div></div>`);
+  const aria = esc(months.map((m) => (series ? `${m.label}: ${series.map((x, i) => `${x.label} ${fmt(vals(m)[i])}`).join(', ')}` : `${m.label}: ${fmt(m.value)}`)).join('; '));
+  const legend = series ? `<div class="chart-legend bc-legend">${series.map((x) => `<span class="legend-i"><i style="background:var(--${esc(x.tone)})"></i>${esc(x.label)}</span>`).join('')}</div>` : '';
+  return raw(`<div class="bc-wrap"><div class="bc" style="--bc-tone:var(--${esc(tone)});--bc-h:${height}px" role="img" aria-label="${aria}"><div class="bc-axis" aria-hidden="true">${axis}</div><div class="bc-plot"><div class="bc-grid" aria-hidden="true">${grid}</div><div class="bc-cols">${cols}</div></div><div class="bc-x" aria-hidden="true">${labels}</div></div>${legend}</div>`);
 }

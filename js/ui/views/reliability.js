@@ -2,7 +2,7 @@ import { html } from '../html.js';
 import { icon } from '../icons.js';
 import { card } from '../components/cards.js';
 import { pill } from '../components/badge.js';
-import { stackedBars } from '../components/charts.js';
+import { barChart } from '../components/charts.js';
 import { downloadCsv } from './importCommon.js';
 import { typeName } from '../../domain/catalog.js';
 import { presetRange, RANGES } from '../../domain/costs.js';
@@ -69,8 +69,8 @@ export function render(app, _p, q = {}) {
     ${metric(app, { label: t('rel.lostKwh'), value: r.downtime.lostKWh ? `${i18n.num(Math.round(r.downtime.lostKWh))} kWh` : null, kind: 'entered', n: r.failures, formula: t('rel.f.lost') })}
     ${metric(app, { label: t('rel.pmRate'), value: pct(app, r.pm.rate), kind: 'calculated', n: r.pm.due, formula: t('rel.f.pm', { done: r.pm.onTime, due: r.pm.due }), href: '#/maintenance' })}
     ${metric(app, { label: t('rel.woRate'), value: pct(app, r.completion.rate), kind: 'calculated', n: r.completion.total, formula: t('rel.f.wo', { done: r.completion.finished, total: r.completion.total }) })}</section>`;
-  const failChart = card({ title: t('rel.trendFailures'), icon: 'alert-triangle', body: stackedBars(r.trend.map((m) => ({ label: m.month, short: m.month.slice(2), parts: [{ key: 'failures', value: m.failures }] })), [{ key: 'failures', tone: 'danger', label: t('rel.failures') }], { fmt: (n) => i18n.num(n), empty: t('rel.noFailures') }) });
-  const repChart = card({ title: t('rel.trendMttr'), icon: 'clock', body: stackedBars(r.trend.map((m) => ({ label: m.month, short: m.month.slice(2), parts: [{ key: 'hours', value: m.repairHours || 0 }] })), [{ key: 'hours', tone: 'info', label: t('rel.mttr') }], { fmt: (n) => `${i18n.num(Math.round(n * 10) / 10)} ${t('rel.unit.h')}`, empty: t('rel.noFailures') }) });
+  const failChart = card({ title: t('rel.trendFailures'), icon: 'alert-triangle', body: barChart(r.trend.map((m) => ({ label: m.month, short: m.month.slice(5), value: m.failures })), { tone: 'danger', fmt: (n) => i18n.num(n), empty: t('rel.noFailures') }) });
+  const repChart = card({ title: t('rel.trendMttr'), icon: 'clock', body: barChart(r.trend.map((m) => ({ label: m.month, short: m.month.slice(5), value: m.repairHours || 0 })), { tone: 'info', fmt: (n) => `${i18n.num(Math.round(n * 10) / 10)} ${t('rel.unit.h')}`, empty: t('rel.noFailures') }) });
   const typeTable = card({ title: t('rel.byType'), icon: 'cpu', actions: tag(app, 'calculated'), flush: true, body: html`<div class="table-wrap"><table class="dt"><thead><tr><th>${t('common.type')}</th><th class="num">${t('rel.units')}</th><th class="num">${t('rel.failures')}</th><th class="num">${t('rel.mtbf')}</th><th class="num">${t('rel.perUnitYear')}</th></tr></thead><tbody>
     ${r.types.map((x) => html`<tr><td>${tName(x.key)}</td><td class="num">${i18n.num(x.units)}</td><td class="num">${i18n.num(x.failures)}</td><td class="num">${x.mtbfHours ? duration(app, x.mtbfHours) : html`<span class="muted small">${t('rel.notEnough', { n: x.failures, min: MIN_FAILURES })}</span>`}</td><td class="num">${x.failures ? i18n.num(Math.round(x.perUnitYear * 1000) / 1000) : '—'}</td></tr>`)}</tbody></table></div>` });
   const modelTable = r.models.length ? card({ title: t('rel.byModel'), icon: 'layers', actions: tag(app, 'calculated'), flush: true, body: html`<div class="table-wrap"><table class="dt"><thead><tr><th>${t('common.model')}</th><th class="num">${t('rel.units')}</th><th class="num">${t('rel.failures')}</th><th class="num">${t('rel.perUnitYear')}</th></tr></thead><tbody>
