@@ -39,11 +39,13 @@ test('manual receive and adjust keep the ledger consistent; low stock notifies',
   assert.equal(f.d.dispatch('stock.adjust', { partId: PART, delta: -(q0 + 3), reason: 'count' }, f.admin).error, 'insufficient_stock');
   assert.equal(f.d.dispatch('stock.adjust', { partId: PART, delta: 0, reason: 'x' }, f.admin).error, 'invalid_qty');
   assert.equal(f.d.dispatch('stock.adjust', { partId: PART, delta: -1, reason: ' ' }, f.admin).error, 'reason_required');
-  const r = f.d.dispatch('stock.adjust', { partId: PART, delta: -(q0 + 1), reason: 'Annual count' }, f.admin);
+  // Two fans sit in the SK01 store (seed transfer); the count corrects central and the store.
+  assert.ok(f.d.dispatch('stock.adjust', { partId: PART, delta: -partQty(f.repo, PART, 'wh_main'), reason: 'Annual count' }, f.admin).ok);
+  const r = f.d.dispatch('stock.adjust', { partId: PART, delta: -1, warehouseId: 'wh_sk01', reason: 'Annual count' }, f.admin);
   assert.equal(r.ok, true);
   assert.equal(partQty(f.repo, PART), 1);
   assert.equal(r.result.lowStock, true);
-  assert.ok(f.repo.where('stockMovements', (m) => m.partId === PART && m.kind === 'adjust').length === 1);
+  assert.ok(f.repo.where('stockMovements', (m) => m.partId === PART && m.kind === 'adjust').length === 2);
   assert.equal(f.repo.where('costLines', (c) => c.partId === PART && c.kind === 'purchase' && !c.purchaseOrderId).length, 0, 'manual receipt books no spend');
 });
 

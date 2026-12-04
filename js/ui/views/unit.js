@@ -22,7 +22,7 @@ export function render(app, { id }, query) {
   if (!e) return notFound(app);
   const m = repo.get('models', e.modelId);
   const pos = H.currentPosition(repo, e.id);
-  const tabs = [['overview', t('common.overview')], ['lifecycle', t('lifecycle.title')], ['workorders', t('wo.workOrders')], ['documents', t('docs.title')], ['qr', t('qr.title')], ['history', t('common.history')]];
+  const tabs = [['overview', t('common.overview')], ['lifecycle', t('lifecycle.title')], ['workorders', t('wo.workOrders')], ['parts', t('wh.partsUsed')], ['documents', t('docs.title')], ['qr', t('qr.title')], ['history', t('common.history')]];
   const tab = tabs.some(([k]) => k === query.tab) ? query.tab : 'overview';
   const btns = [];
   if (pos) btns.push(html`<a class="btn" href="${hrefFor(pos)}">${t('profile.openPosition')}</a>`);
@@ -40,6 +40,15 @@ export function render(app, { id }, query) {
     <div class="page-actions">${btns}</div></div>${tabsNav(tabs, tab, `#/units/${e.id}`)}`;
   if (tab === 'lifecycle') return html`${head}${card({ title: t('lifecycle.title'), icon: 'history', body: lifecycleList(app, lifecycleEvents(repo, e.id)) })}`;
   if (tab === 'workorders') return html`${head}${woTable(app, repo.where('workOrders', (w) => w.equipmentId === e.id), `unit-wo-${e.id}`)}`;
+  if (tab === 'parts') {
+    const mv = repo.where('stockMovements', (m) => m.equipmentId === e.id && (m.kind === 'issue' || m.kind === 'return')).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    const total = mv.reduce((s, m) => s - m.qty * (m.unitCost || 0), 0);
+    return html`${head}${card({ title: t('wh.partsUsed'), icon: 'package', actions: html`<span class="muted small">${t('common.total')}: <b>${app.i18n.money(total)}</b></span>`, body: mv.length
+      ? html`<div class="table-wrap"><table class="dt" id="unit-parts"><thead><tr><th>${t('common.date')}</th><th>${t('inv.partNumber')}</th><th>${t('common.name')}</th><th class="num">${t('common.quantity')}</th><th>${t('wo.number')}</th><th>${t('common.position')}</th><th class="num">${t('common.amount')}</th></tr></thead><tbody>
+        ${mv.map((m) => { const p = repo.get('parts', m.partId); return html`<tr><td class="nowrap">${app.i18n.date(m.at)}</td><td><a class="mono" href="#/parts/${p?.id}">${p?.partNumber}</a></td><td>${p?.name}${m.kind === 'return' ? html` <span class="muted small">(${t('inv.kinds.return')})</span>` : ''}</td>
+          <td class="num mono">${-m.qty}</td><td><a class="mono" href="#/work-orders/${m.workOrderId}">${repo.get('workOrders', m.workOrderId)?.number || ''}</a></td><td class="mono small">${repo.get('positions', m.positionId)?.code || ''}</td><td class="num">${app.i18n.money(-m.qty * (m.unitCost || 0))}</td></tr>`; })}</tbody></table></div>`
+      : html`<div class="empty-state">${t('wh.noPartsUsed')}</div>` })}`;
+  }
   if (tab === 'documents') return html`${head}${documentsPanel(app, 'equipment', e.id)}`;
   if (tab === 'qr') return html`${head}${qrPanel(app, 'equipment', e, t('qr.unitHelp'))}`;
   if (tab === 'history') return html`${head}${card({ title: t('common.history'), icon: 'activity', body: auditTimeline(app, repo.all('audit').filter((a) => a.entityId === e.id).sort(byAtDesc)) })}`;

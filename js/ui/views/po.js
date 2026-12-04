@@ -1,3 +1,4 @@
+import { warehouseField } from './supplyActions.js';
 import { html } from '../html.js';
 import { icon } from '../icons.js';
 import { card } from '../components/cards.js';
@@ -86,11 +87,12 @@ export const actions = {
     const v = await app.form({
       title: `${t('po.receiveTitle')} · ${po.number}`, body: html`<p class="muted small">${t('po.receiveHelp')}</p>`, submitLabel: t('po.actions.receive'),
       fields: [...open.map((l) => { const p = repo.get('parts', l.partId); return { name: `q_${l.partId}`, label: `${p.partNumber} · ${p.name} (${t('po.open')}: ${lineOpen(l)})`, type: 'number', value: String(lineOpen(l)) }; }),
+        warehouseField(app),
         { name: 'note', label: t('po.receiptNote'), type: 'text' }],
     });
     if (!v) return;
     const lines = open.map((l) => ({ partId: l.partId, qty: Number(v[`q_${l.partId}`] || 0) }));
-    if (app.run('po.receive', { poId: po.id, lines, note: v.note }).ok) app.toast(t('po.receivedToast'));
+    if (app.run('po.receive', { poId: po.id, lines, note: v.note, warehouseId: v.warehouseId }).ok) app.toast(t('po.receivedToast'));
   },
   line(app, el) {
     const po = current(app);

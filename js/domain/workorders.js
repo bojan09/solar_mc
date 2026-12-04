@@ -78,7 +78,7 @@ export function buildWorkOrder(ctx, p) {
 
 // ---- Required parts and reservations (computed from active WOs; never stored, so they cannot drift) ----
 export function issuedTo(repo, woId, partId) {
-  return -repo.where('stockMovements', (m) => m.workOrderId === woId && m.partId === partId && m.kind === 'issue').reduce((s, m) => s + m.qty, 0);
+  return -repo.where('stockMovements', (m) => m.workOrderId === woId && m.partId === partId && (m.kind === 'issue' || m.kind === 'return')).reduce((s, m) => s + m.qty, 0);
 }
 export function reservationsOf(repo, partId) {
   const out = [];

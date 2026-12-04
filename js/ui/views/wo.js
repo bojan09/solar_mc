@@ -8,7 +8,7 @@ import { statusBadge } from '../components/badge.js';
 import { warrantyState } from '../../domain/lifecycle.js';
 import { PERMIT_ITEMS, isActive, isOverdue, needsPermit, permitComplete, woCost, costLinesOf, faultCategory, issuedTo, reservedQty } from '../../domain/workorders.js';
 import { codeLabel } from '../../domain/taxonomy.js';
-import { partQty } from '../../domain/inventory.js';
+import { partQty, isCompatible, isUniversal, activeWarehouses, defaultIssueWarehouse, netIssued, centralWarehouse } from '../../domain/inventory.js';
 import { CLAIM_FLOW } from '../../domain/actions/warranty.js';
 import { readImage } from '../photo.js';
 import { replaceDialog } from './equipmentActions.js';
@@ -216,7 +216,7 @@ function costsCard(app, wo, active) {
       <tbody>${lines.map((l) => html`<tr><td>${i18n.date(l.date)}</td><td>${t(`wo.kinds.${l.kind}`)}</td><td>${desc(l)}</td><td class="num">${i18n.money(l.amount)}</td></tr>`)}</tbody>
       <tfoot><tr><th colspan="3">${t('common.total')}</th><th class="num" data-role="wo-total">${i18n.money(sum.total)}</th></tr></tfoot></table></div>`
     : html`<div class="empty-state">${t('wo.noCosts')}</div>`;
-  return card({ title: t('wo.costs'), icon: 'package', body: html`${table}${active ? html`<div class="btn-row">${btn('addLabour', 'clock', t('wo.addLabour'))}${btn('issuePart', 'package', t('wo.issuePart'))}${btn('addExternal', 'plus', t('wo.addExternal'))}</div>` : ''}` });
+  return card({ title: t('wo.costs'), icon: 'package', body: html`${table}${active ? html`<div class="btn-row">${btn('addLabour', 'clock', t('wo.addLabour'))}${btn('issuePart', 'package', t('wo.issuePart'))}${lines.some((l) => l.kind === 'part' && l.quantity > 0) ? btn('returnPart', 'rotate-ccw', t('wh.return')) : ''}${btn('addExternal', 'plus', t('wo.addExternal'))}</div>` : ''}` });
 }
 
 function completionCard(app, wo) {
@@ -255,6 +255,15 @@ function photosCard(app, wo) {
 }
 
 const get = (app, el) => app.repo.get('workOrders', el.dataset.id);
+
+// Parts for a WO: compatible with its unit's model first (marked), universal next, the rest last.
+function partOptions(app, wo, label) {
+  const { repo, t } = app;
+  const modelId = wo.equipmentId ? repo.get('equipment', wo.equipmentId)?.modelId : null;
+  const rank = (p) => (!isUniversal(p) && isCompatible(p, modelId) ? 0 : isUniversal(p) ? 1 : 2);
+  return repo.all('parts').sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name))
+    .map((p) => ({ value: p.id, label: `${rank(p) === 0 ? `✓ ${t('wh.compatibleShort')} · ` : rank(p) === 2 && modelId ? `⚠ ` : ''}${p.partNumber} · ${p.name} (${label(p)})` }));
+}
 
 export const actions = {
   async assign(app, el) {
@@ -309,9 +318,8 @@ export const actions = {
   async addRequired(app, el) {
     const { t, repo } = app;
     const wo = get(app, el);
-    const parts = repo.all('parts').sort((a, b) => a.name.localeCompare(b.name));
     const v = await app.form({ title: t('wo.parts.add'), fields: [
-      { name: 'partId', label: t('wo.part'), type: 'select', required: true, placeholder: t('common.choose'), options: parts.map((p) => ({ value: p.id, label: `${p.partNumber} · ${p.name} (${t('wo.parts.availableN', { n: partQty(repo, p.id) - reservedQty(repo, p.id, wo.id) })})` })) },
+      { name: 'partId', label: t('wo.part'), type: 'select', required: true, placeholder: t('common.choose'), options: partOptions(app, wo, (p) => t('wo.parts.availableN', { n: partQty(repo, p.id) - reservedQty(repo, p.id, wo.id) })) },
       { name: 'qty', label: t('common.quantity'), type: 'number', required: true, value: '1' },
     ] });
     if (!v) return;
@@ -324,10 +332,7 @@ export const actions = {
     const wo = get(app, el);
     app.run('wo.requireParts', { woId: wo.id, parts: (wo.requiredParts || []).filter((r) => r.partId !== el.dataset.part) });
   },
-  issueRequired(app, el) {
-    const r = app.run('wo.issuePart', { woId: el.dataset.id, partId: el.dataset.part, qty: Number(el.dataset.qty) });
-    if (r.ok) app.toast(r.result.lowStock ? app.t('wo.lowStock', { part: app.repo.get('parts', el.dataset.part).name, qty: r.result.qtyAfter }) : app.t('wo.saved'));
-  },
+  issueRequired(app, el) { return actions.issuePart(app, el, { partId: el.dataset.part, qty: Number(el.dataset.qty) }); },
   async cancel(app, el) {
     const v = await app.form({ title: app.t('wo.cancelTitle'), danger: true, submitLabel: app.t('wo.actions.cancel'), fields: [{ name: 'reason', label: app.t('common.reason'), type: 'textarea', required: true }] });
     if (v) app.run('wo.transition', { woId: el.dataset.id, to: 'cancelled', reason: v.reason });
@@ -365,16 +370,34 @@ export const actions = {
     ] });
     if (v && app.run('wo.addLabour', { woId: el.dataset.id, userId: v.userId, hours: Number(v.hours), date: v.date, note: v.note }).ok) app.toast(t('wo.saved'));
   },
-  async issuePart(app, el) {
+  async issuePart(app, el, preset = {}) {
     const { t, repo } = app;
-    const parts = repo.all('parts').sort((a, b) => a.name.localeCompare(b.name));
-    const v = await app.form({ title: t('wo.issuePart'), fields: [
-      { name: 'partId', label: t('wo.part'), type: 'select', required: true, placeholder: t('common.choose'), options: parts.map((p) => ({ value: p.id, label: `${p.partNumber} · ${p.name} (${t('wo.onHand', { qty: partQty(repo, p.id) })})` })) },
-      { name: 'qty', label: t('common.quantity'), type: 'number', required: true, value: '1' },
+    const wo = get(app, el);
+    const v = await app.form({ title: t('wo.issuePart'), body: html`<p class="muted small">${t('wh.issueHelp')}</p>`, fields: [
+      { name: 'partId', label: t('wo.part'), type: 'select', required: true, placeholder: t('common.choose'), value: preset.partId || '', options: partOptions(app, wo, (p) => t('wo.onHand', { qty: partQty(repo, p.id) })) },
+      { name: 'warehouseId', label: t('wh.warehouse'), type: 'select', required: true, value: preset.partId ? defaultIssueWarehouse(repo, preset.partId, wo.siteId, 1) : (activeWarehouses(repo).find((w) => w.siteId === wo.siteId)?.id || centralWarehouse(repo)?.id),
+        options: activeWarehouses(repo).map((w) => ({ value: w.id, label: `${w.code} · ${w.name}` })) },
+      { name: 'qty', label: t('common.quantity'), type: 'number', required: true, value: String(preset.qty || 1) },
     ] });
     if (!v) return;
-    const r = app.run('wo.issuePart', { woId: el.dataset.id, partId: v.partId, qty: Number(v.qty) });
-    if (r.ok) app.toast(r.result.lowStock ? t('wo.lowStock', { part: repo.get('parts', v.partId).name, qty: r.result.qtyAfter }) : t('wo.saved'));
+    const r = app.run('wo.issuePart', { woId: wo.id, partId: v.partId, qty: Number(v.qty), warehouseId: v.warehouseId });
+    if (!r.ok) return;
+    if (r.result.incompatible) app.toast(t('wh.incompatibleWarn'), 'err');
+    app.toast(r.result.lowStock ? t('wo.lowStock', { part: repo.get('parts', v.partId).name, qty: r.result.qtyAfter }) : t('wo.saved'));
+  },
+  async returnPart(app, el) {
+    const { t, repo } = app;
+    const wo = get(app, el);
+    const issued = [...new Set(repo.where('stockMovements', (m) => m.workOrderId === wo.id).map((m) => m.partId))].map((id) => ({ p: repo.get('parts', id), n: netIssued(repo, wo.id, id) })).filter((x) => x.n > 0);
+    if (!issued.length) { app.toast(t('wh.nothingToReturn'), 'err'); return; }
+    const v = await app.form({ title: t('wh.return'), fields: [
+      { name: 'partId', label: t('wo.part'), type: 'select', required: true, value: el.dataset.part || issued[0].p.id, options: issued.map(({ p, n }) => ({ value: p.id, label: `${p.partNumber} · ${p.name} (${t('wh.issuedN', { n })})` })) },
+      { name: 'warehouseId', label: t('wh.warehouse'), type: 'select', required: true, value: activeWarehouses(repo).find((w) => w.siteId === wo.siteId)?.id || centralWarehouse(repo)?.id,
+        options: activeWarehouses(repo).map((w) => ({ value: w.id, label: `${w.code} · ${w.name}` })) },
+      { name: 'qty', label: t('common.quantity'), type: 'number', required: true, value: '1' },
+      { name: 'reason', label: t('common.reason'), required: true, value: t('wh.unusedReason') },
+    ] });
+    if (v && app.run('wo.returnPart', { woId: wo.id, partId: v.partId, qty: Number(v.qty), warehouseId: v.warehouseId, reason: v.reason }).ok) app.toast(t('wh.returned'));
   },
   async addExternal(app, el) {
     const { t } = app;

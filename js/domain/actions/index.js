@@ -56,6 +56,10 @@ export function registerCoreActions(d) {
   d.register('wo.reject', wo.reject);
   d.register('wo.schedule', wo.schedule);
   d.register('wo.requireParts', wo.requireParts);
+  d.register('wo.returnPart', wo.returnPart);
+  d.register('stock.transfer', inv.stockTransfer);
+  d.register('warehouse.create', inv.warehouseCreate);
+  d.register('warehouse.update', inv.warehouseUpdate);
   d.register('auth.login', auth.login);
   d.register('auth.logout', auth.logout);
   d.register('auth.changePin', auth.changePin);

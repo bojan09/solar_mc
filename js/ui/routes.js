@@ -34,6 +34,7 @@ import * as imports from './views/imports.js';
 import * as importNew from './views/importNew.js';
 import * as importDetail from './views/importDetail.js';
 import * as qrLabels from './views/qrLabels.js';
+import * as warehouse from './views/warehouse.js';
 import * as notfound from './views/notfound.js';
 
 export const ROUTES = [
@@ -64,6 +65,7 @@ export const ROUTES = [
   { path: '/qr', view: qrLabels, nav: 'qrLabels', cap: 'editRecords' },
   { path: '/inventory', view: inventory, nav: 'inventory' },
   { path: '/parts/:id', view: part, nav: 'inventory' },
+  { path: '/warehouses/:id', view: warehouse, nav: 'inventory' },
   { path: '/suppliers', view: suppliers, nav: 'suppliers', cap: 'viewPurchasing' },
   { path: '/suppliers/:id', view: supplier, nav: 'suppliers', cap: 'viewPurchasing' },
   { path: '/purchase-orders', view: purchaseOrders, nav: 'purchaseOrders', cap: 'viewPurchasing' },

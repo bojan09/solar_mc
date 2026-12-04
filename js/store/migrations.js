@@ -1,3 +1,4 @@
+import { centralWarehouseRecord } from '../seed/warehouses.js';
 import { PROBLEM_CATEGORY } from '../domain/taxonomy.js';
 import { withDemoPin } from '../domain/auth.js';
 import { DEFAULT_ROLES } from '../domain/permissions.js';
@@ -90,6 +91,20 @@ MIGRATIONS.push({ version: 9, name: 'work order lifecycle: statuses, verificatio
     for (const id of ['maintenance_manager', 'maintenance_coordinator']) if (roles[id] && !roles[id].caps.includes('verifyWO')) roles[id].caps.push('verifyWO');
     repo.put('orgs', { ...org, settings: { ...org.settings, roles } });
   }
+} });
+MIGRATIONS.push({ version: 10, name: 'warehouses, stock traceability, compatible models', up(repo) {
+  const org = repo.all('orgs')[0];
+  if (!repo.get('warehouses', 'wh_main')) {
+    const at = org?.createdAt || '2026-01-01T00:00:00Z';
+    repo.put('warehouses', { ...centralWarehouseRecord(org?.id), createdAt: at, updatedAt: at });
+  }
+  for (const m of repo.all('stockMovements')) {
+    if (m.warehouseId && 'siteId' in m) continue;
+    const wo = m.workOrderId ? repo.get('workOrders', m.workOrderId) : null;
+    repo.put('stockMovements', { ...m, warehouseId: m.warehouseId || 'wh_main', transferId: m.transferId || null,
+      equipmentId: m.equipmentId ?? wo?.equipmentId ?? null, positionId: m.positionId ?? wo?.positionId ?? null, siteId: m.siteId ?? wo?.siteId ?? null });
+  }
+  for (const p of repo.all('parts')) if (!Array.isArray(p.compatibleModelIds)) repo.put('parts', { ...p, compatibleModelIds: [] });
 } });
 export const SCHEMA_VERSION = MIGRATIONS.at(-1).version;
 // Stores older than this seed version predate migrations and are re-seeded once.

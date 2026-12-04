@@ -7,7 +7,8 @@ import { notFound, userName, auditTimeline, byAtDesc } from './common.js';
 import { partQty } from '../../domain/inventory.js';
 import { reservationsOf } from '../../domain/workorders.js';
 import { onOrderQty, reorderQty, lineOpen, OPEN_PO } from '../../domain/purchasing.js';
-import { partDialog, receiveDialog, adjustDialog, newPoDialog } from './supplyActions.js';
+import { partDialog, receiveDialog, adjustDialog, newPoDialog, transferDialog, compatDialog } from './supplyActions.js';
+import { activeWarehouses, isUniversal } from '../../domain/inventory.js';
 
 export const title = (app, { id }) => app.repo.get('parts', id)?.name || app.t('notfound.title');
 
@@ -25,7 +26,7 @@ export function render(app, { id }) {
   let bal = 0;
   const ledger = moves.map((m) => ({ ...m, balance: (bal += m.qty) })).reverse();
   const yearAgo = new Date(app.clock.today().getTime() - 365 * 86400000).toISOString();
-  const issued12 = moves.filter((m) => m.kind === 'issue' && m.at >= yearAgo).reduce((s, m) => s - m.qty, 0);
+  const issued12 = moves.filter((m) => (m.kind === 'issue' || m.kind === 'return') && m.at >= yearAgo).reduce((s, m) => s - m.qty, 0);
   const openPos = repo.where('purchaseOrders', (po) => OPEN_PO.includes(po.status) && po.lines.some((l) => l.partId === p.id && lineOpen(l) > 0));
   const ref = (m) => {
     if (m.workOrderId) { const w = repo.get('workOrders', m.workOrderId); return html`<a class="mono" href="#/work-orders/${m.workOrderId}">${w?.number}</a>`; }
@@ -35,6 +36,7 @@ export function render(app, { id }) {
   const btns = [];
   if (app.can('managePOs') && sup) btns.push(html`<button class="btn" type="button" data-action="order" data-id="${p.id}">${icon('shopping-cart', 16)}${t('inv.order')}</button>`);
   if (app.can('manageInventory')) {
+    btns.push(html`<button class="btn" type="button" data-action="transfer" data-id="${p.id}">${icon('arrow-right-left', 16)}${t('wh.transfer')}</button>`);
     btns.push(html`<button class="btn" type="button" data-action="adjust" data-id="${p.id}">${icon('sliders', 16)}${t('inv.adjust')}</button>`);
     btns.push(html`<button class="btn" type="button" data-action="edit" data-id="${p.id}">${icon('pencil', 16)}${t('profile.edit')}</button>`);
     btns.push(html`<button class="btn btn-primary" type="button" data-action="receive" data-id="${p.id}">${icon('arrow-down-to-line', 16)}${t('inv.receive')}</button>`);
@@ -65,10 +67,17 @@ export function render(app, { id }) {
         html`<tr><td><a class="mono" href="#/purchase-orders/${po.id}">${po.number}</a></td><td>${poStatusBadge(app, po.status)}</td><td class="num">${lineOpen(po.lines.find((l) => l.partId === p.id))}</td><td>${i18n.date(po.expectedDate)}</td></tr>`)}</tbody></table></div>`
       : html`<div class="empty-state">${t('inv.noOpenPos')}</div>` })}
   </div>
+  <div class="grid-2">
+    ${card({ title: t('wh.byWarehouse'), icon: 'home', body: html`<div class="table-wrap"><table class="dt"><thead><tr><th>${t('wh.warehouse')}</th><th class="num">${t('inv.qty')}</th></tr></thead><tbody>${activeWarehouses(repo).map((w) =>
+      html`<tr><td><a href="#/warehouses/${w.id}">${w.code}</a> · ${w.name}</td><td class="num mono">${i18n.num(partQty(repo, p.id, w.id))}</td></tr>`)}</tbody>
+      <tfoot><tr><th>${t('common.total')}</th><th class="num mono">${i18n.num(qty)}</th></tr></tfoot></table></div>` })}
+    ${card({ title: t('wh.compatible'), icon: 'cpu', actions: app.can('manageInventory') ? html`<button class="btn btn-sm" type="button" data-action="compat" data-id="${p.id}">${icon('pencil', 14)}${t('common.edit')}</button>` : '',
+      body: isUniversal(p) ? html`<p class="muted">${t('wh.universal')}</p>` : html`<ul class="plain-list">${p.compatibleModelIds.map((id) => { const m = repo.get('models', id); return m ? html`<li><a href="#/models/${m.id}">${m.manufacturer} ${m.model}</a></li>` : ''; })}</ul>` })}
+  </div>
   ${res.length ? card({ title: t('inv.reservations'), icon: 'clipboard-list', body: html`<div class="table-wrap"><table class="dt"><thead><tr><th>${t('wo.number')}</th><th>${t('wo.title')}</th><th>${t('common.status')}</th><th class="num">${t('inv.reserved')}</th></tr></thead><tbody>${res.map((r) =>
     html`<tr><td><a class="mono" href="#/work-orders/${r.wo.id}">${r.wo.number}</a></td><td>${r.wo.title}</td><td>${t(`wo.status.${r.wo.status}`)}</td><td class="num">${i18n.num(r.qty)}</td></tr>`)}</tbody></table></div>` }) : ''}
-  ${card({ title: t('inv.ledger'), icon: 'activity', flush: true, body: html`<div class="table-wrap"><table class="dt" id="ledger"><thead><tr><th>${t('common.date')}</th><th>${t('common.type')}</th><th class="num">${t('common.quantity')}</th><th class="num">${t('inv.balance')}</th><th>${t('inv.reference')}</th><th>${t('common.user')}</th></tr></thead><tbody>${ledger.map((m) =>
-    html`<tr><td>${i18n.dateTime(m.at)}</td><td>${t(`inv.kinds.${m.kind}`)}</td><td class="num ${m.qty > 0 ? 'qty-pos' : 'qty-neg'}">${m.qty > 0 ? '+' : ''}${m.qty}</td><td class="num">${m.balance}</td><td>${ref(m)}</td><td>${userName(app, m.createdBy)}</td></tr>`)}</tbody></table></div>` })}
+  ${card({ title: t('inv.ledger'), icon: 'activity', flush: true, body: html`<div class="table-wrap"><table class="dt" id="ledger"><thead><tr><th>${t('common.date')}</th><th>${t('common.type')}</th><th>${t('wh.warehouse')}</th><th class="num">${t('common.quantity')}</th><th class="num">${t('inv.balance')}</th><th>${t('inv.reference')}</th><th>${t('common.user')}</th></tr></thead><tbody>${ledger.map((m) =>
+    html`<tr><td>${i18n.dateTime(m.at)}</td><td>${t(`inv.kinds.${m.kind}`)}</td><td class="mono small">${repo.get('warehouses', m.warehouseId)?.code || ''}</td><td class="num ${m.qty > 0 ? 'qty-pos' : 'qty-neg'}">${m.qty > 0 ? '+' : ''}${m.qty}</td><td class="num">${m.balance}</td><td>${ref(m)}</td><td>${userName(app, m.createdBy)}</td></tr>`)}</tbody></table></div>` })}
   <div style="height:var(--sp-4)"></div>
   ${card({ title: t('common.history'), icon: 'history', body: auditTimeline(app, repo.where('audit', (a) => a.entityId === p.id).sort(byAtDesc)) })}`;
 }
@@ -76,6 +85,8 @@ export function render(app, { id }) {
 export const actions = {
   receive: (app, el) => receiveDialog(app, el.dataset.id),
   adjust: (app, el) => adjustDialog(app, el.dataset.id),
+  transfer: (app, el) => transferDialog(app, el.dataset.id),
+  compat: (app, el) => compatDialog(app, el.dataset.id),
   edit: (app, el) => partDialog(app, app.repo.get('parts', el.dataset.id)),
   order(app, el) {
     const p = app.repo.get('parts', el.dataset.id);

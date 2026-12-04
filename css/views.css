@@ -181,3 +181,7 @@ details > summary { cursor: pointer; }
 .feed-text { background: var(--surface-2); border-radius: var(--r-sm); padding: var(--sp-2) var(--sp-3); margin-top: 4px; white-space: pre-wrap; }
 .wo-filters { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-bottom: var(--sp-3); }
 .wo-filters .select { max-width: 280px; }
+
+/* V2.12 compatible-model picker */
+.check-list { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; max-height: 50vh; overflow: auto; }
+.check-list .check { display: flex; align-items: center; gap: var(--sp-2); }

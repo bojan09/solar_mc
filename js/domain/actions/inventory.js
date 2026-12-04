@@ -1,5 +1,6 @@
-import { partQty } from '../inventory.js';
+import { partQty, centralWarehouse } from '../inventory.js';
 import { admins } from './workorders.js';
+import { can } from '../permissions.js';
 import { OPEN_PO, INBOUND_PO, lineOpen, onOpenPo, reorderQty, poTotal } from '../purchasing.js';
 
 const meta = (ctx) => ({ orgId: ctx.actor.orgId, createdAt: ctx.now, createdBy: ctx.actor.id, updatedAt: ctx.now, updatedBy: ctx.actor.id });
@@ -9,7 +10,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // ---------- Parts ----------
-const PART_FIELDS = ['partNumber', 'name', 'category', 'manufacturer', 'description', 'unitCost', 'minQty', 'supplierId', 'location', 'leadTimeDays', 'criticality'];
+const PART_FIELDS = ['partNumber', 'name', 'category', 'manufacturer', 'description', 'unitCost', 'minQty', 'supplierId', 'location', 'leadTimeDays', 'criticality', 'compatibleModelIds'];
 const NUMERIC = ['unitCost', 'minQty', 'leadTimeDays'];
 
 function validatePart(ctx, f, selfId) {
@@ -23,15 +24,27 @@ function validatePart(ctx, f, selfId) {
   for (const k of ['minQty', 'leadTimeDays']) if (k in f && !isInt(f[k])) return 'invalid_qty';
   if ('criticality' in f && !['A', 'B', 'C'].includes(f.criticality)) return 'invalid_field';
   if (f.supplierId && !ctx.repo.get('suppliers', f.supplierId)) return 'not_found';
+  if ('compatibleModelIds' in f) {
+    if (!Array.isArray(f.compatibleModelIds) || f.compatibleModelIds.length > 100) return 'invalid_field';
+    if (f.compatibleModelIds.some((id) => !ctx.repo.get('models', id))) return 'not_found';
+  }
   return null;
 }
 const normPart = (f) => Object.fromEntries(Object.entries(f).filter(([k]) => PART_FIELDS.includes(k))
   .map(([k, v]) => [k, NUMERIC.includes(k) ? Number(v) : typeof v === 'string' ? v.trim() : v])
-  .map(([k, v]) => [k, k === 'supplierId' && !v ? null : v]));
+  .map(([k, v]) => [k, k === 'supplierId' && !v ? null : k === 'compatibleModelIds' ? [...new Set(v)] : v]));
 const partAudit = (part, key, params = {}) => ({ entityType: 'part', entityId: part.id, summary: { key, params: { part: part.name, ...params } } });
-const lowNotify = (ctx, part, after) => (after <= part.minQty
-  ? admins(ctx.repo).map((u) => ({ userId: u.id, event: 'stock.low', title: { key: 'notify.lowStock', params: { part: part.name, qty: after } }, link: `#/parts/${part.id}` }))
+// Low-stock alert only when company stock crosses the minimum (V2.12): dispatchers and inventory managers.
+export const stockAlertRecipients = (repo) => {
+  const settings = repo.all('orgs')[0]?.settings;
+  const ids = new Set([...admins(repo).map((u) => u.id), ...repo.where('users', (u) => u.active && can(u, 'manageInventory', settings)).map((u) => u.id)]);
+  return [...ids];
+};
+export const lowNotify = (ctx, part, after, before = Infinity) => (after <= part.minQty && before > part.minQty
+  ? stockAlertRecipients(ctx.repo).map((userId) => ({ userId, event: 'stock.low', title: { key: 'notify.lowStock', params: { part: part.name, qty: after } }, link: `#/parts/${part.id}` }))
   : []);
+const whErr = (ctx, id) => { const w = ctx.repo.get('warehouses', id); return !w || !w.active ? 'invalid_warehouse' : null; };
+const whOf = (ctx, id) => id || centralWarehouse(ctx.repo)?.id;
 
 export const partCreate = {
   cap: 'manageInventory',
@@ -44,7 +57,7 @@ export const partCreate = {
   },
   apply(ctx, p) {
     const f = normPart(p);
-    const part = { id: ctx.newId('part'), category: 'other', manufacturer: '', description: '', supplierId: null, location: '', leadTimeDays: 7, criticality: 'C', ...f, ...meta(ctx) };
+    const part = { id: ctx.newId('part'), category: 'other', manufacturer: '', description: '', supplierId: null, location: '', leadTimeDays: 7, criticality: 'C', compatibleModelIds: [], ...f, ...meta(ctx) };
     return { writes: [{ collection: 'parts', record: part }], ...partAudit(part, 'audit.part.create', { pn: part.partNumber }), after: f, result: { id: part.id } };
   },
 };
@@ -59,7 +72,7 @@ export const partUpdate = {
   apply(ctx, { partId, changes }) {
     const part = ctx.repo.get('parts', partId);
     const before = {}, after = {};
-    for (const [k, v] of Object.entries(normPart(changes))) if ((part[k] ?? '') !== (v ?? '')) { before[k] = part[k] ?? null; after[k] = v; }
+    for (const [k, v] of Object.entries(normPart(changes))) if (JSON.stringify(part[k] ?? '') !== JSON.stringify(v ?? '')) { before[k] = part[k] ?? null; after[k] = v; }
     return {
       noop: !Object.keys(after).length, writes: [{ collection: 'parts', record: stamp(ctx, { ...part, ...after }) }],
       ...partAudit(part, 'audit.part.update', { fields: Object.keys(after).join(', ') }), before, after,
@@ -67,42 +80,118 @@ export const partUpdate = {
   },
 };
 
-const movement = (ctx, part, f) => ({ id: ctx.newId('mv'), partId: part.id, unitCost: part.unitCost, workOrderId: null, purchaseOrderId: null, at: ctx.now, ...f, ...meta(ctx) });
+export const movement = (ctx, part, f) => ({ id: ctx.newId('mv'), partId: part.id, unitCost: part.unitCost, workOrderId: null, purchaseOrderId: null, warehouseId: null, equipmentId: null, positionId: null, siteId: null, transferId: null, at: ctx.now, ...f, ...meta(ctx) });
 
 export const stockReceive = {
   cap: 'manageInventory',
-  validate(ctx, { partId, qty, unitCost, reason }) {
+  validate(ctx, { partId, qty, unitCost, reason, warehouseId }) {
     if (!ctx.repo.get('parts', partId)) return 'not_found';
+    if (whErr(ctx, whOf(ctx, warehouseId))) return 'invalid_warehouse';
     if (!isInt(qty, 1)) return 'invalid_qty';
     if (unitCost !== undefined && unitCost !== '' && !(Number(unitCost) >= 0)) return 'invalid_amount';
     return String(reason || '').trim() ? null : 'reason_required';
   },
-  apply(ctx, { partId, qty, unitCost, reason }) {
+  apply(ctx, { partId, qty, unitCost, reason, warehouseId }) {
     const part = ctx.repo.get('parts', partId);
     const q = Number(qty);
-    const mv = movement(ctx, part, { kind: 'receive', qty: q, unitCost: unitCost !== undefined && unitCost !== '' ? Number(unitCost) : part.unitCost, reason: String(reason).trim() });
+    const mv = movement(ctx, part, { kind: 'receive', qty: q, warehouseId: whOf(ctx, warehouseId), unitCost: unitCost !== undefined && unitCost !== '' ? Number(unitCost) : part.unitCost, reason: String(reason).trim() });
     return { writes: [{ collection: 'stockMovements', record: mv }], ...partAudit(part, 'audit.stock.receive', { qty: q }), after: { qty: partQty(ctx.repo, partId) + q }, reason: mv.reason };
   },
 };
 
 export const stockAdjust = {
   cap: 'manageInventory',
-  validate(ctx, { partId, delta, reason }) {
+  validate(ctx, { partId, delta, reason, warehouseId }) {
     if (!ctx.repo.get('parts', partId)) return 'not_found';
+    const wh = whOf(ctx, warehouseId);
+    if (whErr(ctx, wh)) return 'invalid_warehouse';
     const d = Number(delta);
     if (!Number.isInteger(d) || d === 0) return 'invalid_qty';
-    if (partQty(ctx.repo, partId) + d < 0) return 'insufficient_stock';
+    if (partQty(ctx.repo, partId, wh) + d < 0) return 'insufficient_stock';
     return String(reason || '').trim() ? null : 'reason_required';
   },
-  apply(ctx, { partId, delta, reason }) {
+  apply(ctx, { partId, delta, reason, warehouseId }) {
     const part = ctx.repo.get('parts', partId);
     const d = Number(delta);
     const after = partQty(ctx.repo, partId) + d;
     return {
-      writes: [{ collection: 'stockMovements', record: movement(ctx, part, { kind: 'adjust', qty: d, reason: String(reason).trim() }) }],
+      writes: [{ collection: 'stockMovements', record: movement(ctx, part, { kind: 'adjust', qty: d, warehouseId: whOf(ctx, warehouseId), reason: String(reason).trim() }) }],
       ...partAudit(part, 'audit.stock.adjust', { delta: d > 0 ? `+${d}` : String(d) }), before: { qty: after - d }, after: { qty: after },
-      reason: String(reason).trim(), notify: d < 0 ? lowNotify(ctx, part, after) : [], result: { qtyAfter: after, lowStock: after <= part.minQty },
+      reason: String(reason).trim(), notify: d < 0 ? lowNotify(ctx, part, after, after - d) : [], result: { qtyAfter: after, lowStock: after <= part.minQty },
     };
+  },
+};
+
+export const stockTransfer = {
+  cap: 'manageInventory',
+  validate(ctx, { partId, fromId, toId, qty, reason }) {
+    if (!ctx.repo.get('parts', partId)) return 'not_found';
+    if (whErr(ctx, fromId) || whErr(ctx, toId)) return 'invalid_warehouse';
+    if (fromId === toId) return 'same_warehouse';
+    if (!isInt(qty, 1)) return 'invalid_qty';
+    if (partQty(ctx.repo, partId, fromId) < Number(qty)) return 'insufficient_stock';
+    return String(reason || '').trim() ? null : 'reason_required';
+  },
+  apply(ctx, { partId, fromId, toId, qty, reason }) {
+    const part = ctx.repo.get('parts', partId);
+    const q = Number(qty), transferId = ctx.newId('trf'), r = String(reason).trim();
+    const from = ctx.repo.get('warehouses', fromId), to = ctx.repo.get('warehouses', toId);
+    return {
+      writes: [{ collection: 'stockMovements', record: movement(ctx, part, { kind: 'transfer_out', qty: -q, warehouseId: fromId, transferId, reason: r }) },
+        { collection: 'stockMovements', record: movement(ctx, part, { kind: 'transfer_in', qty: q, warehouseId: toId, transferId, reason: r }) }],
+      ...partAudit(part, 'audit.stock.transfer', { qty: q, from: from.code, to: to.code }), after: { fromQty: partQty(ctx.repo, partId, fromId) - q, toQty: partQty(ctx.repo, partId, toId) + q }, reason: r,
+      result: { transferId },
+    };
+  },
+};
+
+// ---------- Warehouses ----------
+const WH_FIELDS = ['code', 'name', 'kind', 'siteId', 'address', 'active'];
+function validateWarehouse(ctx, f, selfId) {
+  for (const k of Object.keys(f)) if (!WH_FIELDS.includes(k)) return 'invalid_field';
+  if ('code' in f) {
+    const c = String(f.code || '').trim().toUpperCase();
+    if (!/^[A-Z0-9-]{2,20}$/.test(c)) return 'invalid_code_format';
+    if (ctx.repo.all('warehouses').some((w) => w.id !== selfId && w.code === c)) return 'code_taken';
+  }
+  if ('name' in f && !String(f.name || '').trim()) return 'name_required';
+  if ('kind' in f && !['central', 'site'].includes(f.kind)) return 'invalid_field';
+  if (f.siteId && ctx.repo.get('positions', f.siteId)?.kind !== 'site') return 'not_found';
+  const kind = f.kind ?? ctx.repo.get('warehouses', selfId)?.kind;
+  const siteId = 'siteId' in f ? f.siteId : ctx.repo.get('warehouses', selfId)?.siteId;
+  if (kind === 'site' && !siteId) return 'site_required';
+  if (selfId === 'wh_main' && f.active === false) return 'central_required';
+  return null;
+}
+export const warehouseCreate = {
+  cap: 'manageInventory',
+  validate(ctx, f) {
+    if (!('code' in f) || !('name' in f)) return 'name_required';
+    return validateWarehouse(ctx, { kind: 'site', ...f }, null);
+  },
+  apply(ctx, f) {
+    const w = { id: ctx.newId('wh'), kind: 'site', siteId: null, address: '', active: true, ...trimAll(Object.fromEntries(Object.entries(f).filter(([k]) => ['code', 'name', 'address'].includes(k)))), ...meta(ctx) };
+    w.code = w.code.toUpperCase();
+    if (f.kind) w.kind = f.kind;
+    if (f.siteId) w.siteId = f.siteId;
+    return { writes: [{ collection: 'warehouses', record: w }], entityType: 'warehouse', entityId: w.id, siteId: w.siteId, summary: { key: 'audit.warehouse.create', params: { code: w.code, name: w.name } }, after: { code: w.code }, result: { id: w.id } };
+  },
+};
+export const warehouseUpdate = {
+  cap: 'manageInventory',
+  validate(ctx, { warehouseId, changes = {} }) {
+    if (!ctx.repo.get('warehouses', warehouseId)) return 'not_found';
+    return validateWarehouse(ctx, changes, warehouseId);
+  },
+  apply(ctx, { warehouseId, changes }) {
+    const w = ctx.repo.get('warehouses', warehouseId);
+    const before = {}, after = {};
+    for (const [k, v0] of Object.entries(changes)) {
+      const v = typeof v0 === 'string' ? (k === 'code' ? v0.trim().toUpperCase() : v0.trim()) : v0;
+      if ((w[k] ?? '') !== (v ?? '')) { before[k] = w[k] ?? null; after[k] = v; }
+    }
+    return { noop: !Object.keys(after).length, writes: [{ collection: 'warehouses', record: stamp(ctx, { ...w, ...after }) }], entityType: 'warehouse', entityId: w.id, siteId: w.siteId,
+      summary: { key: 'audit.warehouse.update', params: { code: w.code, fields: Object.keys(after).join(', ') } }, before, after };
   },
 };
 
@@ -220,10 +309,11 @@ export const poOrder = {
 
 export const poReceive = {
   cap: 'managePOs',
-  validate(ctx, { poId, lines }) {
+  validate(ctx, { poId, lines, warehouseId }) {
     const po = ctx.repo.get('purchaseOrders', poId);
     if (!po) return 'not_found';
     if (!INBOUND_PO.includes(po.status)) return 'invalid_transition';
+    if (whErr(ctx, whOf(ctx, warehouseId))) return 'invalid_warehouse';
     if (!Array.isArray(lines) || !lines.some((l) => Number(l.qty) > 0)) return 'nothing_to_receive';
     for (const r of lines) {
       const l = po.lines.find((x) => x.partId === r.partId);
@@ -233,7 +323,8 @@ export const poReceive = {
     }
     return null;
   },
-  apply(ctx, { poId, lines, note }) {
+  apply(ctx, { poId, lines, note, warehouseId }) {
+    const whId = whOf(ctx, warehouseId);
     const { repo } = ctx;
     const po = repo.get('purchaseOrders', poId);
     const writes = [];
@@ -241,7 +332,7 @@ export const poReceive = {
       const q = Number(lines.find((x) => x.partId === l.partId)?.qty || 0);
       if (q > 0) {
         const part = repo.get('parts', l.partId);
-        writes.push({ collection: 'stockMovements', record: { id: ctx.newId('mv'), partId: l.partId, kind: 'receive', qty: q, unitCost: l.unitPrice, workOrderId: null, purchaseOrderId: po.id, reason: po.number, at: ctx.now, ...meta(ctx) } });
+        writes.push({ collection: 'stockMovements', record: movement(ctx, part, { kind: 'receive', qty: q, unitCost: l.unitPrice, purchaseOrderId: po.id, warehouseId: whId, reason: po.number }) });
         writes.push({ collection: 'costLines', record: { id: ctx.newId('cost'), workOrderId: null, purchaseOrderId: po.id, warrantyClaimId: null, kind: 'purchase', partId: l.partId, quantity: q, unitCost: l.unitPrice, amount: q * l.unitPrice, date: ctx.today, note: part.name, ...meta(ctx) } });
       }
       return { ...l, receivedQty: (l.receivedQty || 0) + q };

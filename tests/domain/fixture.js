@@ -24,7 +24,7 @@ export async function fixture({ settings = {}, today = '2026-12-03' } = {}) {
   repo.put('orgs', { ...org, settings: { ...org.settings, ...settings } });
   if (!repo.count('failureCodes')) await repo.bulkPut('failureCodes', failureCodeRecords(org.id));
   repo.put('parts', { id: 'part_test_fan', orgId: org.id, partNumber: 'TEST-FAN', name: 'Test fan', category: 'fans', minQty: 2, unitCost: 4500, supplierId: null, location: 'A1', leadTimeDays: 10, criticality: 'A' });
-  repo.put('stockMovements', { id: 'mv_test_0', orgId: org.id, partId: 'part_test_fan', kind: 'receive', qty: 3, unitCost: 4500, at: '2026-01-01T00:00:00Z' });
+  repo.put('stockMovements', { id: 'mv_test_0', orgId: org.id, partId: 'part_test_fan', kind: 'receive', qty: 3, unitCost: 4500, warehouseId: 'wh_main', at: '2026-01-01T00:00:00Z' });
   const bus = createBus();
   let n = 0;
   const d = createDispatcher({ repo, clock: createClock(() => repo.get('meta', 'simToday')?.value || today), newId: (p) => `${p}_t${++n}`, bus });

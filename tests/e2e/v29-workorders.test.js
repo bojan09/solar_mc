@@ -69,6 +69,8 @@ test('full lifecycle: accept → permit → start → required part → wait for
   await page.click('button[data-action="start"]');
   await status(page, 'In progress');
   await page.click('button[data-action="issueRequired"]');
+  await page.waitForSelector('dialog[open] #f-warehouseId');
+  await submitDialog(page);
   await page.waitForSelector('.badge:has-text("Issued")');
   await page.selectOption('#dg-causeCode', 'C01');
   await page.selectOption('#dg-remedyCode', 'R01');

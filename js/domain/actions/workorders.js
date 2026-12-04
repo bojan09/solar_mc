@@ -2,7 +2,8 @@ import { ACTIVE, PERMIT_ITEMS, isActive, needsPermit, permitComplete, completion
 import { PRIORITIES, SLA_DAYS } from '../priority.js';
 import { WARRANTY_REMEDIES } from '../taxonomy.js';
 import { currentEquipment, currentPosition } from '../hierarchy.js';
-import { partQty } from '../inventory.js';
+import { partQty, defaultIssueWarehouse, isCompatible, netIssued } from '../inventory.js';
+import { movement, lowNotify } from './inventory.js';
 import { addDays, isoDate } from '../../core/dates.js';
 import { isOccOpen } from '../pm.js';
 
@@ -306,31 +307,66 @@ export const addExternal = {
 
 export const issuePart = {
   cap: 'updateWO',
-  validate(ctx, { woId, partId, qty }) {
+  validate(ctx, { woId, partId, qty, warehouseId }) {
     const e = activeWo(ctx, woId);
     if (e) return e;
     if (!ctx.repo.get('parts', partId)) return 'not_found';
     const q = Number(qty);
     if (!Number.isInteger(q) || q <= 0) return 'invalid_qty';
+    const wo = ctx.repo.get('workOrders', woId);
+    const wh = warehouseId || defaultIssueWarehouse(ctx.repo, partId, wo.siteId, q);
+    const w = ctx.repo.get('warehouses', wh);
+    if (!w || !w.active) return 'invalid_warehouse';
     const onHand = partQty(ctx.repo, partId);
-    if (q > onHand) return 'insufficient_stock';
+    if (q > partQty(ctx.repo, partId, wh) || q > onHand) return 'insufficient_stock';
     // Stock reserved for other active WOs cannot be taken.
     return q > onHand - reservedQty(ctx.repo, partId, woId) ? 'stock_reserved' : null;
   },
-  apply(ctx, { woId, partId, qty }) {
+  apply(ctx, { woId, partId, qty, warehouseId }) {
     const { repo } = ctx;
     const wo = repo.get('workOrders', woId);
     const part = repo.get('parts', partId);
     const q = Number(qty);
-    const qtyAfter = partQty(repo, partId) - q;
-    const mv = { id: ctx.newId('mv'), orgId: wo.orgId, partId, kind: 'issue', qty: -q, unitCost: part.unitCost, workOrderId: wo.id, purchaseOrderId: null, reason: wo.number, at: ctx.now, createdAt: ctx.now, createdBy: ctx.actor.id };
+    const wh = warehouseId || defaultIssueWarehouse(repo, partId, wo.siteId, q);
+    const before = partQty(repo, partId);
+    const qtyAfter = before - q;
+    // Traceability (V2.12): the WO, unit, position and plant at the moment of issue.
+    const mv = movement(ctx, part, { kind: 'issue', qty: -q, workOrderId: wo.id, warehouseId: wh, equipmentId: wo.equipmentId || null, positionId: wo.positionId, siteId: wo.siteId, reason: wo.number });
     const line = costLine(ctx, wo, { kind: 'part', partId, quantity: q, unitCost: part.unitCost, amount: q * part.unitCost, note: part.name });
-    const lowStock = qtyAfter <= part.minQty;
+    const eq = wo.equipmentId && repo.get('equipment', wo.equipmentId);
     return {
       writes: [{ collection: 'stockMovements', record: mv }, { collection: 'costLines', record: line }],
-      ...woAudit(wo, 'audit.wo.part', { qty: q, part: part.name }), after: { qtyAfter },
-      notify: lowStock ? admins(repo).map((u) => ({ userId: u.id, event: 'stock.low', title: { key: 'notify.lowStock', params: { part: part.name, qty: qtyAfter } }, link: `#/parts/${part.id}` })) : [],
-      result: { qtyAfter, lowStock },
+      ...woAudit(wo, 'audit.wo.part', { qty: q, part: part.name }), after: { qtyAfter, warehouseId: wh },
+      notify: lowNotify(ctx, part, qtyAfter, before),
+      result: { qtyAfter, lowStock: qtyAfter <= part.minQty, warehouseId: wh, incompatible: !!eq && !isCompatible(part, eq.modelId) },
+    };
+  },
+};
+
+// Unused parts back to a warehouse; the WO's part cost goes down (V2.12).
+export const returnPart = {
+  cap: 'updateWO',
+  validate(ctx, { woId, partId, qty, warehouseId, reason }) {
+    const e = activeWo(ctx, woId);
+    if (e) return e;
+    if (!ctx.repo.get('parts', partId)) return 'not_found';
+    const w = ctx.repo.get('warehouses', warehouseId);
+    if (!w || !w.active) return 'invalid_warehouse';
+    const q = Number(qty);
+    if (!Number.isInteger(q) || q <= 0) return 'invalid_qty';
+    if (q > netIssued(ctx.repo, woId, partId)) return 'return_exceeds_issued';
+    return String(reason || '').trim() ? null : 'reason_required';
+  },
+  apply(ctx, { woId, partId, qty, warehouseId, reason }) {
+    const { repo } = ctx;
+    const wo = repo.get('workOrders', woId);
+    const part = repo.get('parts', partId);
+    const q = Number(qty);
+    const mv = movement(ctx, part, { kind: 'return', qty: q, workOrderId: wo.id, warehouseId, equipmentId: wo.equipmentId || null, positionId: wo.positionId, siteId: wo.siteId, reason: String(reason).trim() });
+    const line = costLine(ctx, wo, { kind: 'part', partId, quantity: -q, unitCost: part.unitCost, amount: -q * part.unitCost, note: `${part.name} (${String(reason).trim()})` });
+    return {
+      writes: [{ collection: 'stockMovements', record: mv }, { collection: 'costLines', record: line }],
+      ...woAudit(wo, 'audit.wo.partReturn', { qty: q, part: part.name }), after: { qty: q, warehouseId }, reason: String(reason).trim(),
     };
   },
 };
@@ -348,6 +384,7 @@ export const attach = {
     return { writes: [{ collection: 'documents', record: doc }], ...woAudit(wo, 'audit.wo.attach', { name: doc.name }) };
   },
 };
+
 
 // ---- V2.9: accept / decline, verification, scheduling, required parts ----
 const isAssignee = (ctx, wo) => wo.assigneeId === ctx.actor.id;

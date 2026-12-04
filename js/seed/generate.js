@@ -1,3 +1,4 @@
+import { addWarehouses } from './warehouses.js';
 import { makeRng } from '../core/prng.js';
 import { ulid } from '../core/ids.js';
 import { DEFAULT_SETTINGS } from '../domain/settings.js';
@@ -14,7 +15,7 @@ import { DEFAULT_DEPARTMENTS } from '../domain/org.js';
 
 // SYNTHETIC DEMO DATA. Parameters are realistic for North Macedonian C&I / small-utility PV,
 // but no record represents a real asset. Replace with ingestion of real exports later (see docs/gaps.md).
-export const SEED_VERSION = 12;
+export const SEED_VERSION = 13;
 export const ORG_ID = 'org_sonce';
 const ADMIN = 'usr_admin';
 const STRING_LEN = 22;
@@ -165,6 +166,7 @@ export function generateSeed({ seed = 20261203, today = '2026-12-03' } = {}) {
   addDevices({ C, ORG_ID, seed });
   addSpares({ C, ORG_ID });
   closeVerified(C, today);
+  addWarehouses({ C, ORG_ID, today });
   Object.assign(C, buildTopology(C.positions, ORG_ID));
   // V2 §3: no invented layouts. Generated block/inverter coordinates are not kept.
   for (const p of C.positions) delete p.layout;

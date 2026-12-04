@@ -1,6 +1,6 @@
 import { html } from '../html.js';
 import { addDays, isoDate } from '../../core/dates.js';
-import { partQty } from '../../domain/inventory.js';
+import { partQty, activeWarehouses, centralWarehouse } from '../../domain/inventory.js';
 
 export const CATEGORIES = ['fans', 'filters', 'protection', 'connectors', 'tools', 'cables', 'communication', 'switchgear', 'power', 'modules', 'inverters', 'consumables', 'other'];
 
@@ -36,12 +36,46 @@ export async function receiveDialog(app, partId) {
   const v = await app.form({
     title: `${t('inv.receive')} · ${part.partNumber}`,
     fields: [
+      warehouseField(app),
       { name: 'qty', label: t('common.quantity'), type: 'number', required: true, value: '1' },
       { name: 'unitCost', label: t('inv.unitCost'), type: 'number', value: part.unitCost },
       { name: 'reason', label: t('inv.reason'), required: true },
     ],
   });
-  if (v && app.run('stock.receive', { partId, qty: Number(v.qty), unitCost: v.unitCost, reason: v.reason }).ok) app.toast(t('inv.received'));
+  if (v && app.run('stock.receive', { partId, warehouseId: v.warehouseId, qty: Number(v.qty), unitCost: v.unitCost, reason: v.reason }).ok) app.toast(t('inv.received'));
+}
+
+// Warehouse picker (central first). `value` defaults to the central warehouse.
+export const warehouseField = (app, { name = 'warehouseId', label, value, stockOf } = {}) => ({
+  name, label: label || app.t('wh.warehouse'), type: 'select', required: true, value: value || centralWarehouse(app.repo)?.id,
+  options: activeWarehouses(app.repo).map((w) => ({ value: w.id, label: `${w.code} · ${w.name}${stockOf ? ` (${app.t('wh.inStock', { n: partQty(app.repo, stockOf, w.id) })})` : ''}` })),
+});
+
+export async function transferDialog(app, partId) {
+  const { t, repo } = app;
+  const part = repo.get('parts', partId);
+  const from = activeWarehouses(repo).find((w) => partQty(repo, partId, w.id) > 0);
+  const v = await app.form({ title: `${t('wh.transfer')} · ${part.partNumber}`, fields: [
+    warehouseField(app, { name: 'fromId', label: t('wh.from'), value: from?.id, stockOf: partId }),
+    warehouseField(app, { name: 'toId', label: t('wh.to'), value: activeWarehouses(repo).find((w) => w.id !== from?.id)?.id, stockOf: partId }),
+    { name: 'qty', label: t('common.quantity'), type: 'number', required: true, value: '1' },
+    { name: 'reason', label: t('common.reason'), required: true },
+  ] });
+  if (v && app.run('stock.transfer', { partId, fromId: v.fromId, toId: v.toId, qty: Number(v.qty), reason: v.reason }).ok) app.toast(t('wh.transferred'));
+}
+
+export async function compatDialog(app, partId) {
+  const { t, repo } = app;
+  const part = repo.get('parts', partId);
+  const cur = new Set(part.compatibleModelIds || []);
+  const models = repo.all('models').sort((a, b) => `${a.manufacturer} ${a.model}`.localeCompare(`${b.manufacturer} ${b.model}`));
+  const body = html`<p class="muted small">${t('wh.compatHelp')}</p><fieldset class="check-list">${models.map((m) => html`<label class="check"><input type="checkbox" name="cm" value="${m.id}" ${cur.has(m.id) ? 'checked' : ''}><span>${m.manufacturer} ${m.model}</span></label>`)}</fieldset>`;
+  const dlg = document.getElementById('dialog');
+  const p = app.form({ title: `${t('wh.compatible')} · ${part.partNumber}`, body, fields: [] });
+  let ids = null;
+  dlg.querySelector('form').addEventListener('submit', () => { ids = [...dlg.querySelectorAll('input[name="cm"]:checked')].map((x) => x.value); }, { capture: true });
+  const v = await p;
+  if (v && ids && app.run('part.update', { partId, changes: { compatibleModelIds: ids } }).ok) app.toast(t('wo.saved'));
 }
 
 export async function adjustDialog(app, partId) {
@@ -49,14 +83,15 @@ export async function adjustDialog(app, partId) {
   const part = repo.get('parts', partId);
   const v = await app.form({
     title: `${t('inv.adjust')} · ${part.partNumber}`,
-    body: html`<p class="muted">${t('inv.qty')}: <b class="mono">${partQty(repo, partId)}</b></p>`,
+    body: html`<p class="muted">${t('inv.qty')}: <b class="mono">${partQty(repo, partId)}</b> · ${activeWarehouses(repo).map((w) => `${w.code}: ${partQty(repo, partId, w.id)}`).join(' · ')}</p>`,
     fields: [
+      warehouseField(app),
       { name: 'delta', label: t('inv.delta'), type: 'number', required: true, help: t('inv.deltaHelp') },
       { name: 'reason', label: t('common.reason'), type: 'textarea', required: true },
     ],
   });
   if (!v) return;
-  const r = app.run('stock.adjust', { partId, delta: Number(v.delta), reason: v.reason });
+  const r = app.run('stock.adjust', { partId, warehouseId: v.warehouseId, delta: Number(v.delta), reason: v.reason });
   if (r.ok) app.toast(r.result.lowStock ? t('wo.lowStock', { part: part.name, qty: r.result.qtyAfter }) : t('inv.adjusted'));
 }
 
