@@ -5,6 +5,7 @@ export const CAPABILITIES = {
   maintenance: ['managePlans', 'uploadInspectionReports'],
   documents: ['uploadPhotos', 'uploadDocs', 'replaceAttachments', 'delete'],
   supply: ['manageInventory', 'viewPurchasing', 'managePOs'],
+  insights: ['viewCosts'],
   administration: ['viewEmployees', 'manageEmployees', 'manageRoles', 'viewAudit', 'configure'],
 };
 export const ALL_CAPS = Object.values(CAPABILITIES).flat();
@@ -13,9 +14,9 @@ export const ROLE_IDS = ['admin', 'management', 'maintenance_manager', 'maintena
 const TECH = ['view', 'reportFault', 'editRecords', 'createWO', 'updateWO', 'completeWO', 'woAttachments', 'uploadPhotos', 'uploadInspectionReports'];
 export const DEFAULT_ROLES = {
   admin: { caps: ALL_CAPS, locked: true },
-  management: { caps: ['view', 'reportFault', 'approveEquipment', 'viewPurchasing', 'viewEmployees', 'viewAudit'] },
-  maintenance_manager: { caps: [...TECH, 'manageCatalog', 'importData', 'directEquipment', 'approveEquipment', 'assignWO', 'cancelWO', 'verifyWO', 'managePlans', 'uploadDocs', 'replaceAttachments', 'viewPurchasing', 'viewEmployees', 'viewAudit'] },
-  maintenance_coordinator: { caps: [...TECH, 'assignWO', 'verifyWO', 'managePlans', 'uploadDocs', 'viewPurchasing', 'viewEmployees'] },
+  management: { caps: ['view', 'reportFault', 'approveEquipment', 'viewPurchasing', 'viewEmployees', 'viewAudit', 'viewCosts'] },
+  maintenance_manager: { caps: [...TECH, 'manageCatalog', 'importData', 'directEquipment', 'approveEquipment', 'assignWO', 'cancelWO', 'verifyWO', 'managePlans', 'uploadDocs', 'replaceAttachments', 'viewPurchasing', 'viewEmployees', 'viewAudit', 'viewCosts'] },
+  maintenance_coordinator: { caps: [...TECH, 'assignWO', 'verifyWO', 'managePlans', 'uploadDocs', 'viewPurchasing', 'viewEmployees', 'viewCosts'] },
   technician: { caps: TECH, field: true },
   warehouse_manager: { caps: ['view', 'reportFault', 'importData', 'manageInventory', 'viewPurchasing', 'managePOs', 'uploadDocs', 'uploadPhotos'] },
   viewer: { caps: ['view'] },

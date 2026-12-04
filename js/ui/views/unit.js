@@ -1,3 +1,4 @@
+import { costCard } from './costs.js';
 import { conditionPanel, latestRatingBadge } from './faultCommon.js';
 import { html } from '../html.js';
 import { icon } from '../icons.js';
@@ -73,6 +74,7 @@ export function render(app, { id }, query) {
       ${e.replacedById ? html`<dt>${t('profile.replacedBy')}</dt><dd>${link(e.replacedById)}</dd>` : ''}</dl>` })}
     ${specsCard(app, m, e)}
   </div>
+  ${costCard(app, { eq: e.assetCode })}
   ${card({ title: t('profile.installHistory'), icon: 'layers', body: installationTable(app, ins, 'position') })}
   ${serialHistory(app, e)}`;
 }

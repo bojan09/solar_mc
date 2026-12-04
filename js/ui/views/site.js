@@ -1,3 +1,4 @@
+import { costCard } from './costs.js';
 import { html } from '../html.js';
 import { icon } from '../icons.js';
 import * as H from '../../domain/hierarchy.js';
@@ -34,7 +35,7 @@ export function render(app, { id }, query) {
   }
   else if (tab === 'qr') body = qrPanel(app, 'position', s, t('qr.positionHelp'));
   else if (tab === 'history') body = card({ title: t('common.history'), icon: 'activity', body: auditTimeline(app, repo.all('audit').filter((a) => a.siteId === s.id).sort(byAtDesc)) });
-  else body = overview(app, s);
+  else body = html`${overview(app, s)}${costCard(app, { site: s.id })}`;
   return html`${head}${body}`;
 }
 

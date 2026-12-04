@@ -374,3 +374,19 @@ a.kpi.kpi-compact:hover .kpi-value { color: var(--primary); }
 @media (max-width: 640px) {
   .ntf-pop { position: fixed; left: 12px; right: 12px; top: 56px; width: auto; }
 }
+
+/* V2.16 costs */
+.cost-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--sp-3); }
+.cost-tabs { padding: 0 var(--sp-3); }
+.cost-tabs .tabs { margin-bottom: 0; }
+.chart-wrap { padding: var(--sp-2) 0; }
+.bars { width: 100%; height: 200px; display: block; }
+.chart-tick { font-size: 10px; fill: var(--text-3); }
+.chart-empty { padding: var(--sp-5); text-align: center; }
+.legend { display: flex; flex-wrap: wrap; gap: var(--sp-3); font-size: var(--fs-xs); color: var(--text-2); margin-top: var(--sp-2); }
+.legend-i { display: inline-flex; align-items: center; gap: 6px; }
+.legend-i i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+@media (max-width: 640px) { .cost-filters { grid-template-columns: 1fr 1fr; } }
+.bar-ticks { display: flex; font-size: 10px; color: var(--text-3); margin-top: 2px; }
+.bar-ticks span { flex: 1; text-align: center; overflow: hidden; }
+@media (max-width: 640px) { .bar-ticks span:nth-child(even) { visibility: hidden; } }

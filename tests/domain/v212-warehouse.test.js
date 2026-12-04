@@ -122,7 +122,7 @@ test('migration v10: central warehouse, movements assigned and traced, parts get
   const { compatibleModelIds: _c, ...p } = repo.get('parts', FAN);
   repo.put('parts', p);
   repo.put('meta', { id: 'schemaVersion', value: 9 });
-  assert.deepEqual(migrate(repo), [10, 11, 12, 13, 14, 15]);
+  assert.deepEqual(migrate(repo), [10, 11, 12, 13, 14, 15, 16]);
   const m2 = repo.get('stockMovements', mv.id);
   const wo = repo.get('workOrders', mv.workOrderId);
   assert.deepEqual([m2.warehouseId, m2.siteId, m2.positionId], ['wh_main', wo.siteId, wo.positionId]);
