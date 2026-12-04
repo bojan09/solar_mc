@@ -2,7 +2,7 @@ import { html } from '../html.js';
 import { icon } from '../icons.js';
 import { card } from '../components/cards.js';
 import { barChart } from '../components/charts.js';
-import { downloadCsv } from './importCommon.js';
+import { deliverCsv } from '../exportFile.js';
 import { userName } from './common.js';
 import { WO_STATUSES, WO_TYPES } from '../../domain/workorders.js';
 import { costRows, applyFilters, totals, groupBy, labourByUser, monthly, filtersFromQuery, GROUPS, RANGES } from '../../domain/costs.js';
@@ -74,7 +74,7 @@ export function render(app, _p, q = {}) {
   const labour = by === 'tech' ? labourByUser(rows) : [];
   const labourCard = labour.length ? card({ title: t('costs.labourBy'), icon: 'clock', flush: true, body: html`<div class="table-wrap"><table class="dt"><thead><tr><th>${t('costs.by.tech')}</th><th class="num">${t('costs.wos')}</th><th class="num">${t('costs.hoursCol')}</th><th class="num">${t('costs.kinds.labour')}</th></tr></thead><tbody>${labour.map((x) => html`<tr><td>${x.key ? userName(app, x.key) : t('costs.none')}</td><td class="num">${i18n.num(x.wos)}</td><td class="num">${i18n.num(Math.round(x.hours * 10) / 10)}</td><td class="num">${m(x.amount)}</td></tr>`)}</tbody></table></div>` }) : '';
   return html`<div class="page-head"><div><h1>${t('costs.title')}</h1><div class="sub">${f.from || f.to ? `${f.from ? i18n.date(f.from) : '…'} – ${f.to ? i18n.date(f.to) : '…'}` : t('costs.ranges.all')} · ${t('costs.note')}</div></div>
-    <div class="page-actions"><button class="btn" type="button" data-action="costCsv" data-mode="group">${icon('download', 16)}${t('costs.csvGroup')}</button><button class="btn" type="button" data-action="costCsv" data-mode="lines">${icon('download', 16)}${t('costs.csvLines')}</button></div></div>
+    <div class="page-actions">${app.can('exportData') ? html`<button class="btn" type="button" data-action="costCsv" data-mode="group">${icon('download', 16)}${t('costs.csvGroup')}</button><button class="btn" type="button" data-action="costCsv" data-mode="lines">${icon('download', 16)}${t('costs.csvLines')}</button>` : ''}</div></div>
   ${filters}${kpis}
   ${card({ title: t('costs.breakdown'), icon: 'layers', flush: true, body: html`<div class="cost-tabs">${tabs}</div>${table}` })}${labourCard}`;
 }
@@ -103,12 +103,12 @@ export const actions = {
     const { rows } = data(app, q);
     const day = app.clock.todayIso();
     if (el.dataset.mode === 'lines') {
-      downloadCsv(`maintenance-cost-lines-${day}.csv`, [['date', 'workOrder', 'status', 'type', 'plant', 'block', 'asset', 'assignee', 'kind', 'hours', 'amount', 'note'],
+      deliverCsv(app, `maintenance-cost-lines-${day}.csv`, [['date', 'workOrder', 'status', 'type', 'plant', 'block', 'asset', 'assignee', 'kind', 'hours', 'amount', 'note'],
         ...[...rows].sort((a, b) => a.date.localeCompare(b.date)).map((r) => [r.date, r.number, t(`wo.status.${r.status}`), t(`wo.types.${r.type}`), nameOf(app, 'site', r.siteId), nameOf(app, 'block', r.blockId) , r.equipmentId ? repo.get('equipment', r.equipmentId)?.assetCode || '' : '', r.assigneeId ? userName(app, r.assigneeId) : '', t(`costs.kinds.${r.kind === 'warranty_credit' ? 'credit' : r.kind}`), r.hours || '', r.amount, r.note])]);
       return;
     }
     const by = GROUPS.includes(q.by) ? q.by : 'site';
-    downloadCsv(`maintenance-cost-by-${by}-${day}.csv`, [[t(`costs.by.${by}`), 'workOrders', 'labour', 'parts', 'external', 'replacement', 'credits', 'net'],
+    deliverCsv(app, `maintenance-cost-by-${by}-${day}.csv`, [[t(`costs.by.${by}`), 'workOrders', 'labour', 'parts', 'external', 'replacement', 'credits', 'net'],
       ...groupBy(rows, by).map((g) => [nameOf(app, by, g.key), g.wos, g.labour, g.part, g.external, g.replacement, -g.credit, g.net])]);
   },
 };

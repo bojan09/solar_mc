@@ -23,9 +23,9 @@ test('every registered action declares a capability (no unguarded write path)', 
 });
 
 test('route and menu capabilities exist; every menu item has a route', () => {
-  const bad = ROUTES.filter((r) => r.cap && !ALL_CAPS.includes(r.cap)).map((r) => r.path);
+  const bad = ROUTES.filter((r) => r.cap && ![].concat(r.cap).every((c) => ALL_CAPS.includes(c))).map((r) => r.path);
   assert.deepEqual(bad, []);
-  const navBad = NAV.flatMap((g) => g.items).filter((i) => i.cap && !ALL_CAPS.includes(i.cap)).map((i) => i.key);
+  const navBad = NAV.flatMap((g) => g.items).filter((i) => i.cap && ![].concat(i.cap).every((c) => ALL_CAPS.includes(c))).map((i) => i.key);
   assert.deepEqual(navBad, []);
   const paths = new Set(ROUTES.map((r) => r.path));
   const noRoute = NAV.flatMap((g) => g.items).filter((i) => !paths.has(i.href.replace(/^#/, '').split('?')[0])).map((i) => i.key);

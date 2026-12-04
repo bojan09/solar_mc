@@ -60,7 +60,8 @@ export async function boot() {
       const u = s && repo.get('users', s.userId);
       return sessionValid(s, u, Date.now()) ? u : null;
     },
-    can(cap) { return can(this.user, cap, this.settings()); },
+    // A list of capabilities means "any of these".
+    can(cap) { return Array.isArray(cap) ? cap.some((c) => can(this.user, c, this.settings())) : can(this.user, cap, this.settings()); },
     run(action, payload) {
       const r = dispatcher.dispatch(action, payload, this.user);
       if (!r.ok) {

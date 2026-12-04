@@ -6,7 +6,7 @@ import { lowBadge } from '../components/poBadges.js';
 import { partQty, activeWarehouses, MOVEMENT_KINDS, consumption } from '../../domain/inventory.js';
 import { tabsNav } from '../components/tabs.js';
 import { card } from '../components/cards.js';
-import { downloadCsv } from './importCommon.js';
+import { deliverCsv } from '../exportFile.js';
 import { userName } from './common.js';
 import { reservedQty } from '../../domain/workorders.js';
 import { onOrderQty, INBOUND_PO, lineOpen } from '../../domain/purchasing.js';
@@ -111,7 +111,7 @@ function movementsTab(app, query) {
   const filters = html`<div class="wo-filters">${sel('kind', MOVEMENT_KINDS.map((k) => [k, t(`inv.kinds.${k}`)]), t('wh.allKinds'))}${sel('wh', activeWarehouses(repo).map((w) => [w.id, w.code]), t('wh.allWarehouses'))}
     ${sel('part', parts.map((p) => [p.id, `${p.partNumber} · ${p.name}`]), t('wh.allParts'))}
     <input class="input" type="date" id="mv-from" data-change="mvFilter" data-k="from" value="${q.from}" aria-label="${t('wh.filter.from')}"><input class="input" type="date" id="mv-to" data-change="mvFilter" data-k="to" value="${q.to}" aria-label="${t('wh.filter.to')}">
-    <button class="btn" type="button" data-action="mvCsv">${icon('download', 16)}CSV</button></div>`;
+    ${app.can('exportData') ? html`<button class="btn" type="button" data-action="mvCsv">${icon('download', 16)}CSV</button>` : ''}</div>`;
   const table = rows.length ? html`<div class="table-wrap"><table class="dt" id="movements"><thead><tr><th>${t('common.date')}</th><th>${t('common.type')}</th><th>${t('inv.partNumber')}</th><th>${t('wh.warehouse')}</th><th class="num">${t('common.quantity')}</th><th class="num">${t('common.amount')}</th><th>${t('inv.reference')}</th><th>${t('common.user')}</th></tr></thead><tbody>
     ${view.map((m) => { const p = repo.get('parts', m.partId); return html`<tr><td class="nowrap">${i18n.dateTime(m.at)}</td><td>${t(`inv.kinds.${m.kind}`)}</td><td><a class="mono" href="#/parts/${m.partId}">${p?.partNumber || ''}</a></td><td class="mono small">${repo.get('warehouses', m.warehouseId)?.code || ''}</td>
       <td class="num ${m.qty > 0 ? 'qty-pos' : 'qty-neg'}">${m.qty > 0 ? '+' : ''}${m.qty}</td><td class="num">${i18n.money(m.qty * (m.unitCost || 0))}</td><td>${ref(app, m)}</td><td>${userName(app, m.createdBy)}</td></tr>`; })}</tbody></table></div>
@@ -137,7 +137,7 @@ function consumptionTab(app, query) {
     <input class="input" type="date" id="cn-from" data-change="cnFilter" data-k="from" value="${q.from}" aria-label="${t('wh.filter.from')}"><input class="input" type="date" id="cn-to" data-change="cnFilter" data-k="to" value="${q.to}" aria-label="${t('wh.filter.to')}">
     <select class="select" id="cn-site" data-change="cnFilter" data-k="site" aria-label="${t('common.site')}"><option value="">${t('dash.allSites')}</option>${sites.map((s) => html`<option value="${s.id}" ${s.id === q.site ? 'selected' : ''}>${s.code} · ${s.name}</option>`)}</select>
     <select class="select" id="cn-by" data-change="cnFilter" data-k="by" aria-label="${t('wh.groupBy')}">${['part', 'site', 'model'].map((b) => html`<option value="${b}" ${b === q.by ? 'selected' : ''}>${t(`wh.by.${b}`)}</option>`)}</select>
-    <button class="btn" type="button" data-action="cnCsv">${icon('download', 16)}CSV</button></div>`;
+    ${app.can('exportData') ? html`<button class="btn" type="button" data-action="cnCsv">${icon('download', 16)}CSV</button>` : ''}</div>`;
   return card({ title: t('wh.tabs.consumption'), icon: 'wrench', actions: html`<span class="muted small">${t('common.total')}: <b>${i18n.money(total)}</b></span>`, body: html`${filters}
     ${rows.length ? html`<div class="table-wrap"><table class="dt" id="consumption"><thead><tr><th>${t(`wh.by.${q.by}`)}</th><th class="num">${t('common.quantity')}</th><th class="num">${t('inv.value')}</th><th class="num">${t('wh.woCount')}</th></tr></thead><tbody>
       ${rows.map((r) => html`<tr><td>${label(r)}</td><td class="num mono">${i18n.num(r.qty)}</td><td class="num">${i18n.money(r.value)}</td><td class="num">${i18n.num(r.wos)}</td></tr>`)}</tbody></table></div>` : html`<div class="empty-state">${t('wh.noConsumption')}</div>`}
@@ -156,7 +156,7 @@ export const actions = {
     const { repo, t } = app;
     const q = curQuery();
     const rows = mvFilter(app, { kind: q.kind || '', wh: q.wh || '', part: q.part || '', from: q.from || '', to: q.to || '' });
-    downloadCsv('stock-movements.csv', [['date', 'kind', 'partNumber', 'part', 'warehouse', 'qty', 'unitCost', 'workOrder', 'asset', 'position', 'plant', 'purchaseOrder', 'reason', 'user'],
+    deliverCsv(app, 'stock-movements.csv', [['date', 'kind', 'partNumber', 'part', 'warehouse', 'qty', 'unitCost', 'workOrder', 'asset', 'position', 'plant', 'purchaseOrder', 'reason', 'user'],
       ...rows.map((m) => { const p = repo.get('parts', m.partId); return [m.at, t(`inv.kinds.${m.kind}`), p?.partNumber, p?.name, repo.get('warehouses', m.warehouseId)?.code, m.qty, m.unitCost,
         repo.get('workOrders', m.workOrderId)?.number || '', repo.get('equipment', m.equipmentId)?.assetCode || '', repo.get('positions', m.positionId)?.code || '', repo.get('positions', m.siteId)?.code || '', repo.get('purchaseOrders', m.purchaseOrderId)?.number || '', m.reason || '', userName(app, m.createdBy)]; })]);
   },
@@ -167,7 +167,7 @@ export const actions = {
     const by = ['part', 'site', 'model'].includes(q.by) ? q.by : 'part';
     const rows = consumption(repo, { from: q.from || `${Number(today.slice(0, 4)) - 1}${today.slice(4)}`, to: q.to || today, siteId: q.site || null, groupBy: by });
     const name = (k) => (by === 'site' ? repo.get('positions', k)?.code : by === 'model' ? (repo.get('models', k) ? `${repo.get('models', k).manufacturer} ${repo.get('models', k).model}` : t('wh.noUnit')) : repo.get('parts', k)?.partNumber) || k;
-    downloadCsv(`consumption-${by}.csv`, [[by, 'qty', 'value', 'workOrders'], ...rows.map((r) => [name(r.key), r.qty, r.value, r.wos])]);
+    deliverCsv(app, `consumption-${by}.csv`, [[by, 'qty', 'value', 'workOrders'], ...rows.map((r) => [name(r.key), r.qty, r.value, r.wos])]);
   },
   async newWarehouse(app) {
     const { t, repo } = app;
