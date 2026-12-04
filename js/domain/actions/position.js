@@ -7,6 +7,7 @@ export const EDITABLE = {
   mppt: ['name', 'notes'],
   string: ['name', 'notes'],
   module: ['notes'],
+  device: ['name', 'notes'],
 };
 
 export const update = {

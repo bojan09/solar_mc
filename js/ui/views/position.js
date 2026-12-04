@@ -16,6 +16,7 @@ import { inspectionTable, newInspectionDialog } from './inspections.js';
 import { PM_TARGET_KINDS } from '../../domain/pm.js';
 import { INS_TARGET_KINDS } from '../../domain/inspections.js';
 import { replaceDialog, installDialog } from './equipmentActions.js';
+import { isStation } from '../../domain/stations.js';
 
 const UNIT_KINDS = ['inverter', 'module', 'device'];
 
@@ -26,6 +27,7 @@ export function render(app, { id }, query) {
   const p = repo.get('positions', id);
   if (!p) return notFound(app);
   if (p.kind === 'site' || p.kind === 'block') { queueMicrotask(() => location.replace(hrefFor(p))); return ''; }
+  if (isStation(repo, p)) { queueMicrotask(() => location.replace(`#/stations/${p.id}${location.hash.includes('?') ? `?${location.hash.split('?')[1]}` : ''}`)); return ''; }
   const eq = H.currentEquipment(repo, p.id);
   const m = eq && repo.get('models', eq.modelId);
   const kids = H.childrenOf(repo, p.id);

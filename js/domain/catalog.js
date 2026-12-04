@@ -24,7 +24,7 @@ export const DEFAULT_TYPES = [
     f('efficiency', 'Ефикасност', 'Efficiency', 'number', { unit: '%' }), f('voc', 'Voc', 'Voc', 'number', { unit: 'V' }), f('isc', 'Isc', 'Isc', 'number', { unit: 'A' }), warranty, price,
     f('flashPmax', 'Flash-тест Pmax', 'Flash-test Pmax', 'number', { unit: 'W', scope: 'unit', core: true }),
   ] },
-  { id: 'type_transformer', name: 'Трансформатор', nameEn: 'Transformer', category: 'conversion', prefix: 'TRF', positionKind: 'device', fields: [
+  { id: 'type_transformer', name: 'Трансформатор', nameEn: 'Transformer', category: 'conversion', prefix: 'TRF', positionKind: 'device', station: true, fields: [
     f('ratedKva', 'Номинална моќност', 'Rated power', 'number', { unit: 'kVA', required: true }), f('primaryKv', 'Примарен напон', 'Primary voltage', 'number', { unit: 'kV' }),
     f('secondaryV', 'Секундарен напон', 'Secondary voltage', 'number', { unit: 'V' }), f('vectorGroup', 'Спрега', 'Vector group', 'text'),
     f('cooling', 'Ладење', 'Cooling', 'select', { options: ['ONAN', 'ONAF', 'AN (сув)'] }), warranty, price,

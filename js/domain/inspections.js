@@ -3,7 +3,7 @@ import { siteOf } from './hierarchy.js';
 export const INS_STATUSES = ['assigned', 'in_progress', 'submitted', 'reviewed'];
 export const INS_OPEN = ['assigned', 'in_progress'];
 export const RESULTS = ['pass', 'fail', 'na'];
-export const INS_TARGET_KINDS = ['site', 'block', 'inverter', 'string', 'module'];
+export const INS_TARGET_KINDS = ['site', 'block', 'inverter', 'device', 'string', 'module'];
 export const INS_KINDS = ['routine', 'preventive'];
 // Plant / block walk-downs are routine; equipment checks are preventive (V2.10).
 export const defaultInsKind = (targetKind) => (['site', 'block'].includes(targetKind) ? 'routine' : 'preventive');

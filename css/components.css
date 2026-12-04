@@ -11,7 +11,7 @@
 @media (pointer: coarse) { .btn { min-height: 44px; } .btn-icon { width: 44px; } }
 
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow-1); padding: var(--sp-4); min-width: 0; }
-.card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-3); }
+.card-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); margin-bottom: var(--sp-3); }
 .card-head h2 { display: flex; align-items: center; gap: var(--sp-2); }
 .card.flush { padding: 0; overflow: hidden; }
 .card.flush > .card-head { padding: var(--sp-3) var(--sp-4) 0; }

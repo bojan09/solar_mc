@@ -35,7 +35,7 @@ export const installation = (ctx, equipmentId, positionId, reason) => ({
   id: ctx.newId('ins'), equipmentId, positionId, from: ctx.now, to: null, reason, endReason: null, ...meta(ctx),
 });
 
-function validateNewUnit(ctx, pos, { modelId, serial, cost, specs }) {
+export function validateNewUnit(ctx, pos, { modelId, serial, cost, specs }) {
   const m = ctx.repo.get('models', modelId);
   if (!m || !fitsPosition(ctx.repo, m, pos)) return 'model_mismatch';
   const type = ctx.repo.get('equipmentTypes', m.typeId);

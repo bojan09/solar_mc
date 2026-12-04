@@ -1,6 +1,8 @@
 import * as dashboard from './views/dashboard.js';
 import * as sites from './views/sites.js';
 import * as site from './views/site.js';
+import * as stations from './views/stations.js';
+import * as station from './views/station.js';
 import * as block from './views/block.js';
 import * as equipment from './views/equipment.js';
 import * as position from './views/position.js';
@@ -54,6 +56,8 @@ export const ROUTES = [
   { path: '/sites', view: sites, nav: 'sites' },
   { path: '/sites/:id', view: site, nav: 'sites' },
   { path: '/blocks/:id', view: block, nav: 'sites' },
+  { path: '/stations', view: stations, nav: 'stations' },
+  { path: '/stations/:id', view: station, nav: 'stations' },
   { path: '/equipment', view: equipment, nav: 'equipment' },
   { path: '/positions/:id', view: position, nav: 'equipment' },
   { path: '/units/:id', view: unit, nav: 'equipment' },
@@ -103,7 +107,7 @@ export const ROUTES = [
 // Only modules that exist are listed; later milestones append entries (no dead links).
 export const NAV = [
   { group: 'overview', items: [{ key: 'dashboard', href: '#/', icon: 'layout-dashboard' }] },
-  { group: 'assets', items: [{ key: 'sites', href: '#/sites', icon: 'map-pin' }, { key: 'equipment', href: '#/equipment', icon: 'cpu' }, { key: 'scan', href: '#/scan', icon: 'qr-code' }, { key: 'qrLabels', href: '#/qr', icon: 'printer', cap: 'editRecords' }, { key: 'imports', href: '#/imports', icon: 'upload', cap: 'importData' }, { key: 'documents', href: '#/documents', icon: 'file-text' }] },
+  { group: 'assets', items: [{ key: 'sites', href: '#/sites', icon: 'map-pin' }, { key: 'equipment', href: '#/equipment', icon: 'cpu' }, { key: 'stations', href: '#/stations', icon: 'zap' }, { key: 'scan', href: '#/scan', icon: 'qr-code' }, { key: 'qrLabels', href: '#/qr', icon: 'printer', cap: 'editRecords' }, { key: 'imports', href: '#/imports', icon: 'upload', cap: 'importData' }, { key: 'documents', href: '#/documents', icon: 'file-text' }] },
   { group: 'maintenance', items: [{ key: 'myWork', href: '#/my', icon: 'clipboard-check', cap: 'updateWO' }, { key: 'workOrders', href: '#/work-orders', icon: 'wrench' }, { key: 'faults', href: '#/faults', icon: 'alert-triangle' }, { key: 'report', href: '#/faults/new', icon: 'plus-circle', cap: 'reportFault', fieldOnly: true }, { key: 'pm', href: '#/maintenance', icon: 'calendar-check' }, { key: 'inspections', href: '#/inspections', icon: 'clipboard-list' }, { key: 'approvals', href: '#/approvals', icon: 'user-check' }] },
   { group: 'supply', items: [{ key: 'inventory', href: '#/inventory', icon: 'package' }, { key: 'suppliers', href: '#/suppliers', icon: 'truck', cap: 'viewPurchasing' }, { key: 'purchaseOrders', href: '#/purchase-orders', icon: 'shopping-cart', cap: 'viewPurchasing' }] },
   { group: 'insights', items: [{ key: 'reliability', href: '#/reliability', icon: 'activity' }, { key: 'costs', href: '#/costs', icon: 'clipboard-list', cap: 'viewCosts' }, { key: 'activity', href: '#/activity', icon: 'activity', cap: 'viewAudit' }] },
@@ -111,7 +115,7 @@ export const NAV = [
 ];
 
 // Field roles (V2.11) see only these menu entries; other pages stay reachable by link.
-export const FIELD_NAV = ['myWork', 'workOrders', 'inspections', 'equipment', 'documents', 'scan', 'report'];
+export const FIELD_NAV = ['myWork', 'workOrders', 'inspections', 'equipment', 'stations', 'documents', 'scan', 'report'];
 
 export const BOTTOM_FIELD = [
   { key: 'myWork', href: '#/my', icon: 'clipboard-check', nav: 'myWork' },
