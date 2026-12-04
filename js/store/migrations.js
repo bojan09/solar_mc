@@ -5,7 +5,7 @@ import { normaliseDoc } from '../domain/documents.js';
 import { normaliseNotification } from '../domain/notifications.js';
 import { PROBLEM_CATEGORY } from '../domain/taxonomy.js';
 import { withDemoPin } from '../domain/auth.js';
-import { DEFAULT_ROLES } from '../domain/permissions.js';
+import { DEFAULT_ROLES, RETIRED_ROLES } from '../domain/permissions.js';
 import { DEFAULT_DEPARTMENTS, EMPLOYEE_DEFAULTS } from '../domain/org.js';
 import { DEFAULT_TYPES, assignAssetCodes } from '../domain/catalog.js';
 import { buildTopology } from '../seed/topology.js';
@@ -152,6 +152,27 @@ MIGRATIONS.push({ version: 16, name: 'cost report capability', up(repo) {
     const roles = structuredClone(org.settings?.roles || {});
     for (const r of ['management', 'maintenance_manager', 'maintenance_coordinator', 'admin']) if (roles[r] && !roles[r].caps.includes('viewCosts')) roles[r].caps.push('viewCosts');
     repo.put('orgs', { ...org, settings: { ...org.settings, roles } });
+  }
+} });
+MIGRATIONS.push({ version: 17, name: 'three roles: owner, technician, viewer', up(repo) {
+  for (const org of repo.all('orgs')) {
+    const roles = structuredClone(org.settings?.roles || {});
+    for (const r of Object.keys(RETIRED_ROLES)) delete roles[r];
+    roles.admin = structuredClone(DEFAULT_ROLES.admin);
+    roles.viewer = roles.viewer || structuredClone(DEFAULT_ROLES.viewer);
+    const tech = roles.technician || structuredClone(DEFAULT_ROLES.technician);
+    for (const c of DEFAULT_ROLES.technician.caps) if (!tech.caps.includes(c)) tech.caps.push(c);
+    roles.technician = tech;
+    const rules = structuredClone(org.settings?.notificationRules || {});
+    for (const r of Object.keys(RETIRED_ROLES)) delete rules[r];
+    repo.put('orgs', { ...org, settings: { ...org.settings, roles, notificationRules: rules } });
+  }
+  for (const u of repo.all('users')) if (RETIRED_ROLES[u.role]) repo.put('users', { ...u, role: RETIRED_ROLES[u.role] });
+  // Access lists only ever shrink: removed roles are dropped; an emptied list (which would mean "everyone") becomes owner-only.
+  for (const d of repo.all('documents')) {
+    if (!(d.roles || []).some((r) => RETIRED_ROLES[r])) continue;
+    const kept = d.roles.filter((r) => !RETIRED_ROLES[r]);
+    repo.put('documents', { ...d, roles: kept.length ? kept : ['admin'] });
   }
 } });
 export const SCHEMA_VERSION = MIGRATIONS.at(-1).version;

@@ -19,7 +19,7 @@ import { DEFAULT_DEPARTMENTS } from '../domain/org.js';
 
 // SYNTHETIC DEMO DATA. Parameters are realistic for North Macedonian C&I / small-utility PV,
 // but no record represents a real asset. Replace with ingestion of real exports later (see docs/gaps.md).
-export const SEED_VERSION = 18;
+export const SEED_VERSION = 19;
 export const ORG_ID = 'org_sonce';
 const ADMIN = 'usr_admin';
 const STRING_LEN = 22;
@@ -46,10 +46,10 @@ const USERS = [
   { key: 'e2', name: 'Горан Николовски', role: 'technician', email: 'g.nikolovski@sonce.example', phone: '+389 70 100 202', active: true, employeeNo: 'E-012', jobTitle: 'Техничар за одржување', departmentId: 'dep_om', sites: ['SR01', 'BT01'] },
   { key: 'e3', name: 'Елена Димитрова', role: 'technician', email: 'e.dimitrova@sonce.example', phone: '+389 70 100 203', active: true, employeeNo: 'E-013', jobTitle: 'Електротехничар', departmentId: 'dep_om', sites: ['ST01', 'KV01'] },
   { key: 'e4', name: 'Стефан Илиевски', role: 'technician', email: 's.ilievski@sonce.example', phone: '+389 70 100 204', active: false, employeeNo: 'E-014', jobTitle: 'Техничар за одржување', departmentId: 'dep_om', sites: [], deactivatedReason: 'Заминат од компанијата' },
-  { key: 'mm1', name: 'Дејан Ристовски', role: 'maintenance_manager', email: 'd.ristovski@sonce.example', phone: '+389 70 100 210', active: true, employeeNo: 'E-005', jobTitle: 'Раководител на одржување', departmentId: 'dep_om', sites: ['SK01', 'BT01', 'ST01', 'KV01', 'SR01'] },
-  { key: 'mc1', name: 'Ана Стојановска', role: 'maintenance_coordinator', email: 'a.stojanovska@sonce.example', phone: '+389 70 100 211', active: true, employeeNo: 'E-006', jobTitle: 'Координатор на одржување', departmentId: 'dep_om', sites: ['SK01', 'BT01', 'ST01', 'KV01', 'SR01'] },
-  { key: 'wh1', name: 'Бојан Митревски', role: 'warehouse_manager', email: 'b.mitrevski@sonce.example', phone: '+389 70 100 220', active: true, employeeNo: 'E-021', jobTitle: 'Магационер', departmentId: 'dep_wh', sites: [] },
-  { key: 'mg1', name: 'Ивана Ангеловска', role: 'management', email: 'i.angelovska@sonce.example', phone: '+389 70 100 230', active: true, employeeNo: 'E-002', jobTitle: 'Финансиски директор', departmentId: 'dep_mgmt', sites: [] },
+  { key: 'mm1', name: 'Дејан Ристовски', role: 'technician', email: 'd.ristovski@sonce.example', phone: '+389 70 100 210', active: true, employeeNo: 'E-005', jobTitle: 'Раководител на одржување', departmentId: 'dep_om', sites: ['SK01', 'BT01', 'ST01', 'KV01', 'SR01'] },
+  { key: 'mc1', name: 'Ана Стојановска', role: 'technician', email: 'a.stojanovska@sonce.example', phone: '+389 70 100 211', active: true, employeeNo: 'E-006', jobTitle: 'Координатор на одржување', departmentId: 'dep_om', sites: ['SK01', 'BT01', 'ST01', 'KV01', 'SR01'] },
+  { key: 'wh1', name: 'Бојан Митревски', role: 'technician', email: 'b.mitrevski@sonce.example', phone: '+389 70 100 220', active: true, employeeNo: 'E-021', jobTitle: 'Магационер', departmentId: 'dep_wh', sites: [] },
+  { key: 'mg1', name: 'Ивана Ангеловска', role: 'viewer', email: 'i.angelovska@sonce.example', phone: '+389 70 100 230', active: true, employeeNo: 'E-002', jobTitle: 'Финансиски директор', departmentId: 'dep_mgmt', sites: [] },
   { key: 'v1', name: 'Никола Јовановски', role: 'viewer', email: 'n.jovanovski@sonce.example', phone: '+389 70 100 240', active: true, employeeNo: 'E-031', jobTitle: 'Надворешен ревизор', departmentId: 'dep_mgmt', sites: [] },
 ];
 

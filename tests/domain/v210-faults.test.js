@@ -36,7 +36,7 @@ test('three panel faults → one WO on their string, priority floored by severit
   const ps = panels(repo, s).slice(0, 3);
   const ids = ps.map((p, i) => report(f, p, { severity: i === 1 ? 'critical' : 'major' }).result.id);
   assert.equal(commonAncestor(repo, ps.map((p) => p.id)), s.id);
-  assert.ok(repo.all('notifications').some((n) => n.event === 'fault.critical' && n.userId === 'usr_mc1'));
+  assert.ok(repo.all('notifications').some((n) => n.event === 'fault.critical' && n.userId === 'usr_admin'));
   assert.equal(d.dispatch('fault.createWo', { faultIds: ids }, repo.get('users', 'usr_v1')).error, 'forbidden');
   const r = d.dispatch('fault.createWo', { faultIds: ids, assigneeId: emp.id }, admin);
   assert.ok(r.ok, r.error);
@@ -54,7 +54,7 @@ test('three panel faults → one WO on their string, priority floored by severit
   d.dispatch('wo.addLabour', { woId: wo.id, userId: emp.id, hours: 3 }, emp);
   assert.ok(d.dispatch('wo.transition', { woId: wo.id, to: 'completed', completionNote: NOTE }, emp).ok);
   assert.ok(ids.every((id) => repo.get('faults', id).status === 'wo_created'), 'completed is not closed yet');
-  assert.ok(d.dispatch('wo.verify', { woId: wo.id }, repo.get('users', 'usr_mc1')).ok);
+  assert.ok(d.dispatch('wo.verify', { woId: wo.id }, admin).ok);
   assert.ok(ids.every((id) => repo.get('faults', id).status === 'resolved' && repo.get('faults', id).resolvedAt));
 });
 
@@ -85,7 +85,7 @@ test('critical fault with faultRule auto creates its WO immediately; dispatcher 
   assert.ok(r.result.woId);
   assert.equal(repo.get('workOrders', r.result.woId).priority, 'high');
   assert.equal(H.currentEquipment(repo, f.inv.id).status, 'not_working');
-  const m = repo.get('users', 'usr_mc1');
+  const m = repo.get('users', 'usr_admin');
   const r2 = report(f, f.inv, { severity: 'minor', createWo: true, assigneeId: f.emp.id }, m);
   assert.ok(r2.result.woId);
   assert.equal(repo.get('workOrders', r2.result.woId).assigneeId, f.emp.id);
@@ -146,7 +146,7 @@ test('seed and migration v11: historic failed inspection items are faults linked
   for (const r of Object.values(roles)) r.caps = r.caps.filter((c) => c !== 'reportFault');
   repo.put('orgs', { ...org, settings: { ...org.settings, roles } });
   repo.put('meta', { id: 'schemaVersion', value: 10 });
-  assert.deepEqual(migrate(repo), [11, 12, 13, 14, 15, 16]);
+  assert.deepEqual(migrate(repo), [11, 12, 13, 14, 15, 16, 17]);
   assert.equal(repo.where('faults', (x) => x.source === 'inspection').length, fromIns.length);
   assert.ok(repo.all('orgs')[0].settings.roles.technician.caps.includes('reportFault'));
   assert.ok(!repo.all('orgs')[0].settings.roles.viewer.caps.includes('reportFault'));

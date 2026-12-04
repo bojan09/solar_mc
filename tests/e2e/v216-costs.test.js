@@ -73,7 +73,7 @@ test('admin: report, filters in the URL, drill-down, exports', async () => {
 });
 
 test('unit and plant pages show the cost card with a link to the filtered report', async () => {
-  const { page, ctx, errors } = await open({}, { user: 'usr_mg1' });
+  const { page, ctx, errors } = await open({}, { user: 'usr_admin' });
   const unit = await ev(page, () => { const r = window.__app.repo; const w = r.all('workOrders').find((x) => x.equipmentId && r.where('costLines', (c) => c.workOrderId === x.id).length); return { id: w.equipmentId, code: r.get('equipment', w.equipmentId).assetCode }; });
   await page.goto(`${base}#/units/${unit.id}`);
   await page.waitForSelector('.card:has(h2:has-text("Maintenance cost"))');

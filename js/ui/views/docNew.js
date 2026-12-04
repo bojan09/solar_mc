@@ -14,7 +14,7 @@ export const title = (app) => app.t('docs.newTitle');
 export function rolesField(app, selected) {
   const { t } = app;
   return html`<fieldset class="field role-checks"><legend>${t('docs.access')}</legend><small class="muted">${t('docs.accessHelp')}</small>
-    <div class="check-list">${ROLE_IDS.filter((r) => r !== 'admin').map((r) => html`<label class="check"><input type="checkbox" name="roles" value="${r}" ${selected.includes(r) ? 'checked' : ''}><span>${t(`role.${r}`)}</span></label>`)}</div></fieldset>`;
+    <div class="check-list">${ROLE_IDS.map((r) => html`<label class="check"><input type="checkbox" name="roles" value="${r}" ${selected.includes(r) ? 'checked' : ''}><span>${t(`role.${r}`)}</span></label>`)}</div></fieldset>`;
 }
 
 export function render(app, _, query) {

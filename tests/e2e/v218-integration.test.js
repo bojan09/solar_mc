@@ -29,7 +29,7 @@ async function open(opts = {}, { lang = 'en', user = 'usr_admin' } = {}) {
   return { page, ctx, errors };
 }
 const ev = (page, fn, arg) => page.evaluate(fn, arg);
-const ROLES = [['usr_admin', 'admin'], ['usr_mm1', 'maintenance_manager'], ['usr_mc1', 'maintenance_coordinator'], ['usr_mg1', 'management'], ['usr_e1', 'technician'], ['usr_wh1', 'warehouse_manager'], ['usr_v1', 'viewer']];
+const ROLES = [['usr_admin', 'admin'], ['usr_e1', 'technician'], ['usr_v1', 'viewer']];
 
 // Visits every route with real sample ids and reports problems, entirely inside the page.
 async function sweep(page, paths, mobile) {

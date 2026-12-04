@@ -25,10 +25,12 @@ test('delivery: assignment reaches the assignee; recipients come from the role m
   assert.equal(d.dispatch('wo.assign', { woId: wo, assigneeId: emp.id }, admin).ok, true);
   const a = ev(f, 'wo.assigned', emp.id)[0];
   assert.deepEqual([a.category, a.count, a.readAt], ['assignments', 1, null]);
-  // Matrix: coordinators switched off for woStatus → no longer a recipient (admin cannot be switched off).
-  const coord = repo.all('users').find((u) => u.role === 'maintenance_coordinator');
+  // Matrix: a technician the owner made a dispatcher stops receiving woStatus once the technician row is switched off (the owner cannot be switched off).
+  const lead = repo.get('users', 'usr_e2');
+  assert.equal(d.dispatch('employee.setOverrides', { userId: lead.id, overrides: { assignWO: true } }, admin).ok, true);
+  const coord = lead;
   assert.ok(recipientsFor(repo, 'woStatus').some((u) => u.id === coord.id));
-  assert.equal(d.dispatch('notif.rules', { roleId: 'maintenance_coordinator', category: 'woStatus', enabled: false }, admin).ok, true);
+  assert.equal(d.dispatch('notif.rules', { roleId: 'technician', category: 'woStatus', enabled: false }, admin).ok, true);
   assert.ok(!recipientsFor(repo, 'woStatus').some((u) => u.id === coord.id));
   assert.equal(d.dispatch('notif.rules', { roleId: 'admin', category: 'woStatus', enabled: false }, admin).error, 'invalid_role');
   assert.equal(d.dispatch('notif.rules', { roleId: 'technician', category: 'nope', enabled: false }, admin).error, 'invalid_category');
@@ -119,7 +121,7 @@ test('migration v15 adds category, dedupe key and count', () => {
   const repo = createRepo();
   repo.put('meta', { id: 'schemaVersion', value: 14 });
   repo.put('notifications', { id: 'n1', userId: 'u', event: 'stock.low', title: { key: 'notify.lowStock', params: {} }, link: '#/parts/p', at: '2026-01-01T00:00:00Z', readAt: null });
-  assert.deepEqual(migrate(repo), [15, 16]);
+  assert.deepEqual(migrate(repo), [15, 16, 17]);
   const n = repo.get('notifications', 'n1');
   assert.deepEqual([n.category, n.dedupeKey, n.count], ['inventory', 'stock.low|#/parts/p|u', 1]);
   assert.deepEqual(normaliseNotification(n), n);

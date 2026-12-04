@@ -18,7 +18,7 @@ test('accept / decline: assignee only; decline needs a reason, unassigns and ale
   assert.ok(f.d.dispatch('wo.decline', { woId: id, reason: 'On leave this week' }, f.emp).ok);
   const wo = f.repo.get('workOrders', id);
   assert.deepEqual([wo.status, wo.assigneeId, wo.declineReason], ['open', null, 'On leave this week']);
-  assert.ok(f.repo.all('notifications').some((n) => n.event === 'wo.declined' && n.userId === 'usr_mc1'));
+  assert.ok(f.repo.all('notifications').some((n) => n.event === 'wo.declined' && n.userId === 'usr_admin'));
   f.d.dispatch('wo.assign', { woId: id, assigneeId: f.emp2.id }, f.admin);
   assert.ok(f.d.dispatch('wo.accept', { woId: id }, f.emp2).ok);
   assert.equal(f.repo.get('workOrders', id).status, 'accepted');
@@ -29,9 +29,9 @@ test('accept / decline: assignee only; decline needs a reason, unassigns and ale
 
 test('verification: completed → closed by a verifier other than the assignee; rework goes back with a reason', async () => {
   const f = await fixture();
-  const mc = U(f, 'usr_mc1'), mm = U(f, 'usr_mm1');
+  const mc = f.admin, mm = { ...f.admin, id: 'usr_admin_b' };
   const settings = f.repo.all('orgs')[0].settings;
-  assert.ok(can(mc, 'verifyWO', settings) && can(mm, 'verifyWO', settings) && !can(f.emp, 'verifyWO', settings));
+  assert.ok(can(mc, 'verifyWO', settings) && !can(f.emp, 'verifyWO', settings));
   const id = create(f).result.id;
   readyToComplete(f, id);
   assert.ok(f.d.dispatch('wo.transition', { woId: id, to: 'completed', completionNote: NOTE }, f.emp).ok);
@@ -44,7 +44,7 @@ test('verification: completed → closed by a verifier other than the assignee; 
   assert.ok(f.d.dispatch('wo.transition', { woId: id, to: 'completed', completionNote: NOTE }, f.emp).ok);
   assert.ok(f.d.dispatch('wo.verify', { woId: id, note: 'Checked on site' }, mc).ok);
   wo = f.repo.get('workOrders', id);
-  assert.deepEqual([wo.status, wo.verifiedBy, wo.verificationNote], ['closed', 'usr_mc1', 'Checked on site']);
+  assert.deepEqual([wo.status, wo.verifiedBy, wo.verificationNote], ['closed', 'usr_admin', 'Checked on site']);
   assert.ok(wo.closedAt && DONE.includes(wo.status));
   assert.equal(f.d.dispatch('wo.comment', { woId: id, text: 'ok' }, f.emp).ok, true);
   assert.equal(f.d.dispatch('wo.update', { woId: id, changes: { findings: 'x' } }, f.emp).error, 'wo_locked');
@@ -141,10 +141,10 @@ test('migration v9: on_hold → waiting_parts, categories, verifyWO for manager 
   for (const r of Object.values(roles)) r.caps = r.caps.filter((c) => c !== 'verifyWO');
   repo.put('orgs', { ...org, settings: { ...org.settings, roles } });
   repo.put('meta', { id: 'schemaVersion', value: 8 });
-  assert.deepEqual(migrate(repo), [9, 10, 11, 12, 13, 14, 15, 16]);
+  assert.deepEqual(migrate(repo), [9, 10, 11, 12, 13, 14, 15, 16, 17]);
   const m = repo.get('workOrders', id);
   assert.deepEqual([m.status, m.waitReason, m.requiredParts, 'holdReason' in m], ['waiting_parts', 'Fan on order', [], false]);
   assert.equal(repo.get('failureCodes', 'P08').category, 'communication');
-  assert.ok(repo.all('orgs')[0].settings.roles.maintenance_coordinator.caps.includes('verifyWO'));
+  assert.ok(repo.all('orgs')[0].settings.roles.admin.caps.includes('verifyWO') && !('maintenance_coordinator' in repo.all('orgs')[0].settings.roles));
   assert.deepEqual(migrate(repo), []);
 });

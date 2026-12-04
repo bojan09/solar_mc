@@ -133,7 +133,7 @@ test('cancel skips the occurrence; skip and createWo guards', async () => {
   assert.equal(repo.get('pmOccurrences', occ.id).skipReason, 'Plant shut down by the DSO');
   const up = earliestUpcoming(f);
   assert.equal(d.dispatch('pm.skip', { occurrenceId: up.id }, admin).error, 'reason_required');
-  assert.equal(d.dispatch('pm.skip', { occurrenceId: up.id, reason: 'x' }, emp).error, 'forbidden');
+  assert.equal(d.dispatch('pm.skip', { occurrenceId: up.id, reason: 'x' }, repo.get('users', 'usr_v1')).error, 'forbidden');
   const r = d.dispatch('pm.createWo', { occurrenceId: up.id }, emp);
   assert.equal(r.ok, true);
   assert.equal(repo.get('pmOccurrences', up.id).status, 'wo_created');
@@ -149,7 +149,7 @@ test('templates validate; apply schedules matching positions once; deactivating 
   assert.equal(d.dispatch('pmTemplate.create', { ...base, name: 'X' }, admin).error, 'name_required');
   assert.equal(d.dispatch('pmTemplate.create', { ...base, interval: { n: 0, unit: 'month' } }, admin).error, 'invalid_interval');
   assert.equal(d.dispatch('pmTemplate.create', { ...base, tasks: [' ', ''] }, admin).error, 'tasks_required');
-  assert.equal(d.dispatch('pmTemplate.create', base, emp).error, 'forbidden');
+  assert.equal(d.dispatch('pmTemplate.create', base, repo.get('users', 'usr_v1')).error, 'forbidden');
   const tpl = repo.get('pmTemplates', d.dispatch('pmTemplate.create', base, admin).result.id);
   assert.deepEqual(tpl.tasks, ['Thermal image of AC terminals']);
   const invs = repo.all('positions').filter((p) => p.kind === 'inverter').slice(0, 3).map((p) => p.id);

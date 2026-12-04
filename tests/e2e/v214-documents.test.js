@@ -93,12 +93,14 @@ test('restricted contract is invisible to a technician (list, search, direct lin
   assert.deepEqual(await t.page.$$eval('.doc-kind option', (o) => o.map((x) => x.value)), ['inspection_report']);
   assert.deepEqual(t.errors, []);
   await t.ctx.close();
-  const m = await open({}, { user: 'usr_mg1' }).catch(() => null);
-  if (m) {
-    await go(m.page, '#/documents', 'table.dt');
-    assert.ok(await m.page.locator('table.dt tbody tr:has-text("Договор за одржување")').count() > 0);
-    await m.ctx.close();
-  }
+  const m = await open({}, { user: 'usr_admin' });
+  await go(m.page, '#/documents', 'table.dt');
+  assert.ok(await m.page.locator('table.dt tbody tr:has-text("Договор за одржување")').count() > 0, 'the owner sees restricted contracts');
+  await m.ctx.close();
+  const v = await open({}, { user: 'usr_mg1' });
+  await go(v.page, '#/documents', 'table.dt');
+  assert.equal(await v.page.locator('table.dt tbody tr:has-text("Договор за одржување")').count(), 0, 'a viewer does not');
+  await v.ctx.close();
 });
 
 test('Macedonian mobile library has no horizontal overflow; dashboard lists expiring documents', async () => {

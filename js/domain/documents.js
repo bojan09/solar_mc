@@ -10,7 +10,7 @@ export const DOC_MIME = /^data:(application\/pdf|image\/png|image\/jpeg|image\/w
 const DXF_MIME = /^data:(application\/dxf|image\/vnd\.dxf|image\/x-dxf|application\/octet-stream|text\/plain|);base64,/;
 export const MAX_DOC_BYTES = 5 * 1024 * 1024;
 export const EXPIRING_DAYS = 60;
-export const RESTRICTED_DEFAULT = { contract: ['admin', 'management'] };
+export const RESTRICTED_DEFAULT = { contract: ['admin'] };
 const LEGACY_KINDS = { report: 'maintenance_report' };
 
 export const docCap = (kind) => (kind === 'photo' ? 'uploadPhotos' : kind === 'inspection_report' ? 'uploadInspectionReports' : 'uploadDocs');

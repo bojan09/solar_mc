@@ -62,9 +62,9 @@ test('employee lifecycle: create → change role → deactivate with reason → 
   await toast(page, 'Employee created');
   await page.waitForSelector('h1:text-is("Петар Тестовски")');
   await page.click('button[data-action="role"]');
-  await page.selectOption('#f-role', 'maintenance_coordinator');
+  await page.selectOption('#f-role', 'viewer');
   await submitDialog(page);
-  await page.waitForSelector('.page-head .sub:has-text("Maintenance coordinator")');
+  await page.waitForSelector('.page-head .sub:has-text("Viewer")');
   await page.click('button[data-action="toggleActive"]');
   await page.fill('#f-reason', 'Probationary period ended');
   await submitDialog(page);

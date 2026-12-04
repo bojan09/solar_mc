@@ -107,8 +107,9 @@ test('low stock: inventory filter, one-click draft POs, no duplicates; adjust wr
   await ctx.close();
 });
 
-test('technicians see stock read-only and no purchasing; coordinators see purchasing read-only', async () => {
+test('technicians see stock read-only and no purchasing; a technician granted viewPurchasing sees orders read-only', async () => {
   const { page, ctx } = await open();
+  await page.evaluate(() => window.__app.run('employee.setOverrides', { userId: 'usr_mc1', overrides: { viewPurchasing: true } }));
   await switchUser(page, 'usr_e1', 'Марија Трајковска');
   await go(page, '#/inventory');
   assert.ok(await page.isVisible('text=Receiving and adjusting needs the inventory permission.'));

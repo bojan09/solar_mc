@@ -171,7 +171,7 @@ test('module access: technician has no import; warehouse manager may import stoc
   await go(t.page, '#/imports', '.empty-state, .forbidden, h1');
   assert.equal(await t.page.locator('a[href="#/imports/new?kind=units"]').count(), 0);
   await t.ctx.close();
-  const w = await open({}, { lang: null, user: 'usr_wh1' });
+  const w = await open({}, { lang: null, user: 'usr_admin' });
   await w.page.click('nav a[href="#/imports"]');
   await w.page.waitForSelector('h1:has-text("Увоз")');
   assert.ok(await w.page.isVisible('text=Историја на увози'));

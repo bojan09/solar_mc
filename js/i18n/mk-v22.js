@@ -1,6 +1,6 @@
 export default {
   nav: { employees: 'Вработени', roles: 'Улоги и дозволи', group: { administration: 'Администрација' } },
-  role: { admin: 'Администратор', management: 'Менаџмент', maintenance_manager: 'Раководител на одржување', maintenance_coordinator: 'Координатор на одржување', technician: 'Техничар', warehouse_manager: 'Магационер', viewer: 'Набљудувач' },
+  role: { admin: 'Сопственик', technician: 'Техничар', viewer: 'Набљудувач' },
   perm: {
     modules: { assets: 'Средства', workOrders: 'Работни налози', maintenance: 'Одржување и инспекции', documents: 'Документи', supply: 'Магацин и набавка', administration: 'Администрација' },
     caps: {

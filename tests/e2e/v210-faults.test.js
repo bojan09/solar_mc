@@ -56,7 +56,7 @@ test('technician reports a panel fault by code with a photo; dispatcher groups p
     await page.waitForSelector('.page-head .sub:has-text("FLT-")');
     assert.ok(await page.isVisible('td:has-text("crack.png"), button:has-text("crack.png")'));
   }
-  await switchUser(page, 'usr_mc1');
+  await switchUser(page, 'usr_admin');
   await go(page, '#/faults?status=new', '#faults');
   for (const code of panels.codes) await page.check(`#faults tr:has(td:text-is("${code}")) input[data-change="fqSel"]`);
   await page.waitForSelector('text=2 selected');

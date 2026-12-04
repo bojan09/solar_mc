@@ -19,7 +19,7 @@ test('seed v17: categories, SK01 SLD with two versions, model manuals, company p
   assert.ok(repo.where('documents', (d) => d.ownerType === 'model' && d.kind === 'manual').length >= 3);
   assert.equal(repo.where('documents', (d) => d.ownerType === 'org' && d.kind === 'procedure').length, 2);
   assert.equal(docExpiry(repo.get('documents', 'doc_sk01_tr1_cert'), '2026-12-03'), 'expiring');
-  for (const c of repo.where('documents', (d) => d.kind === 'contract')) assert.deepEqual(c.roles, ['admin', 'management']);
+  for (const c of repo.where('documents', (d) => d.kind === 'contract')) assert.deepEqual(c.roles, ['admin']);
   assert.equal(docsOf(repo, 'position', sld.ownerId).filter((d) => d.seriesId === sld.id).length, 1, 'panels list the current version only');
 });
 
@@ -28,12 +28,11 @@ test('access: restricted contracts hidden from technicians; actions refuse them'
   const { d, repo, admin, emp } = f;
   const contract = repo.where('documents', (x) => x.kind === 'contract')[0];
   assert.equal(canSee(contract, admin), true);
-  assert.equal(canSee(contract, U(f, 'usr_mg1') || { role: 'management' }), true);
+  assert.equal(canSee(contract, U(f, 'usr_mg1')), false, 'the former management user is now a viewer');
   assert.equal(canSee(contract, emp), false);
   assert.ok(!currentDocs(repo, emp).some((x) => x.id === contract.id));
-  assert.equal(d.dispatch('doc.update', { docId: contract.id, changes: { title: 'x' } }, emp).error, 'forbidden', 'technicians cannot edit documents at all');
-  const coord = { ...emp, id: 'usr_coord_t', role: 'maintenance_coordinator' };
-  assert.equal(d.dispatch('doc.update', { docId: contract.id, changes: { title: 'x' } }, coord).error, 'not_found', 'can edit documents, but not this restricted one');
+  assert.equal(d.dispatch('doc.update', { docId: contract.id, changes: { title: 'x' } }, U(f, 'usr_v1')).error, 'forbidden', 'viewers cannot edit documents at all');
+  assert.equal(d.dispatch('doc.update', { docId: contract.id, changes: { title: 'x' } }, emp).error, 'not_found', 'technicians can edit documents, but not this restricted one');
   assert.equal(d.dispatch('doc.newVersion', { docId: contract.id, name: 'c.pdf', dataUrl: PDF }, emp).error, 'not_found');
 });
 
@@ -47,7 +46,7 @@ test('upload with metadata to a model and to the company library; contracts defa
   assert.deepEqual([doc.title, doc.number, doc.revision, doc.tags, doc.version, doc.current, doc.seriesId], ['wiring', 'EL-9', 'C', ['wiring', 'ac'], 1, true, doc.id]);
   const org = repo.all('orgs')[0];
   const c = d.dispatch('doc.upload', { ownerType: 'org', ownerId: org.id, kind: 'contract', name: 'insurance.pdf', dataUrl: PDF }, admin);
-  assert.deepEqual(repo.get('documents', c.result.id).roles, ['admin', 'management'].filter((x) => x !== 'admin'));
+  assert.deepEqual(repo.get('documents', c.result.id).roles, ['admin']);
   assert.equal(d.dispatch('doc.upload', { ownerType: 'org', ownerId: org.id, kind: 'drawing', name: 'plan.dxf', dataUrl: DXF }, admin).ok, true);
   assert.equal(d.dispatch('doc.upload', { ownerType: 'org', ownerId: org.id, kind: 'drawing', name: 'plan.exe', dataUrl: DXF }, admin).error, 'invalid_doc');
   assert.equal(d.dispatch('doc.upload', { ownerType: 'org', ownerId: org.id, kind: 'drawing', name: 'x.pdf', dataUrl: PDF, roles: ['nobody'] }, admin).error, 'invalid_role');
@@ -81,10 +80,10 @@ test('expiry thresholds and migration v14', () => {
   repo.put('documents', { id: 'a', ownerType: 'position', ownerId: 'p', kind: 'report', name: 'Report 2024.pdf', dataUrl: PDF, createdAt: '2024-01-01' });
   repo.put('documents', { id: 'b', ownerType: 'workOrder', ownerId: 'w', kind: 'photo', name: 'p.jpg', dataUrl: 'data:image/jpeg;base64,AAAA', createdAt: '2024-01-01' });
   repo.put('documents', { id: 'c', ownerType: 'position', ownerId: 'p', kind: 'contract', name: 'C.pdf', dataUrl: PDF, createdAt: '2024-01-01' });
-  assert.deepEqual(migrate(repo), [14, 15, 16]);
+  assert.deepEqual(migrate(repo), [14, 15, 16, 17]);
   const a = repo.get('documents', 'a');
   assert.deepEqual([a.kind, a.title, a.version, a.current, a.seriesId], ['maintenance_report', 'Report 2024', 1, true, 'a']);
   assert.equal(repo.get('documents', 'b').mime, 'image/jpeg');
-  assert.deepEqual(repo.get('documents', 'c').roles, ['admin', 'management']);
+  assert.deepEqual(repo.get('documents', 'c').roles, ['admin']);
   assert.deepEqual(normaliseDoc(a), a, 'idempotent');
 });

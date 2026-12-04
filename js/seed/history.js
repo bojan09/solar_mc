@@ -42,7 +42,7 @@ export function addHistory(S) {
   const siteOf = (p) => { let x = p; while (x.parentId) x = pos.get(x.parentId); return x; };
   const children = (pid) => C.positions.filter((p) => p.parentId === pid);
   const users = C.users.filter((u) => u.active);
-  const techs = users.filter((u) => u.role === 'technician');
+  const techs = users.filter((u) => u.role === 'technician' && /^usr_e\d/.test(u.id));
   const meta = (at, by) => ({ orgId: ORG_ID, createdAt: at, createdBy: by, updatedAt: at, updatedBy: by });
   const audit = (at, actorId, action, wo, key, params = {}, extra = {}) => C.audit.push({
     id: newId('aud'), orgId: ORG_ID, at, actorId, action, entityType: 'workOrder', entityId: wo.id, siteId: wo.siteId,

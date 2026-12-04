@@ -30,7 +30,10 @@ function normMeta(m) {
   for (const k of ['number', 'revision', 'note']) if (k in out) out[k] = String(out[k] || '').trim().slice(0, k === 'note' ? 1000 : 60);
   if ('tags' in out) out.tags = [...new Set(out.tags.map((x) => String(x).trim().toLowerCase()).filter(Boolean))].slice(0, 12);
   if ('validUntil' in out) out.validUntil = out.validUntil || null;
-  if ('roles' in out) out.roles = [...new Set(out.roles)].filter((r) => r !== 'admin');
+  if ('roles' in out) {
+    out.roles = [...new Set(out.roles)];
+    if (out.roles.length > 1) out.roles = out.roles.filter((r) => r !== 'admin'); // owner is implied; ['admin'] alone means owner-only
+  }
   return out;
 }
 function fileError(ctx, kind, name, dataUrl) {

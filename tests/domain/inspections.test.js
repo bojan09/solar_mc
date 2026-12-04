@@ -99,7 +99,7 @@ test('templates: create, items with problem codes, remove; snapshot keeps old in
   const { d, admin, emp, repo } = f;
   assert.equal(d.dispatch('insTemplate.create', { name: 'Tracker check', targetKind: 'mppt' }, admin).error, 'invalid_kind');
   assert.equal(d.dispatch('insTemplate.create', { name: 'Panel close-up', targetKind: 'module' }, admin).ok, true, 'panel-level inspections (decision 2)');
-  assert.equal(d.dispatch('insTemplate.create', { name: 'Tracker check', targetKind: 'block' }, emp).error, 'forbidden');
+  assert.equal(d.dispatch('insTemplate.create', { name: 'Tracker check', targetKind: 'block' }, repo.get('users', 'usr_v1')).error, 'forbidden');
   const t = d.dispatch('insTemplate.create', { name: 'Block thermography', targetKind: 'block' }, admin).result.id;
   const block = repo.all('positions').find((p) => p.kind === 'block');
   assert.equal(d.dispatch('inspection.create', { templateId: t, positionId: block.id, assigneeId: emp.id, dueDate: '2026-12-10' }, admin).error, 'template_empty');

@@ -68,15 +68,16 @@ test('monthly series is contiguous and sums to the total; labour by person; pres
   assert.equal(filtersFromQuery({}, '2026-12-03').range, 'last12');
 });
 
-test('viewCosts: management and maintenance roles, not technicians; migration v16 adds it to stored roles', async () => {
+test('viewCosts: owner only by default (grantable by override); migration v16 adds it to stored roles', async () => {
   const S = { roles: DEFAULT_ROLES };
   const u = (role) => ({ role, active: true });
-  for (const r of ['admin', 'management', 'maintenance_manager', 'maintenance_coordinator']) assert.equal(can(u(r), 'viewCosts', S), true, r);
-  for (const r of ['technician', 'warehouse_manager', 'viewer']) assert.equal(can(u(r), 'viewCosts', S), false, r);
+  assert.equal(can(u('admin'), 'viewCosts', S), true);
+  for (const r of ['technician', 'viewer']) assert.equal(can(u(r), 'viewCosts', S), false, r);
+  assert.equal(can({ ...u('viewer'), permOverrides: { viewCosts: true } }, 'viewCosts', S), true, 'the owner can grant it to a person');
   const repo = createRepo();
   repo.put('meta', { id: 'schemaVersion', value: 15 });
   repo.put('orgs', { id: 'o', settings: { roles: { admin: { caps: ['view'] }, management: { caps: ['view'] }, technician: { caps: ['view'] } } } });
-  assert.deepEqual(migrate(repo), [16]);
+  assert.deepEqual(migrate(repo), [16, 17]);
   const r = repo.get('orgs', 'o').settings.roles;
-  assert.ok(r.management.caps.includes('viewCosts') && r.admin.caps.includes('viewCosts') && !r.technician.caps.includes('viewCosts'));
+  assert.ok(r.admin.caps.includes('viewCosts') && !r.technician.caps.includes('viewCosts') && !('management' in r), 'v16 grants it, v17 retires the management role');
 });

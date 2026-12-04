@@ -89,8 +89,8 @@ test('full lifecycle: accept → permit → start → required part → wait for
   };
   await complete();
   assert.equal(await page.locator('button[data-action="verify"]').count(), 0, 'the assignee cannot verify their own work');
-  // Coordinator sends it back.
-  await switchUser(page, 'usr_mc1');
+  // Owner sends it back.
+  await switchUser(page, 'usr_admin');
   await go(page, '#/work-orders?filter=toVerify', 'table.dt');
   await page.click('.chips button:has-text("To verify")');
   await page.click(`a.mono:has-text("${await page.evaluate((x) => window.__app.repo.get('workOrders', x).number, id)}")`);
@@ -104,7 +104,7 @@ test('full lifecycle: accept → permit → start → required part → wait for
   assert.ok(await page.isVisible('.warn-note:has-text("Fan cover screws missing")'));
   assert.ok(await page.isVisible('.wo-head-meta:has-text("Rework ×1")'));
   await complete();
-  await switchUser(page, 'usr_mc1');
+  await switchUser(page, 'usr_admin');
   await go(page, `#/work-orders/${id}`, '.wo-head');
   await page.click('button[data-action="verify"]');
   await page.fill('#f-note', 'Checked on site');

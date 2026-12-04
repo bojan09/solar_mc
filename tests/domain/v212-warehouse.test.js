@@ -78,7 +78,8 @@ test('low-stock alert fires once when the minimum is crossed, to dispatchers and
   const a = create(f);
   assert.ok(d.dispatch('wo.issuePart', { woId: a, partId: P, qty: 1, warehouseId: 'wh_main' }, admin).ok);
   const first = repo.where('notifications', (n) => n.event === 'stock.low');
-  assert.ok(first.some((n) => n.userId === 'usr_wh1') && first.some((n) => n.userId === 'usr_mc1'));
+  assert.ok(first.some((n) => n.userId === 'usr_admin'), 'owner is alerted');
+  assert.ok(!first.some((n) => n.userId === 'usr_wh1' || n.userId === 'usr_mc1'), 'technicians are not dispatchers');
   assert.ok(d.dispatch('wo.issuePart', { woId: a, partId: P, qty: 1, warehouseId: 'wh_main' }, admin).ok);
   assert.equal(repo.where('notifications', (n) => n.event === 'stock.low').length, first.length, 'already below: no repeat');
 });
@@ -122,7 +123,7 @@ test('migration v10: central warehouse, movements assigned and traced, parts get
   const { compatibleModelIds: _c, ...p } = repo.get('parts', FAN);
   repo.put('parts', p);
   repo.put('meta', { id: 'schemaVersion', value: 9 });
-  assert.deepEqual(migrate(repo), [10, 11, 12, 13, 14, 15, 16]);
+  assert.deepEqual(migrate(repo), [10, 11, 12, 13, 14, 15, 16, 17]);
   const m2 = repo.get('stockMovements', mv.id);
   const wo = repo.get('workOrders', mv.workOrderId);
   assert.deepEqual([m2.warehouseId, m2.siteId, m2.positionId], ['wh_main', wo.siteId, wo.positionId]);

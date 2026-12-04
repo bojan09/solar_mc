@@ -86,13 +86,13 @@ test('admin (Macedonian): bell, matrix on the notifications and roles pages, rul
   await page.goto(`${base}#/notifications`);
   await page.waitForSelector('.ntf-rules table');
   assert.equal(await page.isDisabled('#nr-admin-woStatus'), true);
-  await page.uncheck('#nr-warehouse_manager-inventory');
+  await page.uncheck('#nr-technician-inventory');
   await page.waitForSelector('.toast:has-text("Дозволата е ажурирана")');
-  assert.equal(await ev(page, () => window.__app.repo.all('orgs')[0].settings.notificationRules.warehouse_manager.inventory), false);
+  assert.equal(await ev(page, () => window.__app.repo.all('orgs')[0].settings.notificationRules.technician.inventory), false);
   await page.goto(`${base}#/roles`);
   await page.waitForSelector('.ntf-rules table');
-  assert.equal(await page.isChecked('#nr-warehouse_manager-inventory'), false);
-  await page.check('#nr-warehouse_manager-inventory');
+  assert.equal(await page.isChecked('#nr-technician-inventory'), false);
+  await page.check('#nr-technician-inventory');
   await page.waitForSelector('.toast:has-text("Дозволата е ажурирана")');
   assert.deepEqual(await ev(page, () => window.__app.repo.all('orgs')[0].settings.notificationRules), {});
   assert.deepEqual(errors, []);

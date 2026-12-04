@@ -9,18 +9,17 @@ export const CAPABILITIES = {
   administration: ['viewEmployees', 'manageEmployees', 'manageRoles', 'viewAudit', 'configure'],
 };
 export const ALL_CAPS = Object.values(CAPABILITIES).flat();
-export const ROLE_IDS = ['admin', 'management', 'maintenance_manager', 'maintenance_coordinator', 'technician', 'warehouse_manager', 'viewer'];
+export const ROLE_IDS = ['admin', 'technician', 'viewer'];
 
-const TECH = ['view', 'reportFault', 'editRecords', 'createWO', 'updateWO', 'completeWO', 'woAttachments', 'uploadPhotos', 'uploadInspectionReports'];
+// V2.5: three roles. Owner (id `admin`) holds everything; the technician does maintenance work; the viewer reads.
+const TECH = ['view', 'reportFault', 'editRecords', 'createWO', 'updateWO', 'completeWO', 'woAttachments', 'uploadPhotos', 'uploadInspectionReports', 'managePlans', 'uploadDocs'];
 export const DEFAULT_ROLES = {
   admin: { caps: ALL_CAPS, locked: true },
-  management: { caps: ['view', 'reportFault', 'approveEquipment', 'viewPurchasing', 'viewEmployees', 'viewAudit', 'viewCosts'] },
-  maintenance_manager: { caps: [...TECH, 'manageCatalog', 'importData', 'directEquipment', 'approveEquipment', 'assignWO', 'cancelWO', 'verifyWO', 'managePlans', 'uploadDocs', 'replaceAttachments', 'viewPurchasing', 'viewEmployees', 'viewAudit', 'viewCosts'] },
-  maintenance_coordinator: { caps: [...TECH, 'assignWO', 'verifyWO', 'managePlans', 'uploadDocs', 'viewPurchasing', 'viewEmployees', 'viewCosts'] },
   technician: { caps: TECH, field: true },
-  warehouse_manager: { caps: ['view', 'reportFault', 'importData', 'manageInventory', 'viewPurchasing', 'managePOs', 'uploadDocs', 'uploadPhotos'] },
   viewer: { caps: ['view'] },
 };
+// Roles removed in V2.5 and where their users land (migration v17).
+export const RETIRED_ROLES = { management: 'viewer', maintenance_manager: 'technician', maintenance_coordinator: 'technician', warehouse_manager: 'technician' };
 
 // Resolution: inactive → no; admin → yes; per-user override; role capabilities.
 export function can(user, cap, settings) {

@@ -117,11 +117,11 @@ test('unit import: installs into empty positions and registers stock, with asset
 
 test('import permissions: importData; installs need directEquipment; technician denied', async () => {
   const { repo, d } = await fixture();
-  const tech = repo.get('users', 'usr_e1'), wh = repo.get('users', 'usr_wh1');
+  const tech = repo.get('users', 'usr_e1'), wh = { ...repo.get('users', 'usr_v1'), permOverrides: { importData: true } }; // a viewer the owner allowed to import (no equipment changes)
   const settings = repo.all('orgs')[0].settings;
   assert.equal(can(tech, 'importData', settings), false);
   assert.equal(can(wh, 'importData', settings), true);
-  assert.ok(DEFAULT_ROLES.maintenance_manager.caps.includes('importData'));
+  assert.ok(DEFAULT_ROLES.admin.caps.includes('importData') && !DEFAULT_ROLES.technician.caps.includes('importData'));
   const stock = items('units', [['serial', 'model'], ['WH-STOCK-01', 'SG110CX']]);
   assert.equal(d.dispatch('import.units', { items: stock }, tech).error, 'forbidden');
   assert.ok(d.dispatch('import.units', { items: stock }, wh).ok);
@@ -240,7 +240,7 @@ test('dxf string link moves panels from another table, closing the old link', as
   assert.ok(repo.get('locations', oldLoc).shape);
 });
 
-test('migration v8 grants importData to stored maintenance-manager and warehouse roles, idempotently', async () => {
+test('migration v8 grants importData, v17 retires the manager roles, idempotently', async () => {
   const { migrate } = await import('../../js/store/migrations.js');
   const { repo } = await fixture();
   const org = repo.all('orgs')[0];
@@ -248,9 +248,9 @@ test('migration v8 grants importData to stored maintenance-manager and warehouse
   for (const r of Object.values(roles)) r.caps = r.caps.filter((c) => c !== 'importData');
   repo.put('orgs', { ...org, settings: { ...org.settings, roles } });
   repo.put('meta', { id: 'schemaVersion', value: 7 });
-  assert.deepEqual(migrate(repo), [8, 9, 10, 11, 12, 13, 14, 15, 16]);
+  assert.deepEqual(migrate(repo), [8, 9, 10, 11, 12, 13, 14, 15, 16, 17]);
   const after = repo.all('orgs')[0].settings.roles;
-  assert.ok(after.maintenance_manager.caps.includes('importData') && after.warehouse_manager.caps.includes('importData'));
+  assert.ok(!('maintenance_manager' in after) && !('warehouse_manager' in after), 'v17 retires them');
   assert.ok(!after.technician.caps.includes('importData'));
   assert.deepEqual(migrate(repo), []);
 });

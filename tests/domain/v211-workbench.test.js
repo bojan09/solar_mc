@@ -14,7 +14,7 @@ test('seed v16: Марија has an in-progress job with a running timer; techni
   assert.equal(t.wo.assigneeId, 'usr_e1');
   const s = f.repo.all('orgs')[0].settings;
   assert.equal(isFieldRole(s, 'technician'), true);
-  assert.equal(isFieldRole(s, 'maintenance_coordinator'), false);
+  assert.equal(isFieldRole(s, 'viewer'), false);
 });
 
 test('myWork groups WOs, inspections and planned items by state and date', async () => {
@@ -78,15 +78,15 @@ test('scan target: my active WO on the unit or below the scanned position', asyn
 test('role.setField toggles field mode; admin locked; migration v13 sets the technician flag once', async () => {
   const f = await fixture();
   const { d, admin, emp } = f;
-  assert.equal(d.dispatch('role.setField', { roleId: 'maintenance_coordinator', field: true }, emp).error, 'forbidden');
+  assert.equal(d.dispatch('role.setField', { roleId: 'viewer', field: true }, emp).error, 'forbidden');
   assert.equal(d.dispatch('role.setField', { roleId: 'admin', field: true }, admin).error, 'role_locked');
   assert.equal(d.dispatch('role.setField', { roleId: 'technician', field: true }, admin).error, 'no_change');
-  assert.equal(d.dispatch('role.setField', { roleId: 'warehouse_manager', field: true }, admin).ok, true);
-  assert.equal(isFieldRole(f.repo.all('orgs')[0].settings, 'warehouse_manager'), true);
+  assert.equal(d.dispatch('role.setField', { roleId: 'viewer', field: true }, admin).ok, true);
+  assert.equal(isFieldRole(f.repo.all('orgs')[0].settings, 'viewer'), true);
   const repo = createRepo();
   repo.put('meta', { id: 'schemaVersion', value: 12 });
   repo.put('orgs', { id: 'o', settings: { roles: { technician: { caps: ['view'] }, viewer: { caps: ['view'] } } } });
-  assert.deepEqual(migrate(repo), [13, 14, 15, 16]);
+  assert.deepEqual(migrate(repo), [13, 14, 15, 16, 17]);
   assert.equal(repo.get('orgs', 'o').settings.roles.technician.field, true);
   assert.equal(repo.get('orgs', 'o').settings.roles.viewer.field, undefined);
 });

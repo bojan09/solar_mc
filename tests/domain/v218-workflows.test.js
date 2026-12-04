@@ -189,7 +189,7 @@ test('workflow 7 · visual documents: upload → link to several assets → repl
   ok(d.dispatch('doc.link', { docId: id, ownerType: 'equipment', ownerId: unit.id }, admin), 'link unit');
   assert.equal(d.dispatch('doc.link', { docId: id, ownerType: 'equipment', ownerId: unit.id }, admin).error, 'already_linked');
   assert.equal(d.dispatch('doc.link', { docId: id, ownerType: 'position', ownerId: 'nope' }, admin).error, 'not_found');
-  assert.equal(d.dispatch('doc.link', { docId: id, ownerType: 'position', ownerId: f.inv.id }, emp).error, 'forbidden');
+  assert.equal(d.dispatch('doc.link', { docId: id, ownerType: 'position', ownerId: f.inv.id }, repo.get('users', 'usr_v1')).error, 'forbidden');
   for (const [t, o] of [['position', site.id], ['position', f.inv.id], ['equipment', unit.id]]) assert.ok(docsOf(repo, t, o).some((x) => x.seriesId === id), `listed under ${t}`);
   const v2 = d.dispatch('doc.newVersion', { docId: id, name: 'Plant layout B.pdf', dataUrl: PDF, revision: 'B', note: 'Updated' }, admin);
   ok(v2, 'replace');

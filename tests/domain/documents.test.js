@@ -16,7 +16,8 @@ test('upload: owner, kind, type and size checks; photos follow uploadPhotos, oth
   assert.equal(d.dispatch('doc.upload', { ...base, kind: 'video' }, admin).error, 'invalid_kind');
   assert.equal(d.dispatch('doc.upload', { ...base, dataUrl: 'data:text/html;base64,PGI+' }, admin).error, 'invalid_doc');
   assert.equal(d.dispatch('doc.upload', { ...base, dataUrl: `data:application/pdf;base64,${'A'.repeat(7_100_000)}` }, admin).error, 'file_too_large');
-  assert.equal(d.dispatch('doc.upload', base, emp).error, 'forbidden', 'uploadDocs is off for employees by default');
+  assert.equal(d.dispatch('doc.upload', base, repo.get('users', 'usr_v1')).error, 'forbidden', 'viewers cannot upload');
+  assert.equal(d.dispatch('doc.upload', base, emp).ok, true, 'technicians upload documents');
   const photo = d.dispatch('doc.upload', { ...base, ownerId: inv.id, kind: 'photo', name: 'p.jpg', dataUrl: 'data:image/jpeg;base64,/9j/' }, emp);
   assert.equal(photo.ok, true, 'uploadPhotos is on for employees');
   const r = d.dispatch('doc.upload', base, admin);

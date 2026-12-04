@@ -100,9 +100,9 @@ test('admin: dashboard stays, My work in the menu, field mode toggled on the Rol
   await page.waitForSelector('#rf-technician');
   assert.equal(await page.isChecked('#rf-technician'), true);
   assert.equal(await page.isDisabled('#rf-admin'), true);
-  await page.check('#rf-warehouse_manager');
+  await page.check('#rf-viewer');
   await toast(page, 'Дозволата е ажурирана');
-  const on = await ev(page, () => window.__app.repo.all('orgs')[0].settings.roles.warehouse_manager.field);
+  const on = await ev(page, () => window.__app.repo.all('orgs')[0].settings.roles.viewer.field);
   assert.equal(on, true);
   assert.deepEqual(errors, []);
   await ctx.close();

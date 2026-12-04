@@ -1,6 +1,6 @@
 export default {
   nav: { employees: 'Employees', roles: 'Roles & permissions', group: { administration: 'Administration' } },
-  role: { admin: 'Administrator', management: 'Management', maintenance_manager: 'Maintenance manager', maintenance_coordinator: 'Maintenance coordinator', technician: 'Technician', warehouse_manager: 'Warehouse manager', viewer: 'Viewer' },
+  role: { admin: 'Owner', technician: 'Technician', viewer: 'Viewer' },
   perm: {
     modules: { assets: 'Assets', workOrders: 'Work orders', maintenance: 'Maintenance & inspections', documents: 'Documents', supply: 'Warehouse & purchasing', administration: 'Administration' },
     caps: {

@@ -77,7 +77,7 @@ test('seed has stock and retired units; migration v7 maps in_stock and adds the 
   const org = repo.all('orgs')[0];
   repo.put('orgs', { ...org, settings: { ...org.settings, statuses: org.settings.statuses.filter((s) => s.id !== 'warning') } });
   repo.put('meta', { id: 'schemaVersion', value: 6 });
-  assert.deepEqual(migrate(repo), [7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
+  assert.deepEqual(migrate(repo), [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]);
   assert.equal(repo.get('equipment', 'eq_spare_mod_1').lifecycle, 'registered');
   assert.deepEqual(repo.all('orgs')[0].settings.statuses.map((s) => s.id).slice(0, 2), ['operational', 'warning']);
 });

@@ -69,7 +69,7 @@ test('plant overview: fault distribution and maintenance history; company dashbo
   assert.ok(await page.isVisible('.kpi:has-text("PM completion")'));
   assert.ok(await page.isVisible('.kpi:has-text("Maintenance cost (12 mo)")'));
   await ctx.close();
-  const wh = await open({}, { user: 'usr_wh1' });
+  const wh = await open({}, { user: 'usr_e1' });
   await wh.page.waitForSelector('.kpi:has-text("Installed equipment")');
   assert.equal(await wh.page.isVisible('.kpi:has-text("Maintenance cost (12 mo)")'), false);
   assert.deepEqual([...errors, ...wh.errors], []);

@@ -7,35 +7,30 @@ import { fixture } from './fixture.js';
 
 const u = (role, extra = {}) => ({ id: `u_${role}`, role, active: true, permOverrides: {}, ...extra });
 
-test('catalogue: every capability belongs to exactly one module; seven roles; admin has everything', () => {
+test('catalogue: every capability belongs to exactly one module; three roles; admin has everything', () => {
   assert.equal(new Set(ALL_CAPS).size, ALL_CAPS.length);
-  assert.equal(ROLE_IDS.length, 7);
+  assert.deepEqual(ROLE_IDS, ['admin', 'technician', 'viewer']);
   assert.deepEqual(Object.keys(DEFAULT_ROLES).sort(), [...ROLE_IDS].sort());
   for (const c of ALL_CAPS) assert.ok(can(u('admin'), c, S), c);
   for (const r of ROLE_IDS) for (const c of DEFAULT_ROLES[r].caps) assert.ok(ALL_CAPS.includes(c), `${r}:${c}`);
   assert.ok(Object.keys(CAPABILITIES).length >= 6);
 });
 
-test('default roles: technician field work only; warehouse supply; viewer read-only; management approvals', () => {
+test('default roles: owner everything; technician does maintenance work; viewer read-only', () => {
   const T = u('technician');
-  for (const c of ['view', 'createWO', 'updateWO', 'completeWO', 'uploadPhotos']) assert.ok(can(T, c, S), c);
-  for (const c of ['assignWO', 'cancelWO', 'viewPurchasing', 'viewEmployees', 'viewAudit', 'managePlans', 'manageInventory', 'delete', 'configure']) assert.equal(can(T, c, S), false, c);
-  assert.ok(can(u('warehouse_manager'), 'managePOs', S));
-  assert.equal(can(u('warehouse_manager'), 'createWO', S), false);
+  for (const c of ['view', 'createWO', 'updateWO', 'completeWO', 'uploadPhotos', 'uploadDocs', 'managePlans', 'reportFault']) assert.ok(can(T, c, S), c);
+  for (const c of ['assignWO', 'cancelWO', 'verifyWO', 'approveEquipment', 'directEquipment', 'manageCatalog', 'importData', 'viewPurchasing', 'managePOs', 'viewEmployees', 'viewAudit', 'viewCosts', 'manageInventory', 'delete', 'configure']) assert.equal(can(T, c, S), false, c);
   assert.deepEqual(ALL_CAPS.filter((c) => can(u('viewer'), c, S)), ['view']);
-  assert.ok(can(u('management'), 'approveEquipment', S));
-  assert.equal(can(u('management'), 'updateWO', S), false);
-  for (const r of ['maintenance_manager', 'maintenance_coordinator']) assert.ok(can(u(r), 'assignWO', S), r);
-  assert.equal(can(u('maintenance_coordinator'), 'cancelWO', S), false);
+  for (const old of ['management', 'maintenance_manager', 'maintenance_coordinator', 'warehouse_manager']) assert.equal(can(u(old), 'view', S), false, `${old} no longer exists`);
 });
 
 test('overrides beat the role in both directions; inactive users and unknown caps get nothing', () => {
-  assert.equal(can(u('technician', { permOverrides: { uploadDocs: true } }), 'uploadDocs', S), true);
+  assert.equal(can(u('technician', { permOverrides: { assignWO: true } }), 'assignWO', S), true);
   assert.equal(can(u('technician', { permOverrides: { uploadPhotos: false } }), 'uploadPhotos', S), false);
   assert.equal(can(u('technician', { active: false }), 'view', S), false);
   assert.equal(can(null, 'view', S), false);
   assert.equal(can(u('technician'), 'launchRockets', S), false);
-  assert.deepEqual(dispatchers([u('admin'), u('technician'), u('maintenance_coordinator'), u('maintenance_manager', { active: false })], S).map((x) => x.role), ['admin', 'maintenance_coordinator']);
+  assert.deepEqual(dispatchers([u('admin'), u('technician'), u('viewer'), u('admin', { active: false })], S).map((x) => x.role), ['admin']);
 });
 
 test('employee actions: create, validation, role change, last-admin and self protection, deactivation', async () => {
@@ -51,7 +46,7 @@ test('employee actions: create, validation, role change, last-admin and self pro
   assert.equal(verifyPin(created, DEMO_PIN), true);
   assert.equal(created.departmentId, 'dep_om');
   assert.equal(d.dispatch('employee.create', { ...base, email: 'x@sonce.example' }, admin).error, 'employee_no_taken');
-  assert.equal(d.dispatch('employee.setRole', { userId: id, role: 'maintenance_coordinator' }, admin).ok, true);
+  assert.equal(d.dispatch('employee.setRole', { userId: id, role: 'viewer' }, admin).ok, true);
   assert.equal(d.dispatch('employee.setRole', { userId: admin.id, role: 'viewer' }, admin).error, 'cannot_change_own_role');
   assert.equal(d.dispatch('employee.setActive', { userId: admin.id, active: false, reason: 'x' }, admin).error, 'cannot_deactivate_self');
   const mm = repo.get('users', 'usr_mm1');
@@ -106,7 +101,7 @@ test('migration v3 folds legacy employeePerms / employeeDirectEquipment into the
   for (const d of repo.all('departments')) repo.remove('departments', d.id);
   repo.put('meta', { id: 'schemaVersion', value: 2 });
   repo.put('users', { ...repo.get('users', 'usr_e2'), role: 'employee', siteIds: undefined });
-  assert.deepEqual(migrate(repo), [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
+  assert.deepEqual(migrate(repo), [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]);
   const s = repo.all('orgs')[0].settings;
   assert.ok(s.roles.technician.caps.includes('uploadDocs') && s.roles.technician.caps.includes('directEquipment'));
   assert.equal(s.roles.technician.caps.includes('managePOs'), false);
