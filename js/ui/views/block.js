@@ -23,7 +23,7 @@ export function render(app, { id }, query) {
   const ids = new Set(H.subtree(repo, b.id).map((p) => p.id));
   if (tab === 'workorders') return html`${head}${woTable(app, repo.where('workOrders', (w) => ids.has(w.positionId)), `block-wo-${b.id}`)}`;
   if (tab === 'documents') return html`${head}${documentsPanel(app, 'position', b.id)}`;
-  if (tab === 'qr') return html`${head}${qrPanel(app, b.id, b.code, t('qr.positionHelp'))}`;
+  if (tab === 'qr') return html`${head}${qrPanel(app, 'position', b, t('qr.positionHelp'))}`;
   if (tab === 'history') {
     const entries = repo.all('audit').filter((a) => ids.has(a.positionId) || a.entityId === b.id).sort(byAtDesc);
     return html`${head}${card({ title: t('common.history'), icon: 'activity', body: auditTimeline(app, entries) })}`;

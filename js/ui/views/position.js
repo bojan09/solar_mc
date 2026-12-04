@@ -54,7 +54,7 @@ export function render(app, { id }, query) {
     const add = app.can('assignWO') ? html`<div class="btn-row" style="margin-top:0"><button class="btn btn-primary" type="button" data-action="inspect" data-id="${p.id}">${icon('plus', 16)}${t('ins.new')}</button></div>` : '';
     body = html`${add}${inspectionTable(app, repo.where('inspections', (i) => ids.has(i.positionId)), `pos-ins-${p.id}`)}`;
   }
-  else if (tab === 'qr') body = qrPanel(app, p.id, p.code, t('qr.positionHelp'));
+  else if (tab === 'qr') body = qrPanel(app, 'position', p, t('qr.positionHelp'));
   else if (tab === 'history') body = history(app, p);
   else body = overview(app, p, eq, m);
   return html`${head}${body}`;

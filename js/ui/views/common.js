@@ -5,7 +5,8 @@ import { pill, statusBadge, statusBar, orderedCounts } from '../components/badge
 import { dataTable } from '../components/table.js';
 import { woStatusBadge, priorityBadge } from '../components/woBadges.js';
 import { qrSvg } from '../components/qr.js';
-import { qrUrl, qrHash } from '../../domain/qr.js';
+import { qrUrl, qrHash, qrBase, tokenFor, printsOf } from '../../domain/qr.js';
+import { LAYOUT_IDS } from '../../domain/labels.js';
 import { isOverdue, woCost } from '../../domain/workorders.js';
 import { PRIORITIES } from '../../domain/priority.js';
 import { codeLabel } from '../../domain/taxonomy.js';
@@ -155,16 +156,28 @@ export function woTable(app, wos, id) {
 // ---- QR ----
 export const qrButton = (app, base) => html`<a class="btn" href="${base}?tab=qr">${icon('qr-code', 16)}${app.t('qr.title')}</a>`;
 
-export function qrPanel(app, id, label, help) {
-  const url = qrUrl(location.href, id);
-  return html`<div class="card"><div class="qr-panel"><div class="qr-img">${qrSvg(url, { size: 220, label })}</div>
-    <div class="stack" style="flex:1;min-width:240px"><p>${help}</p><p class="muted small">${app.t('qr.help')}</p>
-      <dl class="dl"><dt>ID</dt><dd class="mono small">${id}</dd><dt>${app.t('qr.encoded')}</dt><dd class="mono small">${url}</dd></dl>
-      <div class="btn-row">
-        <button class="btn btn-sm" type="button" data-action="qrPng" data-id="${id}" data-label="${label}">${icon('download', 14)}${app.t('common.downloadPng')}</button>
-        <button class="btn btn-sm" type="button" data-action="qrSvg" data-id="${id}" data-label="${label}">${icon('download', 14)}${app.t('common.downloadSvg')}</button>
-        <a class="btn btn-sm" href="${qrHash(id)}">${icon('qr-code', 14)}${app.t('scan.simulate')}</a>
-      </div></div></div></div>`;
+export function qrPanel(app, type, rec, help) {
+  const { t, i18n, repo } = app;
+  const token = tokenFor(type, rec);
+  const url = qrUrl(qrBase(app.settings(), location.href), token);
+  const title = type === 'equipment' ? rec.assetCode || rec.serial : rec.code;
+  const prints = printsOf(repo, type, rec.id);
+  const btn = (action, ic, label) => html`<button class="btn btn-sm" type="button" data-action="${action}" data-type="${type}" data-id="${rec.id}">${icon(ic, 14)}${label}</button>`;
+  const can = app.can('editRecords');
+  const history = prints.length
+    ? html`<div class="table-wrap"><table class="dt"><thead><tr><th>${t('qr.generation')}</th><th>${t('common.date')}</th><th>${t('common.user')}</th><th>${t('qr.format')}</th><th>${t('qr.reason')}</th></tr></thead><tbody>
+      ${prints.map((g) => { const it = g.items.find((x) => x.type === type && x.id === rec.id); return html`<tr><td class="mono">${g.number}</td><td class="nowrap">${i18n.dateTime(g.createdAt)}</td><td>${userName(app, g.createdBy)}</td>
+        <td>${g.format.toUpperCase()}${g.layout ? html` · ${t(`qr.layouts.${g.layout}`)}` : ''}</td><td>${it?.reprint ? html`${pill(t('qr.reprint'), 'warn')} ${g.reason ? t(`qr.reasons.${g.reason.code}`) : ''}${g.reason?.note ? ` · ${g.reason.note}` : ''}` : t('qr.first')}</td></tr>`; })}</tbody></table></div>`
+    : html`<div class="empty-state">${t('qr.neverPrinted')}</div>`;
+  return html`<div class="card"><div class="qr-panel"><div class="qr-img">${qrSvg(url, { size: 220, label: title })}</div>
+    <div class="stack" style="flex:1;min-width:240px"><p>${help}</p><p class="muted small">${t('qr.help')}</p>
+      <dl class="dl"><dt>${t('qr.token')}</dt><dd class="mono">${token}</dd><dt>${t('qr.encoded')}</dt><dd class="mono small">${url}</dd>
+        <dt>${t('qr.printed')}</dt><dd>${prints.length ? t('qr.printedTimes', { n: prints.length, date: i18n.date(prints[0].createdAt) }) : t('qr.neverPrinted')}</dd></dl>
+      ${can ? html`<div class="field qr-layout-field"><label for="qr-layout">${t('qr.layout')}</label><select class="select" id="qr-layout">${LAYOUT_IDS.map((l) => html`<option value="${l}" ${l === 'single_50x30' ? 'selected' : ''}>${t(`qr.layouts.${l}`)}</option>`)}</select></div>
+      <div class="btn-row">${btn('qrLabel', 'file-text', t('qr.labelPdf'))}${btn('qrPng', 'download', t('common.downloadPng'))}${btn('qrSvg', 'download', t('common.downloadSvg'))}
+        <a class="btn btn-sm" href="${qrHash(token)}">${icon('qr-code', 14)}${t('scan.simulate')}</a></div>` : html`<div class="btn-row"><a class="btn btn-sm" href="${qrHash(token)}">${icon('qr-code', 14)}${t('scan.simulate')}</a></div>`}
+    </div></div>
+    <h3 class="section-title">${t('qr.history')}</h3>${history}</div>`;
 }
 
 // ---- Lifecycle ----

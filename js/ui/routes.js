@@ -33,6 +33,7 @@ import * as modelPage from './views/modelPage.js';
 import * as imports from './views/imports.js';
 import * as importNew from './views/importNew.js';
 import * as importDetail from './views/importDetail.js';
+import * as qrLabels from './views/qrLabels.js';
 import * as notfound from './views/notfound.js';
 
 export const ROUTES = [
@@ -60,6 +61,7 @@ export const ROUTES = [
   { path: '/inspections/:id', view: inspection, nav: 'inspections' },
   { path: '/scan', view: scan, nav: 'scan' },
   { path: '/q/:id', view: qr, nav: null },
+  { path: '/qr', view: qrLabels, nav: 'qrLabels', cap: 'editRecords' },
   { path: '/inventory', view: inventory, nav: 'inventory' },
   { path: '/parts/:id', view: part, nav: 'inventory' },
   { path: '/suppliers', view: suppliers, nav: 'suppliers', cap: 'viewPurchasing' },
@@ -77,7 +79,7 @@ export const ROUTES = [
 // Only modules that exist are listed; later milestones append entries (no dead links).
 export const NAV = [
   { group: 'overview', items: [{ key: 'dashboard', href: '#/', icon: 'layout-dashboard' }] },
-  { group: 'assets', items: [{ key: 'sites', href: '#/sites', icon: 'map-pin' }, { key: 'equipment', href: '#/equipment', icon: 'cpu' }, { key: 'scan', href: '#/scan', icon: 'qr-code' }, { key: 'imports', href: '#/imports', icon: 'upload', cap: 'importData' }] },
+  { group: 'assets', items: [{ key: 'sites', href: '#/sites', icon: 'map-pin' }, { key: 'equipment', href: '#/equipment', icon: 'cpu' }, { key: 'scan', href: '#/scan', icon: 'qr-code' }, { key: 'qrLabels', href: '#/qr', icon: 'printer', cap: 'editRecords' }, { key: 'imports', href: '#/imports', icon: 'upload', cap: 'importData' }] },
   { group: 'maintenance', items: [{ key: 'workOrders', href: '#/work-orders', icon: 'wrench' }, { key: 'pm', href: '#/maintenance', icon: 'calendar-check' }, { key: 'inspections', href: '#/inspections', icon: 'clipboard-list' }, { key: 'approvals', href: '#/approvals', icon: 'user-check' }] },
   { group: 'supply', items: [{ key: 'inventory', href: '#/inventory', icon: 'package' }, { key: 'suppliers', href: '#/suppliers', icon: 'truck', cap: 'viewPurchasing' }, { key: 'purchaseOrders', href: '#/purchase-orders', icon: 'shopping-cart', cap: 'viewPurchasing' }] },
   { group: 'insights', items: [{ key: 'activity', href: '#/activity', icon: 'activity', cap: 'viewAudit' }] },

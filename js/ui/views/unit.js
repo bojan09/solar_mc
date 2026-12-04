@@ -40,7 +40,7 @@ export function render(app, { id }, query) {
   if (tab === 'lifecycle') return html`${head}${card({ title: t('lifecycle.title'), icon: 'history', body: lifecycleList(app, lifecycleEvents(repo, e.id)) })}`;
   if (tab === 'workorders') return html`${head}${woTable(app, repo.where('workOrders', (w) => w.equipmentId === e.id), `unit-wo-${e.id}`)}`;
   if (tab === 'documents') return html`${head}${documentsPanel(app, 'equipment', e.id)}`;
-  if (tab === 'qr') return html`${head}${qrPanel(app, e.id, e.serial, t('qr.unitHelp'))}`;
+  if (tab === 'qr') return html`${head}${qrPanel(app, 'equipment', e, t('qr.unitHelp'))}`;
   if (tab === 'history') return html`${head}${card({ title: t('common.history'), icon: 'activity', body: auditTimeline(app, repo.all('audit').filter((a) => a.entityId === e.id).sort(byAtDesc)) })}`;
   const ins = repo.all('installations').filter((i) => i.equipmentId === e.id);
   const link = (uid) => { const u = uid && repo.get('equipment', uid); return u ? html`<a class="mono" href="#/units/${u.id}">${u.serial}</a>` : '—'; };

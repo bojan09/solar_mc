@@ -27,13 +27,13 @@ export function render(app) {
   const { repo, t } = app;
   const supported = typeof window !== 'undefined' && 'BarcodeDetector' in window && !!navigator.mediaDevices?.getUserMedia;
   const invs = H.subtree(repo, null).filter((p) => p.kind === 'inverter').slice(0, 3);
-  const samples = [...invs.map((p) => [p.id, p.code]), ...invs.slice(0, 2).map((p) => { const e = H.currentEquipment(repo, p.id); return [e.id, e.serial]; })];
+  const samples = [...invs.map((p) => [p.id, p.code]), ...invs.slice(0, 2).map((p) => { const e = H.currentEquipment(repo, p.id); return [e.assetCode || e.id, e.assetCode || e.serial]; })];
   return html`<div class="page-head"><div><h1>${t('scan.title')}</h1><div class="sub">${t('scan.sub')}</div></div></div>
   <div class="grid-2">
     ${card({ title: t('scan.camera'), icon: 'camera', body: supported
       ? html`<video class="scan" id="scan-video" playsinline muted></video><div class="btn-row"><button class="btn btn-primary" type="button" data-action="camera">${icon('camera', 16)}${t('scan.camera')}</button><button class="btn" type="button" data-action="stopCamera">${t('scan.stop')}</button></div>`
       : html`<p class="muted">${t('scan.unsupported')}</p>` })}
-    ${card({ title: t('scan.manual'), icon: 'qr-code', body: html`<form class="stack" data-submit="manual"><label class="sr-only" for="scan-code">${t('scan.manual')}</label><input class="input" id="scan-code" name="code" autocomplete="off" placeholder="pos_… / eq_… / https://…#/q/…"><div><button class="btn btn-primary" type="submit">${t('scan.go')}</button></div></form>
+    ${card({ title: t('scan.manual'), icon: 'qr-code', body: html`<form class="stack" data-submit="manual"><label class="sr-only" for="scan-code">${t('scan.manual')}</label><input class="input" id="scan-code" name="code" autocomplete="off" placeholder="INV-000001 / https://…#/q/…"><div><button class="btn btn-primary" type="submit">${t('scan.go')}</button></div></form>
       <h3 class="section-title small">${t('scan.demo')}</h3><div class="demo-list">${samples.map(([id, label]) => html`<button class="btn btn-sm" type="button" data-action="simulate" data-id="${id}">${icon('qr-code', 14)}<span class="mono">${label}</span></button>`)}</div>` })}
   </div>`;
 }

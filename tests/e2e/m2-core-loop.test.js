@@ -165,7 +165,8 @@ test('scenarios 4–5: employee requests replacement, admin approves, histories 
   await page.waitForSelector('.timeline :text("Replaced at")');
   assert.ok((await page.textContent('.page-head .sub')).includes('Under RMA'));
   await go(page, `#/units/${newUnitId}?tab=qr`);
-  assert.ok((await page.textContent('.qr-panel')).includes(newUnitId));
+  const newCode = await ev(page, (id) => window.__app.repo.get('equipment', id).assetCode, newUnitId);
+  assert.ok((await page.textContent('.qr-panel')).includes(`#/q/${newCode}`), 'unit QR encodes its asset ID');
   await go(page, `#/positions/${inv.id}?tab=qr`);
   assert.ok((await page.textContent('.qr-panel')).includes(inv.id), 'position QR is unchanged by the replacement');
   await go(page, '#/activity', 'table.dt');

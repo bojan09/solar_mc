@@ -13,6 +13,7 @@ import * as plant from './plants.js';
 import * as cat from './catalog.js';
 import * as topo from './topology.js';
 import * as imp from './imports.js';
+import * as qr from './qr.js';
 
 export function registerCoreActions(d) {
   d.register('equipment.setStatus', equipment.setStatus);
@@ -84,6 +85,8 @@ export function registerCoreActions(d) {
   d.register('import.units', imp.units);
   d.register('import.structure', imp.structure);
   d.register('import.dxf', imp.dxf);
+  d.register('qr.generate', qr.generate);
+  d.register('org.setQrBase', qr.setBase);
   d.register('pmTemplate.create', pm.templateCreate);
   d.register('pmTemplate.update', pm.templateUpdate);
   d.register('pm.apply', pm.apply);

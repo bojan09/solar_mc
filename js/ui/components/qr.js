@@ -22,7 +22,7 @@ export function qrSvgString(text, { size = 200, margin = 4, label = '' } = {}) {
 
 export const qrSvg = (text, opts) => raw(qrSvgString(text, opts));
 
-function download(name, blob) {
+export function download(name, blob) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = name;

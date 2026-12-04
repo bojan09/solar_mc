@@ -32,7 +32,7 @@ export function render(app, { id }, query) {
     const add = app.can('assignWO') ? html`<div class="btn-row" style="margin-top:0"><button class="btn btn-primary" type="button" data-action="inspect" data-id="${s.id}">${icon('plus', 16)}${t('ins.new')}</button></div>` : '';
     body = html`${add}${inspectionTable(app, repo.where('inspections', (i) => i.siteId === s.id), `site-ins-${s.id}`)}`;
   }
-  else if (tab === 'qr') body = qrPanel(app, s.id, s.code, t('qr.positionHelp'));
+  else if (tab === 'qr') body = qrPanel(app, 'position', s, t('qr.positionHelp'));
   else if (tab === 'history') body = card({ title: t('common.history'), icon: 'activity', body: auditTimeline(app, repo.all('audit').filter((a) => a.siteId === s.id).sort(byAtDesc)) });
   else body = overview(app, s);
   return html`${head}${body}`;
