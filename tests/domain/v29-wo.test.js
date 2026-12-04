@@ -141,7 +141,7 @@ test('migration v9: on_hold → waiting_parts, categories, verifyWO for manager 
   for (const r of Object.values(roles)) r.caps = r.caps.filter((c) => c !== 'verifyWO');
   repo.put('orgs', { ...org, settings: { ...org.settings, roles } });
   repo.put('meta', { id: 'schemaVersion', value: 8 });
-  assert.deepEqual(migrate(repo), [9, 10, 11, 12, 13, 14]);
+  assert.deepEqual(migrate(repo), [9, 10, 11, 12, 13, 14, 15]);
   const m = repo.get('workOrders', id);
   assert.deepEqual([m.status, m.waitReason, m.requiredParts, 'holdReason' in m], ['waiting_parts', 'Fan on order', [], false]);
   assert.equal(repo.get('failureCodes', 'P08').category, 'communication');

@@ -1,10 +1,11 @@
 import { can } from './permissions.js';
+import { planNotifications } from './notifications.js';
 
 // Single write path. Handler shape:
 // { cap, validate(ctx, payload) -> null | code | {code, details},
 //   apply(ctx, payload) -> { writes:[{collection, record}], deletes?:[{collection, id}], entityType, entityId, siteId, positionId,
 //     before, after, reason, summary:{key, params}, extraAudits?:[sameShape + action?],
-//     notify?:[{userId, event, title:{key, params}, link}], result?, noop? } }
+//     notify?:[{userId, event, title:{key, params}, link}], silent?, result?, noop? } }
 export function createDispatcher({ repo, clock, newId, bus }) {
   const handlers = new Map();
   const audit = (ctx, name, x) => ({
@@ -41,16 +42,13 @@ export function createDispatcher({ repo, clock, newId, bus }) {
       for (const w of out.writes) { if (!groups.has(w.collection)) groups.set(w.collection, []); groups.get(w.collection).push(w.record); }
       for (const [c, recs] of groups) if (recs.length === 1 || !repo.putMany) for (const r of recs) repo.put(c, r); else repo.putMany(c, recs);
       for (const x of out.deletes || []) repo.remove(x.collection, x.id);
-      const main = audit(ctx, name, out);
-      const audits = [main, ...(out.extraAudits || []).map((x) => audit(ctx, name, x))];
-      if (audits.length > 1 && repo.putMany) repo.putMany('audit', audits); else repo.put('audit', main);
-      for (const n of out.notify || []) {
-        if (n.userId === actor.id) continue;
-        repo.put('notifications', {
-          id: newId('ntf'), orgId: actor.orgId, userId: n.userId, event: n.event, title: n.title,
-          link: n.link || null, at: ctx.now, readAt: null, channel: 'inapp', actorId: actor.id,
-        });
+      // `silent` (e.g. marking a notification read) leaves no audit entry.
+      const main = out.silent ? null : audit(ctx, name, out);
+      if (main) {
+        const audits = [main, ...(out.extraAudits || []).map((x) => audit(ctx, name, x))];
+        if (audits.length > 1 && repo.putMany) repo.putMany('audit', audits); else repo.put('audit', main);
       }
+      for (const row of planNotifications(ctx, out.notify || [])) repo.put('notifications', row);
       bus?.emit('change', { action: name, audit: main });
       return { ok: true, result: out.result, audit: main };
     },

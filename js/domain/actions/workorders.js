@@ -13,6 +13,7 @@ export const IMAGE = /^data:image\/(png|jpeg|webp);base64,/;
 export const MAX_DATA_URL = 1_500_000;
 
 import { dispatchers } from '../permissions.js';
+import { recipientsFor } from '../notifications.js';
 
 // Alert recipients: everyone who dispatches work (admin, manager, coordinator by default).
 export const admins = (repo) => dispatchers(repo.all('users'), repo.all('orgs')[0]?.settings);
@@ -78,7 +79,7 @@ export const create = {
         extraAudits.push(statusAudit(ctx, eq, wo, 'not_working'));
       }
     }
-    const notify = admins(ctx.repo).map((u) => ({ userId: u.id, event: 'wo.created', title: { key: 'notify.woCreated', params: { number: wo.number } }, link: link(wo) }));
+    const notify = recipientsFor(ctx.repo, 'woStatus').map((u) => ({ userId: u.id, event: 'wo.created', title: { key: 'notify.woCreated', params: { number: wo.number } }, link: link(wo) }));
     if (wo.assigneeId) notify.push({ userId: wo.assigneeId, event: 'wo.assigned', title: { key: 'notify.woAssigned', params: { number: wo.number } }, link: link(wo) });
     return {
       writes, extraAudits, notify, ...woAudit(wo, 'audit.wo.create', { title: wo.title }),
@@ -163,8 +164,14 @@ export const transition = {
       }
       const hasClaim = repo.where('warrantyClaims', (c) => c.workOrderId === wo.id).length > 0;
       if (eq && eq.warrantyEnd >= ctx.today && WARRANTY_REMEDIES.includes(wo.remedyCode) && !hasClaim) result.warrantyEligible = true;
-      const recipients = new Set([...admins(repo).map((u) => u.id), wo.reportedBy]);
+      const recipients = new Set([...recipientsFor(repo, 'woStatus').map((u) => u.id), wo.reportedBy]);
       for (const userId of recipients) notify.push({ userId, event: 'wo.completed', title: { key: 'notify.woCompleted', params: { number: wo.number } }, link: link(wo) });
+    }
+    // V2.15: status changes reach the people involved in the work (the actor is filtered out on delivery).
+    if (['in_progress', 'waiting_parts', 'paused', 'cancelled'].includes(to)) {
+      for (const userId of new Set([wo.assigneeId, wo.reportedBy, wo.createdBy])) {
+        if (userId) notify.push({ userId, event: 'wo.status', title: { key: 'notify.woStatus', params: { number: wo.number, status: { t: `wo.status.${to}` } } }, link: link(wo) });
+      }
     }
     const occ = wo.pmOccurrenceId && repo.get('pmOccurrences', wo.pmOccurrenceId);
     if (occ && isOccOpen(occ) && (to === 'completed' || to === 'cancelled')) {
@@ -478,7 +485,7 @@ export const decline = {
     return {
       writes: [{ collection: 'workOrders', record: stamp(ctx, { ...wo, status: 'open', assigneeId: null, assignedAt: null, declineReason: r }) }],
       ...woAudit(wo, 'audit.wo.declined', { name: ctx.actor.name }), before: { status: wo.status, assigneeId: wo.assigneeId }, after: { status: 'open', assigneeId: null }, reason: r,
-      notify: admins(ctx.repo).map((u) => ({ userId: u.id, event: 'wo.declined', title: { key: 'notify.woDeclined', params: { number: wo.number } }, link: link(wo) })),
+      notify: recipientsFor(ctx.repo, 'woStatus').map((u) => ({ userId: u.id, event: 'wo.declined', title: { key: 'notify.woDeclined', params: { number: wo.number } }, link: link(wo) })),
     };
   },
 };

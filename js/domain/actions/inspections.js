@@ -4,7 +4,8 @@ import { INS_OPEN, INS_TARGET_KINDS, INS_KINDS, defaultInsKind, RESULTS, inspect
 import { SEVERITIES } from '../faults.js';
 import { buildWorkOrder } from '../workorders.js';
 import { siteOf } from '../hierarchy.js';
-import { admins, IMAGE, MAX_DATA_URL } from './workorders.js';
+import { IMAGE, MAX_DATA_URL } from './workorders.js';
+import { recipientsFor } from '../notifications.js';
 
 const meta = (ctx) => ({ orgId: ctx.actor.orgId, createdAt: ctx.now, createdBy: ctx.actor.id, updatedAt: ctx.now, updatedBy: ctx.actor.id });
 const stamp = (ctx, rec) => ({ ...rec, updatedAt: ctx.now, updatedBy: ctx.actor.id });
@@ -204,7 +205,7 @@ export const submit = {
     if (occ && occ.status !== 'done') writes.push({ collection: 'pmOccurrences', record: stamp(ctx, { ...occ, status: 'done', doneAt: ctx.now }) });
     if (faults.length) writes.push({ collection: 'orgs', record: ctx.org });
     writes.unshift({ collection: 'inspections', record: stamp(ctx, next) });
-    const notify = settings.failedInspectionRule === 'none' && failed.length ? [] : admins(repo).map((u) => ({
+    const notify = settings.failedInspectionRule === 'none' && failed.length ? [] : recipientsFor(repo, 'inspections').map((u) => ({
       userId: u.id, event: 'inspection.submitted', link: link(ins),
       title: { key: failed.length ? 'notify.insFailed' : 'notify.insSubmitted', params: { number: ins.number, count: failed.length } },
     }));

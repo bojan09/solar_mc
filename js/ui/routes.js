@@ -27,6 +27,7 @@ import * as inspection from './views/inspection.js';
 import * as insTemplate from './views/insTemplate.js';
 import * as employees from './views/employees.js';
 import * as employee from './views/employee.js';
+import * as notifications from './views/notifications.js';
 import * as roles from './views/roles.js';
 import * as catalog from './views/catalog.js';
 import * as typePage from './views/typePage.js';
@@ -89,6 +90,7 @@ export const ROUTES = [
   { path: '/activity', view: activity, nav: 'activity', cap: 'viewAudit' },
   { path: '/employees', view: employees, nav: 'employees', cap: 'viewEmployees' },
   { path: '/employees/:id', view: employee, nav: 'employees', cap: 'viewEmployees' },
+  { path: '/notifications', view: notifications, nav: 'notifications' },
   { path: '/roles', view: roles, nav: 'roles', cap: 'viewEmployees' },
   { path: '/search', view: search, nav: null },
   { path: '*', view: notfound, nav: null },

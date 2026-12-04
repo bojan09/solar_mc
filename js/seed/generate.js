@@ -8,6 +8,7 @@ import { DEFAULT_SETTINGS } from '../domain/settings.js';
 import { failureCodeRecords } from '../domain/taxonomy.js';
 import { addHistory } from './history.js';
 import { addDocuments, addCertificates } from './documents.js';
+import { addNotifications } from './notifications.js';
 import { addDevices } from './devices.js';
 import { buildTopology } from './topology.js';
 import { addSpares } from './spares.js';
@@ -18,7 +19,7 @@ import { DEFAULT_DEPARTMENTS } from '../domain/org.js';
 
 // SYNTHETIC DEMO DATA. Parameters are realistic for North Macedonian C&I / small-utility PV,
 // but no record represents a real asset. Replace with ingestion of real exports later (see docs/gaps.md).
-export const SEED_VERSION = 17;
+export const SEED_VERSION = 18;
 export const ORG_ID = 'org_sonce';
 const ADMIN = 'usr_admin';
 const STRING_LEN = 22;
@@ -65,7 +66,7 @@ export function generateSeed({ seed = 20261203, today = '2026-12-03' } = {}) {
   let tick = 0;
   const newId = (prefix) => `${prefix}_${ulid(t0 + (tick++) * 1000, rng.next)}`;
   const stamp = (at) => ({ orgId: ORG_ID, createdAt: at, createdBy: ADMIN, updatedAt: at, updatedBy: ADMIN });
-  const C = { orgs: [], users: [], departments: [], models: [], positions: [], equipment: [], installations: [], audit: [], meta: [] };
+  const C = { orgs: [], users: [], departments: [], models: [], positions: [], equipment: [], installations: [], audit: [], notifications: [], meta: [] };
 
   const T = '2020-01-01T08:00:00Z';
   C.orgs.push({ id: ORG_ID, name: 'Сонце Енергија ДООЕЛ', currency: 'MKD', secondaryCurrency: 'EUR', settings: structuredClone(DEFAULT_SETTINGS), counters: { wo: 0 }, ...stamp(T) });
@@ -184,6 +185,7 @@ export function generateSeed({ seed = 20261203, today = '2026-12-03' } = {}) {
   }
   addPlans({ C, ORG_ID, today, settings: DEFAULT_SETTINGS });
   addWorkbenchDemo({ C, today });
+  addNotifications({ C, ORG_ID, today });
   Object.assign(C, buildTopology(C.positions, ORG_ID));
   // V2 §3: no invented layouts. Generated block/inverter coordinates are not kept.
   for (const p of C.positions) delete p.layout;

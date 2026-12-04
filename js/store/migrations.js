@@ -2,6 +2,7 @@ import { normaliseTemplates, faultsFromInspections } from '../seed/faults.js';
 import { centralWarehouseRecord } from '../seed/warehouses.js';
 import { normalisePlans } from '../seed/plans.js';
 import { normaliseDoc } from '../domain/documents.js';
+import { normaliseNotification } from '../domain/notifications.js';
 import { PROBLEM_CATEGORY } from '../domain/taxonomy.js';
 import { withDemoPin } from '../domain/auth.js';
 import { DEFAULT_ROLES } from '../domain/permissions.js';
@@ -142,6 +143,9 @@ MIGRATIONS.push({ version: 13, name: 'field roles (technician workbench)', up(re
 } });
 MIGRATIONS.push({ version: 14, name: 'document library: categories, versions, access, validity', up(repo) {
   for (const d of repo.all('documents')) repo.put('documents', normaliseDoc(d));
+} });
+MIGRATIONS.push({ version: 15, name: 'notifications: categories and de-duplication keys', up(repo) {
+  for (const n of repo.all('notifications')) repo.put('notifications', normaliseNotification(n));
 } });
 export const SCHEMA_VERSION = MIGRATIONS.at(-1).version;
 // Stores older than this seed version predate migrations and are re-seeded once.

@@ -1,7 +1,7 @@
 import { PM_TARGET_KINDS, PLAN_TYPES, intervalOk, planPm, isOccOpen, preventiveWo, planInspection, planFits, occOwner } from '../pm.js';
 import { PRIORITIES } from '../priority.js';
 import { siteOf } from '../hierarchy.js';
-import { admins } from './workorders.js';
+import { recipientsFor } from '../notifications.js';
 
 const meta = (ctx) => ({ orgId: ctx.actor.orgId, createdAt: ctx.now, createdBy: ctx.actor.id, updatedAt: ctx.now, updatedBy: ctx.actor.id });
 const stamp = (ctx, rec) => ({ ...rec, updatedAt: ctx.now, updatedBy: ctx.actor.id });
@@ -240,7 +240,7 @@ export const evaluate = {
     const result = { created: plan.created.length, inspections: plan.inspections.length, changed: plan.changed, reminders: plan.reminders.length, overdue: plan.overdue.length };
     if (!plan.writes.length) return { noop: true, result };
     const notify = [];
-    const disp = admins(repo);
+    const disp = recipientsFor(repo, 'maintenance');
     for (const u of disp) {
       if (plan.created.length) notify.push({ userId: u.id, event: 'pm.woCreated', title: { key: 'notify.pmWos', params: { count: plan.created.length } }, link: PM_LINK });
       if (plan.reminders.length) notify.push({ userId: u.id, event: 'pm.due', title: { key: 'notify.pmDue', params: { count: plan.reminders.length } }, link: PM_LINK });

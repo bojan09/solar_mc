@@ -1,5 +1,6 @@
 import { html } from '../html.js';
 import { icon } from '../icons.js';
+import { rulesCard, actions as ntfActions } from './notifications.js';
 import { CAPABILITIES, ROLE_IDS, DEFAULT_ROLES } from '../../domain/permissions.js';
 
 export const title = (app) => app.t('nav.roles');
@@ -23,10 +24,12 @@ export function render(app) {
   })}</tr>`;
   return html`<nav class="crumbs" aria-label="${t('common.breadcrumb')}"><a href="#/employees">${t('nav.employees')}</a>${icon('chevron-right', 12)}<span aria-current="page">${t('nav.roles')}</span></nav>
   <div class="page-head"><div><h1>${t('nav.roles')}</h1><div class="sub">${t(edit ? 'perm.sub' : 'perm.subReadOnly')}</div></div></div>
-  <section class="card flush"><div class="table-wrap"><table class="dt perm matrix"><thead>${head}</thead><tbody>${fieldRow}${body}</tbody></table></div></section>`;
+  <section class="card flush"><div class="table-wrap"><table class="dt perm matrix"><thead>${head}</thead><tbody>${fieldRow}${body}</tbody></table></div></section>
+  <div class="ntf-rules">${rulesCard(app)}</div>`;
 }
 
 export const actions = {
+  notifRule: ntfActions.notifRule,
   roleField(app, el) {
     const r = app.run('role.setField', { roleId: el.dataset.role, field: el.checked });
     if (r.ok) app.toast(app.t('perm.saved'));

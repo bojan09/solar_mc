@@ -23,6 +23,7 @@ test('seed: central + two plant stores; every movement has a warehouse; issues c
 test('transfer moves stock between warehouses; company total unchanged; guards', async () => {
   const { repo, d, admin, emp } = await fixture();
   const total = partQty(repo, FAN);
+  const lowBefore = repo.where('notifications', (n) => n.event === 'stock.low').length;
   assert.equal(d.dispatch('stock.transfer', { partId: FAN, fromId: 'wh_main', toId: 'wh_bt01', qty: 1, reason: 'x' }, emp).error, 'forbidden');
   assert.equal(d.dispatch('stock.transfer', { partId: FAN, fromId: 'wh_main', toId: 'wh_main', qty: 1, reason: 'x' }, admin).error, 'same_warehouse');
   assert.equal(d.dispatch('stock.transfer', { partId: FAN, fromId: 'wh_bt01', toId: 'wh_main', qty: 1, reason: 'x' }, admin).error, 'insufficient_stock');
@@ -31,7 +32,7 @@ test('transfer moves stock between warehouses; company total unchanged; guards',
   assert.equal(partQty(repo, FAN, 'wh_bt01'), 1);
   assert.equal(partQty(repo, FAN), total);
   assert.equal(repo.where('stockMovements', (m) => m.transferId === r.result.transferId).length, 2);
-  assert.ok(!repo.all('notifications').some((n) => n.event === 'stock.low'), 'transfers never alert');
+  assert.equal(repo.where('notifications', (n) => n.event === 'stock.low').length, lowBefore, 'transfers never alert');
 });
 
 test('issue defaults to the plant store when it holds enough; records unit, position and plant; flags incompatible parts', async () => {
@@ -121,7 +122,7 @@ test('migration v10: central warehouse, movements assigned and traced, parts get
   const { compatibleModelIds: _c, ...p } = repo.get('parts', FAN);
   repo.put('parts', p);
   repo.put('meta', { id: 'schemaVersion', value: 9 });
-  assert.deepEqual(migrate(repo), [10, 11, 12, 13, 14]);
+  assert.deepEqual(migrate(repo), [10, 11, 12, 13, 14, 15]);
   const m2 = repo.get('stockMovements', mv.id);
   const wo = repo.get('workOrders', mv.workOrderId);
   assert.deepEqual([m2.warehouseId, m2.siteId, m2.positionId], ['wh_main', wo.siteId, wo.positionId]);

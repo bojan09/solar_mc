@@ -1,5 +1,5 @@
 import { partQty, centralWarehouse } from '../inventory.js';
-import { admins } from './workorders.js';
+import { recipientsFor } from '../notifications.js';
 import { can } from '../permissions.js';
 import { OPEN_PO, INBOUND_PO, lineOpen, onOpenPo, reorderQty, poTotal } from '../purchasing.js';
 
@@ -36,9 +36,7 @@ const normPart = (f) => Object.fromEntries(Object.entries(f).filter(([k]) => PAR
 const partAudit = (part, key, params = {}) => ({ entityType: 'part', entityId: part.id, summary: { key, params: { part: part.name, ...params } } });
 // Low-stock alert only when company stock crosses the minimum (V2.12): dispatchers and inventory managers.
 export const stockAlertRecipients = (repo) => {
-  const settings = repo.all('orgs')[0]?.settings;
-  const ids = new Set([...admins(repo).map((u) => u.id), ...repo.where('users', (u) => u.active && can(u, 'manageInventory', settings)).map((u) => u.id)]);
-  return [...ids];
+  return recipientsFor(repo, 'inventory').map((u) => u.id);
 };
 export const lowNotify = (ctx, part, after, before = Infinity) => (after <= part.minQty && before > part.minQty
   ? stockAlertRecipients(ctx.repo).map((userId) => ({ userId, event: 'stock.low', title: { key: 'notify.lowStock', params: { part: part.name, qty: after } }, link: `#/parts/${part.id}` }))

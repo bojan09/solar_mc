@@ -15,6 +15,7 @@ import * as topo from './topology.js';
 import * as imp from './imports.js';
 import * as qr from './qr.js';
 import * as flt from './faults.js';
+import * as ntf from './notifications.js';
 
 export function registerCoreActions(d) {
   d.register('equipment.setStatus', equipment.setStatus);
@@ -117,6 +118,11 @@ export function registerCoreActions(d) {
   d.register('pm.skip', pm.skip);
   d.register('pm.createWo', pm.createWo);
   d.register('pm.evaluate', pm.evaluate);
+  d.register('notif.read', ntf.read);
+  d.register('notif.readAll', ntf.readAll);
+  d.register('notif.prefs', ntf.prefs);
+  d.register('notif.rules', ntf.rules);
+  d.register('notif.sweep', ntf.sweep);
   d.register('sim.setDate', pm.simSetDate);
   d.register('insTemplate.create', ins.templateCreate);
   d.register('insTemplate.update', ins.templateUpdate);

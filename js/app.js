@@ -21,6 +21,7 @@ import { qrActions } from './ui/qrActions.js';
 import { docActions } from './ui/views/documents.js';
 import { topoActions } from './ui/views/topology.js';
 import { faultActions } from './ui/views/faultCommon.js';
+import { notifActions } from './ui/notifActions.js';
 
 async function reseed(repo) {
   await repo.clear();
@@ -49,7 +50,7 @@ export async function boot() {
 
   const tables = new Map();
   const app = {
-    repo, bus, clock, i18n, dispatcher, extraActions: { ...qrActions, ...docActions, ...topoActions, ...faultActions },
+    repo, bus, clock, i18n, dispatcher, extraActions: { ...qrActions, ...docActions, ...topoActions, ...faultActions, ...notifActions },
     t: (k, p) => i18n.t(k, p),
     org: () => repo.all('orgs')[0],
     settings: () => repo.all('orgs')[0]?.settings || DEFAULT_SETTINGS,
@@ -80,6 +81,10 @@ export async function boot() {
   const PM_TRIGGERS = ['pm.apply', 'pm.scheduleSet', 'pm.skip', 'pmTemplate.update', 'wo.transition', 'sim.setDate'];
   bus.on('change', ({ action }) => { if (PM_TRIGGERS.includes(action)) evaluatePm(); });
   evaluatePm();
+  // Daily notification sweep (warranty alerts, pruning): boot and when the simulated date moves. Idempotent.
+  const sweepNotifs = () => dispatcher.dispatch('notif.sweep', {}, SYSTEM_ACTOR(app.org().id));
+  bus.on('change', ({ action }) => { if (action === 'sim.setDate') sweepNotifs(); });
+  sweepNotifs();
   startShell(app);
   let lastErr = 0;
   const onError = (e) => {

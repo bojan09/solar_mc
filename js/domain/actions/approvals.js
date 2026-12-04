@@ -1,6 +1,6 @@
 import * as eq from './equipment.js';
 import { siteOf } from '../hierarchy.js';
-import { admins } from './workorders.js';
+import { recipientsFor } from '../notifications.js';
 import { isActive } from '../workorders.js';
 
 export const APPROVAL_TYPES = { replace_equipment: eq.replace, create_equipment: eq.create, transfer_equipment: eq.transfer };
@@ -41,7 +41,7 @@ export const request = {
       writes, entityType: 'approval', entityId: a.id, siteId, positionId: pos.id,
       after: { type, status: 'pending' }, reason: a.note || null,
       summary: { key: 'audit.approval.request', params: { type: typeT(type), code: pos.code } },
-      notify: admins(repo).map((u) => ({ userId: u.id, event: 'approval.requested', title: { key: 'notify.approvalRequested', params: { code: pos.code } }, link: '#/approvals' })),
+      notify: recipientsFor(repo, 'approvals').map((u) => ({ userId: u.id, event: 'approval.requested', title: { key: 'notify.approvalRequested', params: { code: pos.code } }, link: '#/approvals' })),
       result: { id: a.id },
     };
   },

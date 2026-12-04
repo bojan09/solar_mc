@@ -9,6 +9,7 @@ import { ROUTES, NAV, BOTTOM, BOTTOM_FIELD, FIELD_NAV } from './routes.js';
 import { isFieldRole } from '../domain/workbench.js';
 import { toast, formDialog, confirmDialog } from './overlay.js';
 import { prefs } from './prefs.js';
+import { bell } from './components/bell.js';
 
 export function startShell(app) {
   const compiled = compile(ROUTES);
@@ -199,7 +200,12 @@ export function startShell(app) {
     if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && document.getElementById('gsearch')) { e.preventDefault(); document.getElementById('gsearch').focus(); }
   });
   window.addEventListener('hashchange', renderMain);
-  app.bus.on('change', () => renderMain());
+  app.bus.on('change', () => {
+    // The bell follows every change; it is left alone while its popover is open.
+    const slot = document.getElementById('bell-slot');
+    if (slot && app.user && document.getElementById('menu-notif')?.hidden) slot.outerHTML = String(bell(app));
+    renderMain();
+  });
 
   applyTheme();
   renderShell();
@@ -236,6 +242,7 @@ function shellHtml(app) {
       <span class="chip hide-sm" title="${t('app.syntheticHelp')}">${icon('database', 14)}${t('app.synthetic')}</span>
       ${simChip(app)}
       <span class="spacer"></span>
+      ${bell(app)}
       <div class="menu">
         <button class="btn btn-ghost btn-icon" type="button" data-action="toggleMenu" data-menu="prefs" aria-haspopup="menu" aria-expanded="false" aria-label="${t('prefs.title')}">${icon('globe', 20)}</button>
         <div class="menu-pop" id="menu-prefs" role="menu" hidden>

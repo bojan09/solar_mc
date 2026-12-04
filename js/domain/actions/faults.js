@@ -2,7 +2,7 @@
 import * as H from '../hierarchy.js';
 import { FAULT_OPEN, SEVERITIES, FAULT_POSITION_KINDS, severityFloor, maxSeverity, commonAncestor, ratingSeverity } from '../faults.js';
 import { FAULT_CATEGORIES, buildWorkOrder, isActive } from '../workorders.js';
-import { admins } from './workorders.js';
+import { recipientsFor } from '../notifications.js';
 
 export const IMAGE = /^data:image\/(png|jpeg|webp);base64,/;
 const MAX_DATA_URL = 1_500_000;
@@ -102,7 +102,7 @@ export const report = {
           summary: { key: 'audit.equipment.setStatus', params: { code: repo.get('positions', f.positionId).code, from: { t: `status.${eq.status}` }, to: { t: 'status.not_working' } } } });
       }
     }
-    if (f.severity === 'critical') for (const u of admins(repo)) notify.push({ userId: u.id, event: 'fault.critical', title: { key: 'notify.faultCritical', params: { number: f.number, code: repo.get('positions', f.positionId).code } }, link: link(f) });
+    for (const u of recipientsFor(repo, 'faults')) notify.push({ userId: u.id, event: f.severity === 'critical' ? 'fault.critical' : 'fault.reported', title: { key: f.severity === 'critical' ? 'notify.faultCritical' : 'notify.faultReported', params: { number: f.number, code: repo.get('positions', f.positionId).code } }, link: link(f) });
     writes.unshift({ collection: 'orgs', record: ctx.org }, { collection: 'faults', record: f });
     writes.push(...photoDocs(ctx, 'fault', f.id, f.siteId, p.photos));
     return { writes, extraAudits, notify, ...fAudit(f, 'audit.fault.report', { title: f.title }), after: { severity: f.severity, status: f.status }, result };
