@@ -9,6 +9,7 @@ import { tabsNav } from '../components/tabs.js';
 import { lifecycleEvents } from '../../domain/lifecycle.js';
 import { auditTimeline, hrefFor, notFound, installationTable, byAtDesc, woTable, qrPanel, lifecycleList, qrButton } from './common.js';
 import { documentsPanel } from './documents.js';
+import { diagramsOf } from './diagramPanel.js';
 import { specsCard, unitEditDialog, typeOfModel } from './catalogCommon.js';
 import { typeName } from '../../domain/catalog.js';
 import { INSTALLABLE_FROM, warrantyState } from '../../domain/lifecycle.js';
@@ -53,7 +54,7 @@ export function render(app, { id }, query) {
           <td class="num mono">${-m.qty}</td><td><a class="mono" href="#/work-orders/${m.workOrderId}">${repo.get('workOrders', m.workOrderId)?.number || ''}</a></td><td class="mono small">${repo.get('positions', m.positionId)?.code || ''}</td><td class="num">${app.i18n.money(-m.qty * (m.unitCost || 0))}</td></tr>`; })}</tbody></table></div>`
       : html`<div class="empty-state">${t('wh.noPartsUsed')}</div>` })}`;
   }
-  if (tab === 'documents') return html`${head}${documentsPanel(app, 'equipment', e.id)}`;
+  if (tab === 'documents') return html`${head}${documentsPanel(app, 'equipment', e.id)}${diagramsOf(app, 'equipment', e.id)}`;
   if (tab === 'qr') return html`${head}${qrPanel(app, 'equipment', e, t('qr.unitHelp'))}`;
   if (tab === 'history') return html`${head}${card({ title: t('common.history'), icon: 'activity', body: auditTimeline(app, repo.all('audit').filter((a) => a.entityId === e.id).sort(byAtDesc)) })}`;
   const ins = repo.all('installations').filter((i) => i.equipmentId === e.id);

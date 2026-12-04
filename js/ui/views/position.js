@@ -9,6 +9,7 @@ import { dataTable } from '../components/table.js';
 import { lifecycleEvents } from '../../domain/lifecycle.js';
 import { crumbs, auditTimeline, hrefFor, notFound, editButton, editPosition, installationTable, byAtDesc, woTable, qrPanel, lifecycleList, qrButton } from './common.js';
 import { documentsPanel } from './documents.js';
+import { diagramsOf } from './diagramPanel.js';
 import { pmPanel } from './common.js';
 import { specsCard } from './catalogCommon.js';
 import { positionTopology } from './topology.js';
@@ -50,7 +51,7 @@ export function render(app, { id }, query) {
     const ids = new Set(H.subtree(repo, p.id).map((x) => x.id));
     body = woTable(app, repo.where('workOrders', (w) => ids.has(w.positionId)), `pos-wo-${p.id}`);
   } else if (tab === 'lifecycle') body = card({ title: t('lifecycle.title'), icon: 'history', body: lifecycleList(app, lifecycleEvents(repo, eq.id)) });
-  else if (tab === 'documents') body = documentsPanel(app, 'position', p.id);
+  else if (tab === 'documents') body = html`${documentsPanel(app, 'position', p.id)}${diagramsOf(app, 'position', p.id)}`;
   else if (tab === 'pm') body = pmPanel(app, p.id);
   else if (tab === 'topology') body = positionTopology(app, p);
   else if (tab === 'inspections') {

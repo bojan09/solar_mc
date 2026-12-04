@@ -50,6 +50,6 @@ export function normaliseDoc(d) {
     roles: d.roles ?? (RESTRICTED_DEFAULT[LEGACY_KINDS[d.kind] || d.kind] || []),
     seriesId: d.seriesId ?? d.id, version: d.version ?? 1, current: d.current ?? true,
     mime: d.mime || mimeOf(dataUrl), size: d.size ?? (dataUrl ? dataUrlBytes(dataUrl) : 0),
-    siteId: d.siteId ?? null, links: d.links ?? [],
+    siteId: d.siteId ?? null, links: d.links ?? [], hotspots: d.hotspots ?? [],
   };
 }

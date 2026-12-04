@@ -101,7 +101,7 @@ test('migration v3 folds legacy employeePerms / employeeDirectEquipment into the
   for (const d of repo.all('departments')) repo.remove('departments', d.id);
   repo.put('meta', { id: 'schemaVersion', value: 2 });
   repo.put('users', { ...repo.get('users', 'usr_e2'), role: 'employee', siteIds: undefined });
-  assert.deepEqual(migrate(repo), [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]);
+  assert.deepEqual(migrate(repo), [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
   const s = repo.all('orgs')[0].settings;
   assert.ok(s.roles.technician.caps.includes('uploadDocs') && s.roles.technician.caps.includes('directEquipment'));
   assert.equal(s.roles.technician.caps.includes('managePOs'), false);

@@ -423,3 +423,23 @@ a.kpi.kpi-compact:hover .kpi-value { color: var(--primary); }
 
 /* V2.5 P2 stations */
 .section-h { font-size: var(--fs-md); margin: var(--sp-4) 0 var(--sp-2); }
+
+/* V2.5 P3 diagram viewer */
+.dv-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-2); }
+.dv-hint { flex-basis: 100%; }
+@media (min-width: 900px) { .dv-hint { flex-basis: auto; margin-left: auto; } }
+.dv-stage { position: relative; overflow: hidden; height: min(70vh, 620px); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-md); touch-action: none; cursor: grab; outline-offset: 2px; user-select: none; }
+.dv-stage:active { cursor: grabbing; }
+.dv-stage.dv-editing { cursor: crosshair; outline: 2px dashed var(--primary); }
+.dv-layer { position: absolute; left: 0; top: 0; width: 100%; transform-origin: 0 0; will-change: transform; }
+.dv-media, .dv-layer > svg { display: block; width: 100%; height: auto; max-width: none; pointer-events: none; background: #fff; }
+.dv-pin { position: absolute; transform: translate(-50%, -50%); min-width: 44px; min-height: 44px; display: grid; place-items: center; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.dv-dot { width: 16px; height: 16px; border-radius: 50%; background: var(--primary); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--primary), 0 1px 4px rgba(0,0,0,.35); }
+.dv-pin.dv-wo .dv-dot { background: var(--warn); box-shadow: 0 0 0 1px var(--warn), 0 1px 4px rgba(0,0,0,.35); }
+.dv-pin.dv-fault .dv-dot { background: var(--danger); box-shadow: 0 0 0 1px var(--danger), 0 1px 4px rgba(0,0,0,.35); }
+.dv-pin.dv-missing .dv-dot { background: var(--text-3); box-shadow: 0 0 0 1px var(--text-3); }
+.dv-pin.dv-carried .dv-dot { border-style: dashed; }
+.dv-pin.dv-sel .dv-dot { width: 22px; height: 22px; outline: 3px solid var(--primary-soft, #dbeafe); }
+.dv-tag { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: -8px; padding: 1px 6px; font-size: 11px; line-height: 1.4; white-space: nowrap; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--r-sm); pointer-events: none; }
+.dv-pdfobj { width: 100%; height: min(75vh, 700px); border: 1px solid var(--border); border-radius: var(--r-md); }
+.dv-card h3 { margin: 0 0 var(--sp-1); }

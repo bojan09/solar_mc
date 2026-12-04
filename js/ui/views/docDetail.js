@@ -7,11 +7,12 @@ import { ownerInfo, expiryBadge, lockBadge, fileSize, ACCEPT, readFile, docActio
 import { rolesField } from './docNew.js';
 import { DOC_KINDS, MAX_DOC_BYTES, canSee, seriesOf, docCap, isDxfName } from '../../domain/documents.js';
 import { readImage } from '../photo.js';
+import { diagramSection, diagramActions } from './diagramPanel.js';
 
 // V2.14 document page: current version, preview, metadata (editable), version history.
 export const title = (app, { id }) => { const d = app.repo.get('documents', id); return d && canSee(d, app.user) ? d.title || d.name : app.t('docs.title'); };
 
-export function render(app, { id }) {
+export function render(app, { id }, query = {}) {
   const { t, repo, i18n } = app;
   const any = repo.get('documents', id);
   if (!any || !canSee(any, app.user)) return notFound(app);
@@ -27,7 +28,8 @@ export function render(app, { id }) {
       <button class="btn" type="button" data-action="docDownload" data-id="${d.id}">${icon('download', 16)}${t('docs.download')}</button>
       ${app.can(docCap(d.kind)) ? html`<label class="btn btn-primary file-btn" style="margin:0">${icon('upload', 16)}${t('docs.newVersion')}<input type="file" accept="${ACCEPT}" data-change="docVersionFile" data-id="${d.id}" hidden></label>` : ''}
     </div></div>`;
-  const preview = isImg ? card({ title: t('docs.preview'), icon: 'image', body: html`<img class="doc-preview" src="${d.dataUrl}" alt="${d.title}">` }) : '';
+  const diagram = diagramSection(app, d, query);
+  const preview = diagram ? '' : isImg ? card({ title: t('docs.preview'), icon: 'image', body: html`<img class="doc-preview" src="${d.dataUrl}" alt="${d.title}">` }) : '';
   const tags = (d.tags || []).join(', ');
   const info = canEdit
     ? html`<form class="stack" data-submit="docSave" data-id="${d.id}">
@@ -56,10 +58,11 @@ export function render(app, { id }) {
     ${series.map((v) => html`<tr class="${v.current !== false ? 'row-current' : ''}"><td>v${v.version || 1}${v.current !== false ? html` ${pill(t('docs.current'), 'ok')}` : ''}</td><td>${v.name}${v.versionNote ? html`<br><span class="muted small">${v.versionNote}</span>` : ''}</td><td>${v.revision || '—'}</td>
       <td class="nowrap">${i18n.date(v.createdAt)}<br><span class="muted small">${userName(app, v.createdBy)}</span></td><td class="num">${fileSize(app, v.size)}</td>
       <td class="nowrap"><button class="btn btn-sm btn-ghost btn-icon" type="button" data-action="docDownload" data-id="${v.id}" aria-label="${t('docs.download')}: v${v.version || 1}">${icon('download', 16)}</button>${canDel ? html`<button class="btn btn-sm btn-ghost btn-icon" type="button" data-action="docRemove" data-id="${v.id}" aria-label="${t('docs.remove')}: v${v.version || 1}">${icon('trash', 16)}</button>` : ''}</td></tr>`)}</tbody></table></div>` });
-  return html`${head}<div class="wo-layout"><div class="wo-main">${preview}${card({ title: t('common.details'), icon: 'file-text', body: info })}${versions}</div><aside class="wo-side">${owner}</aside></div>`;
+  return html`${head}<div class="wo-layout"><div class="wo-main">${diagram ? diagram.viewer : ''}${preview}${diagram ? diagram.marked : ''}${card({ title: t('common.details'), icon: 'file-text', body: info })}${versions}</div><aside class="wo-side">${diagram ? diagram.side : ''}${owner}</aside></div>`;
 }
 
 export const actions = {
+  ...diagramActions,
   async docLink(app, el) {
     const { t, repo } = app;
     const v = await app.form({ title: t('docs.linkAdd'), submitLabel: t('docs.linkAdd'), fields: [

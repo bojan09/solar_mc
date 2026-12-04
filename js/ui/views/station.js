@@ -15,6 +15,7 @@ import { inspectionTable } from './inspections.js';
 import { pmPanel } from './common.js';
 import { replaceDialog } from './equipmentActions.js';
 import { associateDialog, dissociate } from './stationActions.js';
+import { diagramsOf } from './diagramPanel.js';
 
 export const title = (app, { id }) => app.repo.get('positions', id)?.code || app.t('notfound.title');
 
@@ -37,7 +38,7 @@ export function render(app, { id }, query) {
   let body;
   if (tab === 'equipment') body = equipmentTab(app, p);
   else if (tab === 'maintenance') body = maintenanceTab(app, p);
-  else if (tab === 'documents') body = html`${documentsPanel(app, 'position', p.id)}${eq ? documentsPanel(app, 'equipment', eq.id) : ''}`;
+  else if (tab === 'documents') body = html`${documentsPanel(app, 'position', p.id)}${eq ? documentsPanel(app, 'equipment', eq.id) : ''}${diagramsOf(app, 'position', p.id)}`;
   else if (tab === 'history') body = historyTab(app, p, eq);
   else if (tab === 'qr') body = qrPanel(app, 'position', p, t('stn.qrHelp'));
   else body = overview(app, p, eq);

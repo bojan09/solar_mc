@@ -11,6 +11,7 @@ import * as auth from './auth.js';
 import * as emp from './employees.js';
 import * as plant from './plants.js';
 import * as station from './stations.js';
+import * as diagram from './diagrams.js';
 import * as cat from './catalog.js';
 import * as topo from './topology.js';
 import * as imp from './imports.js';
@@ -104,6 +105,9 @@ export function registerCoreActions(d) {
   d.register('connection.end', topo.disconnect);
   d.register('station.register', station.register);
   d.register('station.associate', station.associate);
+  d.register('doc.hotspotAdd', diagram.add);
+  d.register('doc.hotspotUpdate', diagram.update);
+  d.register('doc.hotspotRemove', diagram.remove);
   d.register('import.units', imp.units);
   d.register('import.structure', imp.structure);
   d.register('import.dxf', imp.dxf);

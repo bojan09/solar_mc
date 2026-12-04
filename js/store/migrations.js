@@ -178,6 +178,9 @@ MIGRATIONS.push({ version: 17, name: 'three roles: owner, technician, viewer', u
 MIGRATIONS.push({ version: 18, name: 'transformer type is a station type', up(repo) {
   for (const t of repo.all('equipmentTypes')) if (t.id === 'type_transformer' && t.station !== true) repo.put('equipmentTypes', { ...t, station: true });
 } });
+MIGRATIONS.push({ version: 19, name: 'diagram markers: documents get an empty marker list', up(repo) {
+  for (const d of repo.all('documents')) if (!Array.isArray(d.hotspots)) repo.put('documents', { ...d, hotspots: [] });
+} });
 export const SCHEMA_VERSION = MIGRATIONS.at(-1).version;
 // Stores older than this seed version predate migrations and are re-seeded once.
 export const MIN_MIGRATABLE_SEED = 5;

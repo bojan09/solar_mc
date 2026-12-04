@@ -89,6 +89,7 @@ export const newVersion = {
       ...top, id, name: String(name).trim().slice(0, 160), mime: mimeOf(dataUrl) || 'application/octet-stream', size: dataUrlBytes(dataUrl), dataUrl,
       version: top.version + 1, current: true, revision: revision !== undefined ? normMeta({ revision }).revision : top.revision,
       versionNote: String(note || '').trim().slice(0, 500), createdAt: ctx.now, createdBy: ctx.actor.id,
+      hotspots: (top.hotspots || []).map((h) => ({ ...h, carried: true })), // markers are offered again on the new drawing and confirmed by editing
     };
     const writes = series.filter((x) => x.current !== false).map((x) => ({ collection: 'documents', record: { ...x, current: false } }));
     writes.push({ collection: 'documents', record: next });
