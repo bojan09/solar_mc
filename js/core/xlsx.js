@@ -78,14 +78,14 @@ export function serialToIso(v, date1904 = false) {
   return Number.isNaN(d.getTime()) ? String(v) : d.toISOString().slice(0, 10);
 }
 
-export async function readXlsx(buffer) {
+export async function readXlsx(buffer, { sheet: sheetNo = 0 } = {}) {
   if (buffer.byteLength > LIMITS.fileBytes) throw fail('file_too_large');
   const zip = entries(buffer);
   if (zip.out.has('EncryptedPackage')) throw fail('xlsx_encrypted');
   const wb = await read(zip, 'xl/workbook.xml');
   if (!wb) throw fail('not_xlsx');
   const date1904 = /<workbookPr\b[^>]*\bdate1904="(1|true)"/.test(wb);
-  const firstSheet = /<sheet\b([^>]*)\/?>/.exec(wb);
+  const firstSheet = [...wb.matchAll(/<sheet\b([^>]*)\/?>/g)][sheetNo];
   const rid = firstSheet ? attr(firstSheet[1], 'r:id') : null;
   const rels = (await read(zip, 'xl/_rels/workbook.xml.rels')) || '';
   let target = 'worksheets/sheet1.xml';
