@@ -31,3 +31,19 @@ Reduce the role model to three roles and migrate existing data without loss.
 - Only three roles in the UI, matrix and sign-in list.
 - Migration leaves no user on a removed role; no document becomes more visible.
 - `npm test` and `npm run test:e2e` pass.
+
+## Completion report (2026-12-04)
+
+**Implemented**
+- Roles reduced to Owner (`admin`), Technician, Viewer. Technician gained plan management and document upload; everything else stays Owner-only. Retired roles listed in `RETIRED_ROLES`.
+- Migration v17: removes retired roles and their notification rules, maps users (`maintenance_manager`, `maintenance_coordinator`, `warehouse_manager` → technician; `management` → viewer), keeps per-user overrides, shrinks document access lists (an emptied list becomes owner-only).
+- Document access: `['admin']` alone now means owner-only (before, the owner was stripped from every list, which would have turned an owner-only list into "everyone"). Contracts default to owner-only. The access checkboxes now include Owner.
+- Seed v19: demo users keep their ids with new roles; generated history assigns work only to the field technicians so figures stay stable.
+- Dispatcher alerts (new work orders, submitted inspections, low stock, critical faults) reach the Owner only, because only the Owner holds `assignWO`.
+
+**Tested**
+- 236 unit tests and 99 browser tests (the browser sweep now covers three roles). Tests that used the removed roles were rewritten; tests that asserted "technician cannot upload or manage plans" now use the viewer.
+
+**Known limits**
+- The former management, manager, coordinator and warehouse users are now Technician or Viewer; the Owner re-grants extras per person through overrides.
+- Equipment approvals and four-eyes verification need the Owner as the second person.

@@ -77,7 +77,7 @@ test('an expired session returns to the sign-in screen', async () => {
 
 test('route guard: an employee opening an admin page sees "No access"; actions stay protected', async () => {
   const { page, ctx, errors } = await ctxFor();
-  await signIn(page, 'usr_e1');
+  await signIn(page, 'usr_v1');
   await go(page, '#/maintenance/apply', '.empty-state[role="alert"]');
   assert.match(await page.textContent('main'), /No access/);
   const r = await page.evaluate(() => window.__app.run('sim.setDate', { date: '2027-01-01' }));

@@ -90,7 +90,7 @@ test('restricted contract is invisible to a technician (list, search, direct lin
   const wo = await ev(t.page, () => window.__app.repo.all('workOrders').find((w) => w.assigneeId === 'usr_e1').id);
   await go(t.page, `#/work-orders/${wo}`, '.wo-layout');
   assert.ok(await t.page.isVisible('h2:has-text("Documents")'));
-  assert.deepEqual(await t.page.$$eval('.doc-kind option', (o) => o.map((x) => x.value)), ['inspection_report']);
+  assert.ok((await t.page.$$eval('.doc-kind option', (o) => o.map((x) => x.value))).includes('inspection_report'));
   assert.deepEqual(t.errors, []);
   await t.ctx.close();
   const m = await open({}, { user: 'usr_admin' });

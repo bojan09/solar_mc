@@ -165,14 +165,14 @@ test('templates and bulk apply: new PM template applied to three inverters with 
   await ctx.close();
 });
 
-test('inspection template editor adds items; employees see PM read-only; mobile inspection has no overflow', async () => {
+test('inspection template editor adds items; viewers see PM read-only; mobile inspection has no overflow', async () => {
   const { page, ctx, errors } = await open();
   await go(page, '#/inspections/templates/ist_string', 'form[data-submit="addItem"]');
   await page.fill('#it-text', 'String label present and legible');
   await page.selectOption('#it-code', 'P09');
   await page.click('form[data-submit="addItem"] button[type="submit"]');
   await page.waitForSelector('td:has-text("String label present and legible")');
-  await asUser(page, 'usr_e2', 'Горан Николовски');
+  await asUser(page, 'usr_v1', 'Никола Јовановски');
   await go(page, '#/maintenance');
   assert.equal(await page.isVisible('button[data-action="simDate"]'), false);
   assert.equal(await page.isVisible('a:has-text("Apply plan")'), false);
