@@ -19,6 +19,7 @@ import { prefs } from './ui/prefs.js';
 import { startShell } from './ui/shell.js';
 import { qrActions } from './ui/qrActions.js';
 import { docActions } from './ui/views/documents.js';
+import { topoActions } from './ui/views/topology.js';
 
 async function reseed(repo) {
   await repo.clear();
@@ -47,7 +48,7 @@ export async function boot() {
 
   const tables = new Map();
   const app = {
-    repo, bus, clock, i18n, dispatcher, extraActions: { ...qrActions, ...docActions },
+    repo, bus, clock, i18n, dispatcher, extraActions: { ...qrActions, ...docActions, ...topoActions },
     t: (k, p) => i18n.t(k, p),
     org: () => repo.all('orgs')[0],
     settings: () => repo.all('orgs')[0]?.settings || DEFAULT_SETTINGS,

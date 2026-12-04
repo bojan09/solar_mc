@@ -2,6 +2,7 @@ import { withDemoPin } from '../domain/auth.js';
 import { DEFAULT_ROLES } from '../domain/permissions.js';
 import { DEFAULT_DEPARTMENTS, EMPLOYEE_DEFAULTS } from '../domain/org.js';
 import { DEFAULT_TYPES, assignAssetCodes } from '../domain/catalog.js';
+import { buildTopology } from '../seed/topology.js';
 
 // Ordered, idempotent upgrades of stored data. Each step runs once and records meta.schemaVersion.
 // Production translates the same list into SQL migrations.
@@ -50,6 +51,13 @@ MIGRATIONS.push({ version: 5, name: 'equipment catalogue, asset IDs, commissioni
     if (roles.maintenance_manager && !roles.maintenance_manager.caps.includes('manageCatalog')) roles.maintenance_manager.caps.push('manageCatalog');
     repo.put('orgs', { ...repo.get('orgs', org.id), counters, settings: { ...org.settings, roles } });
   }
+} });
+MIGRATIONS.push({ version: 6, name: 'topology: locations, position locations, connections; drop invented layouts', up(repo) {
+  if (!repo.count('connections') && !repo.count('locations')) {
+    const t = buildTopology(repo.all('positions'), repo.all('orgs')[0]?.id);
+    for (const [c, rows] of Object.entries(t)) for (const r of rows) repo.put(c, r);
+  }
+  for (const p of repo.all('positions')) if ('layout' in p) { const { layout, ...rest } = p; repo.put('positions', rest); }
 } });
 export const SCHEMA_VERSION = MIGRATIONS.at(-1).version;
 // Stores older than this seed version predate migrations and are re-seeded once.

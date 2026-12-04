@@ -90,3 +90,31 @@ details > summary { cursor: pointer; }
 .thumb-btn { padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: var(--r-sm); }
 .thumb-btn:focus-visible { box-shadow: var(--focus); }
 .dl .dl-sep { margin-top: var(--sp-2); padding-top: var(--sp-2); border-top: 1px solid var(--border); font-weight: 600; color: var(--text-2); }
+
+/* V2.4 topology */
+.tree { list-style: none; margin: 0; padding-left: var(--sp-5); border-left: 1px dashed var(--border-strong); }
+.tree.root { padding-left: 0; border-left: 0; }
+.tree li { margin: 2px 0; }
+.tree-row { display: flex; align-items: center; gap: var(--sp-2); min-height: 32px; flex-wrap: wrap; }
+.tree-toggle { width: 28px; height: 28px; display: inline-grid; place-items: center; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface); cursor: pointer; padding: 0; }
+.tree-spacer { width: 28px; display: inline-block; }
+.conn-kind { display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: .04em; padding: 1px 6px; border-radius: var(--r-full); margin-right: 6px; background: var(--neutral-soft); color: var(--text-2); text-transform: uppercase; }
+.conn-kind.k-dc { background: var(--warn-soft); color: var(--warn); }
+.conn-kind.k-ac { background: var(--info-soft); color: var(--info); }
+.conn-kind.k-series { background: var(--ok-soft); color: var(--ok); }
+.path { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.path li { display: flex; align-items: center; gap: var(--sp-1); }
+.dt.conns tr.ended td { color: var(--text-3); }
+.chip-link { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 var(--sp-3); border-radius: var(--r-full); border: 1px solid var(--border-strong); background: var(--surface); font-size: var(--fs-sm); color: var(--text); }
+.chip-link[aria-current="page"] { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); }
+.chip-link:hover { text-decoration: none; }
+.loc-zones { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--sp-3); margin-bottom: var(--sp-4); }
+.loc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 4px; }
+.loc-items { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: var(--sp-2); }
+.loc-cell, .loc-chip { display: block; padding: 4px; font-family: var(--font-mono); font-size: 11px; text-align: center; border-radius: 4px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.loc-chip { display: inline-block; }
+.loc-cell:hover, .loc-chip:hover { text-decoration: none; border-color: var(--primary); }
+.s-operational { background: var(--ok-soft); border-color: var(--ok); }
+.s-in_maintenance { background: var(--warn-soft); border-color: var(--warn); }
+.s-not_working { background: var(--danger-soft); border-color: var(--danger); }
+.s-out_of_service { background: var(--neutral-soft); border-color: var(--neutral); }
