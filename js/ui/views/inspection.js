@@ -1,4 +1,5 @@
 import { severityBadge, faultStatusBadge } from './faultCommon.js';
+import { documentsPanel } from './documents.js';
 import { person } from '../components/person.js';
 import { html, raw } from '../html.js';
 import { icon } from '../icons.js';
@@ -49,7 +50,7 @@ export function render(app, { id }) {
   <div class="page-head"><div><h1><span class="mono">${ins.number}</span> · ${ins.templateName}</h1>
     <div class="sub">${insStatusBadge(app, ins.status)}${isInsOverdue(ins, app.clock.todayIso()) ? pill(t('wo.overdue'), 'danger') : ''}<a class="mono" href="${hrefFor(pos)}">${pos.code}</a></div></div>
     <div class="page-actions">${btns}</div></div>
-  ${stepper}<div class="grid-2">${details}${photosCard(app, ins)}</div>${failedCard(app, ins)}${items}
+  ${stepper}<div class="grid-2">${details}${photosCard(app, ins)}</div>${failedCard(app, ins)}${items}${documentsPanel(app, 'inspection', ins.id, { exclude: ['photo'] })}
   ${card({ title: t('common.history'), icon: 'history', body: auditTimeline(app, repo.all('audit').filter((a) => a.entityId === ins.id).sort(byAtDesc)) })}`;
 }
 

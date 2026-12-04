@@ -1,4 +1,5 @@
 import { html } from '../html.js';
+import { documentsPanel } from './documents.js';
 import { person } from '../components/person.js';
 import { icon } from '../icons.js';
 import { card, kpiTile } from '../components/cards.js';
@@ -88,6 +89,7 @@ export function render(app, { id }) {
 
   return html`${head}${banner}${kpis}<div class="grid-2">${details}${checklist}</div>
   ${card({ title: t('pm.tabs.schedules'), icon: 'layers', flush: true, body: dataTable(app, { id: `pm-plan-s-${tpl.id}`, columns: sCols, rows: sRows, state: app.tableState(`pm-plan-s-${tpl.id}`, { sort: 'code' }), empty: t('pm.noSchedules') }) })}
+  ${documentsPanel(app, 'plan', tpl.id)}
   ${card({ title: t('pm.history'), icon: 'activity', flush: true, body: dataTable(app, { id: `pm-plan-h-${tpl.id}`, columns: hCols, rows: hRows, state: app.tableState(`pm-plan-h-${tpl.id}`, { sort: 'dueDate', dir: 'desc' }), empty: t('pm.none') }) })}`;
 }
 

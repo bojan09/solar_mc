@@ -1,4 +1,5 @@
 import { ACTIVE, PERMIT_ITEMS, isActive, needsPermit, permitComplete, completionGaps, buildWorkOrder, suggestPriority, reservedQty } from '../workorders.js';
+import { normaliseDoc } from '../documents.js';
 import { runningTimer } from '../workbench.js';
 import { PRIORITIES, SLA_DAYS } from '../priority.js';
 import { WARRANTY_REMEDIES } from '../taxonomy.js';
@@ -36,8 +37,8 @@ function statusAudit(ctx, eq, wo, to) {
     summary: { key: 'audit.equipment.setStatus', params: { code: pos?.code || eq.serial, from: { t: `status.${eq.status}` }, to: { t: `status.${to}` } } },
   };
 }
-const photoDoc = (ctx, wo, ph) => ({
-  id: ctx.newId('doc'), orgId: wo.orgId, ownerType: 'workOrder', ownerId: wo.id, kind: 'photo',
+const photoDoc = (ctx, wo, ph) => normaliseDoc({
+  id: ctx.newId('doc'), orgId: wo.orgId, ownerType: 'workOrder', ownerId: wo.id, kind: 'photo', siteId: wo.siteId ?? null,
   name: String(ph.name || 'photo').slice(0, 120), dataUrl: ph.dataUrl, createdAt: ctx.now, createdBy: ctx.actor.id,
 });
 const validPhoto = (ph) => IMAGE.test(String(ph?.dataUrl)) && String(ph.dataUrl).length <= MAX_DATA_URL;

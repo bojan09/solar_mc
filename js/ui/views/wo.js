@@ -1,4 +1,5 @@
 import { html, raw } from '../html.js';
+import { documentsPanel } from './documents.js';
 import { timerButton, timerActions, stopTimer } from '../woTimer.js';
 import { docsOf } from '../../domain/documents.js';
 import { person } from '../components/person.js';
@@ -44,7 +45,7 @@ export function render(app, { id }) {
     ${permitNeeded ? permitCard(app, wo, active) : ''}${workCard(app, wo, active)}
     ${partsCard(app, wo, active)}${costsCard(app, wo, active)}
     ${['completed', 'closed'].includes(wo.status) ? completionCard(app, wo) : ''}${wo.status === 'closed' ? verificationCard(app, wo) : ''}`;
-  const side = html`${planningCard(app, wo)}${assetCard(app, wo, pos, site, eq)}${wo.type === 'preventive' ? '' : warrantyCard(app, wo, eq)}${photosCard(app, wo)}`;
+  const side = html`${planningCard(app, wo)}${assetCard(app, wo, pos, site, eq)}${wo.type === 'preventive' ? '' : warrantyCard(app, wo, eq)}${photosCard(app, wo)}${documentsPanel(app, 'workOrder', wo.id, { exclude: ['photo'] })}`;
   return html`${head}<div class="wo-layout"><div class="wo-main">${main}</div><aside class="wo-side" aria-label="${t('wo.sidebar')}">${side}</aside></div>${activityCard(app, wo)}${stickyBar(app, wo)}`;
 }
 

@@ -1,4 +1,5 @@
 import { html } from '../html.js';
+import { ownerInfo } from './documents.js';
 import { card } from '../components/cards.js';
 import { statusBadge, pill } from '../components/badge.js';
 import { woStatusBadge } from '../components/woBadges.js';
@@ -24,9 +25,8 @@ function row(app, type, r) {
     case 'supplier': return html`<a href="#/suppliers/${r.id}">${r.name}</a><span class="muted">${r.contact || ''}</span>`;
     case 'purchaseOrder': return html`<a class="mono" href="#/purchase-orders/${r.id}">${r.number}</a>${poStatusBadge(app, r.status)}<span class="muted">${repo.get('suppliers', r.supplierId)?.name || ''}</span>`;
     case 'document': {
-      const owner = r.ownerType === 'position' ? repo.get('positions', r.ownerId) : r.ownerType === 'equipment' ? repo.get('equipment', r.ownerId) : null;
-      const href = r.ownerType === 'position' && owner ? `${hrefFor(owner)}?tab=documents` : r.ownerType === 'equipment' ? `#/units/${r.ownerId}?tab=documents` : r.ownerType === 'workOrder' ? `#/work-orders/${r.ownerId}` : `#/inspections/${r.ownerId}`;
-      return html`<a href="${href}">${r.name}</a><span class="muted">${owner?.code || owner?.serial || ''} · ${t(`docs.kinds.${r.kind}`)}</span>`;
+      const o = ownerInfo(app, r.ownerType, r.ownerId);
+      return html`<a href="#/documents/${r.id}">${r.title || r.name}</a><span class="muted">${o.label} · ${t(`docs.kinds.${r.kind}`)}${r.number ? ` · ${r.number}` : ''}</span>`;
     }
     case 'user': return html`<span>${r.name}</span><span class="muted">${t(`role.${r.role}`)}${r.active ? '' : ` · ${t('search.inactive')}`}</span>`;
     default: return '';
@@ -36,7 +36,7 @@ function row(app, type, r) {
 export function render(app, _, query) {
   const { t, i18n } = app;
   const q = (query.q || '').trim();
-  const groups = search(app.repo, q, { limit: 15 });
+  const groups = search(app.repo, q, { limit: 15, user: app.user });
   const total = groups.reduce((s, g) => s + g.total, 0);
   const head = html`<div class="page-head"><div><h1>${t('search.title', { q })}</h1><div class="sub">${q.length < 2 ? t('search.tooShort') : t('search.found', { n: i18n.num(total) })}</div></div></div>`;
   if (!groups.length) return html`${head}<div class="empty-state">${q.length < 2 ? t('search.tooShort') : t('search.none')}</div>`;

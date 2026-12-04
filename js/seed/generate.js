@@ -7,7 +7,7 @@ import { ulid } from '../core/ids.js';
 import { DEFAULT_SETTINGS } from '../domain/settings.js';
 import { failureCodeRecords } from '../domain/taxonomy.js';
 import { addHistory } from './history.js';
-import { addDocuments } from './documents.js';
+import { addDocuments, addCertificates } from './documents.js';
 import { addDevices } from './devices.js';
 import { buildTopology } from './topology.js';
 import { addSpares } from './spares.js';
@@ -18,7 +18,7 @@ import { DEFAULT_DEPARTMENTS } from '../domain/org.js';
 
 // SYNTHETIC DEMO DATA. Parameters are realistic for North Macedonian C&I / small-utility PV,
 // but no record represents a real asset. Replace with ingestion of real exports later (see docs/gaps.md).
-export const SEED_VERSION = 16;
+export const SEED_VERSION = 17;
 export const ORG_ID = 'org_sonce';
 const ADMIN = 'usr_admin';
 const STRING_LEN = 22;
@@ -165,8 +165,9 @@ export function generateSeed({ seed = 20261203, today = '2026-12-03' } = {}) {
   C.orgs[0].counters.wo = woCount;
   C.orgs[0].counters.po = poCount;
   C.orgs[0].counters.ins = C.inspections.length;
-  addDocuments({ C, ORG_ID });
+  addDocuments({ C, ORG_ID, today });
   addDevices({ C, ORG_ID, seed });
+  addCertificates({ C, ORG_ID, today });
   addSpares({ C, ORG_ID });
   closeVerified(C, today);
   addWarehouses({ C, ORG_ID, today });

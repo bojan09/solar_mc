@@ -1,4 +1,5 @@
 import { html, raw } from '../html.js';
+import { docsOf, visibleDocs } from '../../domain/documents.js';
 import { icon } from '../icons.js';
 import { card } from '../components/cards.js';
 import { statusBadge, pill } from '../components/badge.js';
@@ -137,13 +138,19 @@ export function positionTopology(app, p) {
     return html`<tr class="${c.to ? 'ended' : ''}"><td><span class="conn-kind k-${c.kind}">${t(`topo.kinds.${c.kind}`)}</span></td><td>${c.fromId === p.id ? '→' : '←'} <a class="mono" href="${hrefFor(other)}">${other?.code}</a></td>
       <td class="mono small">${[c.fromPort, c.toPort].filter(Boolean).join(' → ') || '—'}</td><td class="nowrap small">${i18n.date(c.from)}${c.to ? ` – ${i18n.date(c.to)}` : ''}</td>
       <td class="small">${c.to ? c.endReason || '' : c.reason || ''}<br><span class="muted">${userName(app, c.updatedBy)}</span></td>
-      <td>${!c.to && edit ? html`<button class="btn btn-sm btn-ghost" type="button" data-action="topoDisconnect" data-id="${c.id}">${t('topo.disconnect')}</button>` : c.to ? pill(t('topo.ended'), 'neutral') : ''}</td></tr>`;
+      <td class="nowrap">${connDocs(app, c)}${!c.to && edit ? html`<button class="btn btn-sm btn-ghost" type="button" data-action="topoDisconnect" data-id="${c.id}">${t('topo.disconnect')}</button>` : c.to ? pill(t('topo.ended'), 'neutral') : ''}</td></tr>`;
   });
   const conCard = card({ title: t('topo.connections'), icon: 'arrow-right-left', actions: edit ? html`<button class="btn btn-sm" type="button" data-action="topoConnect" data-id="${p.id}">${icon('plus', 14)}${t('topo.connect')}</button>` : '', body: all.length
     ? html`<div class="table-wrap"><table class="dt conns"><thead><tr><th>${t('common.type')}</th><th>${t('topo.with')}</th><th>${t('topo.ports')}</th><th>${t('topo.period')}</th><th>${t('common.reason')}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`
     : html`<p class="muted">${t('topo.noConnections')}</p>` });
   const add = edit && ALLOWED_CHILDREN[p.kind] ? html`<div class="btn-row" style="margin-top:0">${p.kind === 'inverter' && !H.childrenOf(repo, p.id).length ? html`<button class="btn btn-sm btn-primary" type="button" data-action="topoBulk" data-id="${p.id}">${icon('plus', 14)}${t('topo.addDc')}</button>` : ''}</div>` : '';
   return html`${add}<div class="grid-2">${locCard}${pathCard}</div>${conCard}`;
+}
+
+// Documents on a connection (V2.14): count + link to the library filtered to it.
+function connDocs(app, c) {
+  const n = visibleDocs(docsOf(app.repo, 'connection', c.id), app.user).length;
+  return html`<a class="btn btn-sm btn-ghost" href="#/documents?owner=connection:${c.id}" title="${app.t('docs.title')}" aria-label="${app.t('docs.title')} (${n})">${icon('file-text', 14)}${n || ''}</a>`;
 }
 
 // ---- Actions (registered globally through app.extraActions) ----

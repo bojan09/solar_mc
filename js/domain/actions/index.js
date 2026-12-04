@@ -50,6 +50,8 @@ export function registerCoreActions(d) {
   d.register('po.fromLowStock', inv.poFromLowStock);
   d.register('doc.upload', docs.upload);
   d.register('doc.remove', docs.remove);
+  d.register('doc.newVersion', docs.newVersion);
+  d.register('doc.update', docs.update);
   d.register('wo.task', wo.task);
   d.register('wo.accept', wo.accept);
   d.register('wo.decline', wo.decline);

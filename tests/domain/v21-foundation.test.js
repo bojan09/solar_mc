@@ -77,7 +77,7 @@ test('migrations upgrade a v5 store in place without losing data, and are idempo
   repo.put('parts', { id: 'part_user_added', partNumber: 'USER-1', name: 'Added by user', minQty: 0, unitCost: 1 });
   // v1 store: old admin/employee roles and employeePerms; migration folds them into roles.
   repo.put('users', { ...repo.get('users', 'usr_e1'), role: 'employee' });
-  assert.deepEqual(migrate(repo), [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+  assert.deepEqual(migrate(repo), [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
   assert.equal(repo.get('users', 'usr_e1').role, 'technician');
   assert.equal(schemaVersion(repo), SCHEMA_VERSION);
   assert.ok(repo.all('users').every((u) => verifyPin(u, DEMO_PIN)));
@@ -102,7 +102,8 @@ test('search ranks exact identifiers first and covers all record types', async (
   assert.ok(search(repo, 'марија').some((g) => g.type === 'user'), 'Cyrillic, case-insensitive');
   assert.ok(search(repo, 'INS-0001').some((g) => g.type === 'inspection'));
   assert.ok(search(repo, 'PO-0003').some((g) => g.type === 'purchaseOrder'));
-  assert.ok(search(repo, 'Еднополна').some((g) => g.type === 'document'));
+  assert.ok(search(repo, 'Еднополна', { user: { role: 'admin' } }).some((g) => g.type === 'document'));
+  assert.ok(!search(repo, 'Договор', { user: { role: 'technician' } }).some((g) => g.type === 'document'), 'restricted contracts hidden (V2.14)');
   assert.deepEqual(search(repo, 'a'), [], 'too short');
 });
 

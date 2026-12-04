@@ -1,3 +1,4 @@
+import { canSee } from './documents.js';
 // Application-wide search (pure). Ranking: exact identifier > identifier prefix > identifier substring > text match.
 // Identifiers are codes, numbers, serials and part numbers; text is names and titles.
 export const SEARCH_TYPES = [
@@ -8,7 +9,7 @@ export const SEARCH_TYPES = [
   { type: 'part', collection: 'parts', ids: (r) => [r.partNumber], text: (r) => [r.name, r.manufacturer] },
   { type: 'supplier', collection: 'suppliers', ids: () => [], text: (r) => [r.name, r.contact] },
   { type: 'purchaseOrder', collection: 'purchaseOrders', ids: (r) => [r.number], text: () => [] },
-  { type: 'document', collection: 'documents', ids: () => [], text: (r) => [r.name] },
+  { type: 'document', collection: 'documents', ids: (r) => [r.number], text: (r) => [r.title, r.name, ...(r.tags || [])], skip: (r, user) => r.current === false || !canSee(r, user) },
   { type: 'user', collection: 'users', ids: (r) => [r.email], text: (r) => [r.name] },
 ];
 
@@ -25,7 +26,7 @@ function scoreOf(values, q, exact, prefix, sub) {
 }
 
 // → [{ type, total, items: [{ record, score }] }] for types with matches, best first. Queries under 2 characters return [].
-export function search(repo, query, { limit = 20, types = null } = {}) {
+export function search(repo, query, { limit = 20, types = null, user = null } = {}) {
   const q = norm(query);
   if (q.length < 2) return [];
   const out = [];
@@ -33,7 +34,7 @@ export function search(repo, query, { limit = 20, types = null } = {}) {
     if (types && !types.includes(src.type)) continue;
     const hits = [];
     for (const r of repo.all(src.collection)) {
-      if (src.skip?.(r)) continue;
+      if (src.skip?.(r, user)) continue;
       const score = Math.max(scoreOf(src.ids(r), q, 100, 60, 30), scoreOf(src.text(r), q, 40, 20, 10));
       if (score) hits.push({ record: r, score });
     }

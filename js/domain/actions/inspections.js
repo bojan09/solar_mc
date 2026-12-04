@@ -1,4 +1,5 @@
 import { buildFault, woForFaults } from './faults.js';
+import { normaliseDoc } from '../documents.js';
 import { INS_OPEN, INS_TARGET_KINDS, INS_KINDS, defaultInsKind, RESULTS, inspectionGaps, failedItems, buildInspection } from '../inspections.js';
 import { SEVERITIES } from '../faults.js';
 import { buildWorkOrder } from '../workorders.js';
@@ -263,7 +264,7 @@ export const attach = {
   },
   apply(ctx, { inspectionId, name, dataUrl }) {
     const ins = ctx.repo.get('inspections', inspectionId);
-    const doc = { id: ctx.newId('doc'), orgId: ins.orgId, ownerType: 'inspection', ownerId: ins.id, kind: 'photo', name: String(name || 'photo').slice(0, 120), dataUrl, createdAt: ctx.now, createdBy: ctx.actor.id };
+    const doc = normaliseDoc({ id: ctx.newId('doc'), orgId: ins.orgId, ownerType: 'inspection', ownerId: ins.id, kind: 'photo', siteId: ins.siteId ?? null, name: String(name || 'photo').slice(0, 120), dataUrl, createdAt: ctx.now, createdBy: ctx.actor.id });
     return { writes: [{ collection: 'documents', record: doc }], ...insAudit(ins, 'audit.ins.attach', { name: doc.name }) };
   },
 };

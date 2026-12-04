@@ -331,3 +331,12 @@ a.kpi.kpi-compact:hover .kpi-value { color: var(--primary); }
   .job-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .job-actions .btn-timer-on { grid-column: 1 / -1; }
+
+/* V2.14 documents */
+.doc-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--sp-2); font-size: var(--fs-xs); color: var(--text-2); margin-top: 2px; }
+.tag { color: var(--primary); }
+.doc-preview { max-width: 100%; max-height: 560px; border-radius: var(--r-md); border: 1px solid var(--border); background: var(--surface-2); }
+.role-checks { border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--sp-3); }
+.role-checks legend { font-weight: 600; padding: 0 var(--sp-1); }
+.row-current td { background: var(--ok-soft); }
+.role-checks .check-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--sp-1) var(--sp-3); }

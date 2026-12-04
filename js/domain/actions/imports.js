@@ -1,4 +1,5 @@
 // Bulk import actions (V2.6). Each confirm is one dispatch: revalidated against current data, all or nothing.
+import { normaliseDoc } from '../documents.js';
 import * as I from '../imports.js';
 import { validateLayout } from '../layout.js';
 import { newUnit, installation } from './equipment.js';
@@ -205,11 +206,11 @@ export const dxf = {
     }
     if (svg) {
       const b64 = toBase64(svg);
-      writes.push({ collection: 'documents', record: {
+      writes.push({ collection: 'documents', record: normaliseDoc({
         id: ctx.newId('doc'), orgId: ctx.actor.orgId, ownerType: 'position', ownerId: site.id, kind: 'layout',
         name: `${String(fileName || 'layout').replace(/\.dxf$/i, '')}.svg`.slice(0, 160), mime: 'image/svg+xml', size: svg.length,
         note: impRec.number, dataUrl: `data:image/svg+xml;base64,${b64}`, siteId: site.id, createdAt: ctx.now, createdBy: ctx.actor.id,
-      } });
+      }) });
       c.documents++;
     }
     writes.unshift({ collection: 'orgs', record: ctx.org }, { collection: 'imports', record: impRec });

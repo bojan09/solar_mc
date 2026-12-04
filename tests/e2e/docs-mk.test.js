@@ -57,18 +57,18 @@ test('documents: admin uploads, opens list, downloads and deletes; employee is r
   await page.selectOption('#doc-kind', 'datasheet');
   await page.setInputFiles('input[data-change="docFile"]', { name: 'Huawei-SUN2000-datasheet.pdf', mimeType: 'application/pdf', buffer: PDF });
   await page.waitForSelector('.toast:has-text("Document uploaded")');
-  await page.waitForSelector('main button.link-btn:has-text("Huawei-SUN2000-datasheet.pdf")');
+  await page.waitForSelector('main button.link-btn:has-text("Huawei-SUN2000-datasheet")');
   const dl = page.waitForEvent('download');
-  await page.click('main tr:has-text("Huawei-SUN2000-datasheet.pdf") button[data-action="docDownload"]');
+  await page.click('main tr:has-text("Huawei-SUN2000-datasheet") button[data-action="docDownload"]');
   assert.equal((await dl).suggestedFilename(), 'Huawei-SUN2000-datasheet.pdf');
-  await page.click('main tr:has-text("Huawei-SUN2000-datasheet.pdf") button[data-action="docRemove"]');
+  await page.click('main tr:has-text("Huawei-SUN2000-datasheet") button[data-action="docRemove"]');
   await page.click('dialog[open] button[type="submit"]');
   await page.waitForSelector('.toast:has-text("Document deleted")');
   assert.equal(await page.$$eval('main table.dt tbody tr', (r) => r.length), 3);
 
   await switchUser(page, 'usr_e1', 'Марија Трајковска');
   await go(page, `#/sites/${site}?tab=documents`, '.card');
-  assert.deepEqual(await page.$$eval('#doc-kind option', (o) => o.map((x) => x.value)), ['photo']);
+  assert.deepEqual(await page.$$eval('#doc-kind option', (o) => o.map((x) => x.value)), ['inspection_report', 'photo']);
   assert.equal(await page.isVisible('button[data-action="docRemove"]'), false);
   assert.deepEqual(errors, []);
   await ctx.close();

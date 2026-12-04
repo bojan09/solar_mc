@@ -1,4 +1,5 @@
 import { html } from '../html.js';
+import { currentDocs, docExpiry } from '../../domain/documents.js';
 import { icon } from '../icons.js';
 import * as H from '../../domain/hierarchy.js';
 import { card } from '../components/cards.js';
@@ -68,6 +69,7 @@ export function render(app) {
     { n: repo.all('parts').filter((p) => isLowStock(repo, p)).length, label: t('dash.lowStock'), icon: 'package', tone: 'warn', href: '#/inventory?filter=low' },
     { n: repo.where('equipment', (e) => e.lifecycle === 'installed' && warrantyState(e, today) === 'expiring' && (!root || H.siteOf(repo, H.currentPosition(repo, e.id)?.id)?.id === root)).length,
       label: t('life.warrantySoon'), icon: 'shield-check', tone: 'neutral', href: '#/equipment?tab=register&warranty=expiring' },
+    { n: currentDocs(repo, app.user).filter((d) => (!root || d.siteId === root) && ['expiring', 'expired'].includes(docExpiry(d, today))).length, label: t('docs.attnExpiring'), icon: 'file-text', tone: 'warn', href: '#/documents?expiry=expiring' },
   ].filter((x) => x.n > 0);
   const attention = html`<section class="card attn-card" aria-labelledby="attn-h"><div class="card-head"><h2 id="attn-h">${icon('alert-triangle', 18)}${t('dash.attn.title')}</h2>
     ${items.length ? html`<span class="muted small">${t('dash.attn.sub', { n: items.length })}</span>` : ''}</div>
