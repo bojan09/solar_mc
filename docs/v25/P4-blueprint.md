@@ -51,7 +51,7 @@ Operations log foundation, Excel export of every register with filters and relat
 
 **Tested**
 - Unit tests: 278. New: operations (permissions, scope and counts, hash chain, tamper detection, no edit or delete action, retention, migration), xlsx round trips, datasets and filters against the records, reports and translation keys in both languages, import kinds.
-- Browser: export page (filtered download compared with the records, several sheets, CSV, permission denial and grant, costs CSV), PDF reports from every profile page and from the export page, wizard imports for the three kinds, failed-import logging. Earlier suites for documents, QR, stations, diagrams and integration re-ran green after each step; the full suite result is recorded below.
+- Browser: export page (filtered download compared with the records, several sheets, CSV, permission denial and grant, costs CSV), PDF reports from every profile page and from the export page, wizard imports for the three kinds, failed-import logging. Earlier suites for documents, QR, stations, diagrams and integration re-ran green after each step; the full suite (120 browser tests) passed after the last step.
 
 **Known limits**
 - Everything runs in the browser: the Owner (or anyone with developer tools) can bypass the interface; the hash chain makes edits detectable, not impossible.
