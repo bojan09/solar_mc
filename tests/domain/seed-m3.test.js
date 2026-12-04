@@ -12,9 +12,9 @@ const { collections: C } = generateSeed();
 const repo = createRepo();
 for (const [c, rows] of Object.entries(C)) await repo.bulkPut(c, rows);
 
-test('PM programme: 3 templates; one open occurrence per schedule; occurrences and WOs linked both ways', () => {
-  assert.equal(C.pmTemplates.length, 3);
-  assert.equal(C.pmSchedules.length, 94 + 10);
+test('PM programme: 3 historic + 8 V2.8 plans; one open occurrence per schedule; occurrences and WOs linked both ways', () => {
+  assert.equal(C.pmTemplates.length, 11);
+  assert.equal(C.pmSchedules.filter((s) => ['pmt_site_walk', 'pmt_clean', 'pmt_inv_annual'].includes(s.templateId)).length, 94 + 10);
   for (const s of C.pmSchedules) assert.equal(C.pmOccurrences.filter((o) => o.scheduleId === s.id && OCC_OPEN.includes(o.status)).length, 1, s.id);
   for (const o of C.pmOccurrences.filter((x) => x.workOrderId)) {
     const w = repo.get('workOrders', o.workOrderId);

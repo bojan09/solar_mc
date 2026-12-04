@@ -31,9 +31,9 @@ export function woCost(repo, woId) {
 
 export function completionGaps(repo, wo, note = wo.completionNote) {
   const gaps = [];
-  if (wo.type === 'preventive') {
-    if ((wo.tasks || []).some((x) => !x.done)) gaps.push('tasks');
-  } else {
+  // Plan checklists (preventive, and corrective plans since V2.8) must be ticked; corrective work also needs codes.
+  if ((wo.tasks || []).some((x) => !x.done)) gaps.push('tasks');
+  if (wo.type !== 'preventive') {
     if (!wo.problemCode || !wo.causeCode || !wo.remedyCode) gaps.push('codes');
     if (!String(wo.findings || '').trim()) gaps.push('findings');
   }

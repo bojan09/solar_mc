@@ -1,5 +1,6 @@
 import { normaliseTemplates, faultsFromInspections } from '../seed/faults.js';
 import { centralWarehouseRecord } from '../seed/warehouses.js';
+import { normalisePlans } from '../seed/plans.js';
 import { PROBLEM_CATEGORY } from '../domain/taxonomy.js';
 import { withDemoPin } from '../domain/auth.js';
 import { DEFAULT_ROLES } from '../domain/permissions.js';
@@ -123,6 +124,13 @@ MIGRATIONS.push({ version: 11, name: 'fault reports, condition reports, inspecti
     for (const [id, role] of Object.entries(roles)) if (id !== 'viewer' && id !== 'admin' && !role.caps.includes('reportFault')) role.caps.push('reportFault');
     repo.put('orgs', { ...repo.get('orgs', org.id), counters: { ...(org.counters || {}), fault: r.count }, settings: { ...org.settings, roles } });
   }
+} });
+MIGRATIONS.push({ version: 12, name: 'maintenance plan types, intervals, overdue alerts', up(repo) {
+  const today = new Date().toISOString().slice(0, 10);
+  const sim = repo.get('meta', 'simToday')?.value;
+  const r = normalisePlans({ templates: repo.all('pmTemplates'), occurrences: repo.all('pmOccurrences'), today: sim && sim > today ? sim : today, at: new Date().toISOString() });
+  for (const t of r.templates) repo.put('pmTemplates', t);
+  for (const o of r.occurrences) repo.put('pmOccurrences', o);
 } });
 export const SCHEMA_VERSION = MIGRATIONS.at(-1).version;
 // Stores older than this seed version predate migrations and are re-seeded once.

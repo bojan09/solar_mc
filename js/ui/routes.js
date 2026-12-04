@@ -21,6 +21,7 @@ import * as purchaseOrders from './views/purchaseOrders.js';
 import * as po from './views/po.js';
 import * as pm from './views/pm.js';
 import * as pmApply from './views/pmApply.js';
+import * as pmPlan from './views/pmPlan.js';
 import * as inspections from './views/inspections.js';
 import * as inspection from './views/inspection.js';
 import * as insTemplate from './views/insTemplate.js';
@@ -63,6 +64,7 @@ export const ROUTES = [
   { path: '/faults/:id', view: fault, nav: 'faults' },
   { path: '/maintenance', view: pm, nav: 'pm' },
   { path: '/maintenance/apply', view: pmApply, nav: 'pm', cap: 'managePlans' },
+  { path: '/maintenance/plans/:id', view: pmPlan, nav: 'pm' },
   { path: '/inspections', view: inspections, nav: 'inspections' },
   { path: '/inspections/templates/:id', view: insTemplate, nav: 'inspections' },
   { path: '/inspections/:id', view: inspection, nav: 'inspections' },

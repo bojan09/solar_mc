@@ -139,11 +139,15 @@ test('templates and bulk apply: new PM template applied to three inverters with 
   const { page, ctx, errors } = await open();
   await go(page, '#/maintenance?tab=templates', 'table.dt');
   await page.click('button[data-action="newTemplate"]');
+  await submitDialog(page); // V2.8: plan type step (preventive)
+  await page.waitForSelector('dialog[open] #f-intervalN');
   await page.fill('#f-name', 'Thermography of AC terminals');
-  await page.selectOption('#f-interval', 'semiannual');
+  await page.fill('#f-intervalN', '6');
+  await page.selectOption('#f-intervalUnit', 'month');
   await page.fill('#f-tasks', 'Thermal image of AC terminals\nCompare with last image');
   await submitDialog(page);
-  await toast(page, 'Template saved');
+  await toast(page, 'Plan saved');
+  await page.waitForSelector('h1:has-text("Thermography of AC terminals")');
   const tpl = await ev(page, () => window.__app.repo.all('pmTemplates').find((t) => t.name === 'Thermography of AC terminals').id);
   const site = await ev(page, () => window.__app.repo.all('positions').find((p) => p.code === 'KV01').id);
   await go(page, `#/maintenance/apply?template=${tpl}&site=${site}`, '#ap-form');
@@ -171,7 +175,7 @@ test('inspection template editor adds items; employees see PM read-only; mobile 
   await asUser(page, 'usr_e2', 'Горан Николовски');
   await go(page, '#/maintenance');
   assert.equal(await page.isVisible('button[data-action="simDate"]'), false);
-  assert.equal(await page.isVisible('a:has-text("Apply template")'), false);
+  assert.equal(await page.isVisible('a:has-text("Apply plan")'), false);
   assert.deepEqual(errors, []);
   await ctx.close();
 

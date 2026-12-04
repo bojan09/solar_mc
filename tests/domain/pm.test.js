@@ -147,7 +147,7 @@ test('templates validate; apply schedules matching positions once; deactivating 
   const { d, admin, emp, repo } = f;
   const base = { name: 'Thermography', targetKind: 'inverter', interval: INTERVALS.semiannual, tasks: ['Thermal image of AC terminals', ' '], estHours: 1.5 };
   assert.equal(d.dispatch('pmTemplate.create', { ...base, name: 'X' }, admin).error, 'name_required');
-  assert.equal(d.dispatch('pmTemplate.create', { ...base, interval: { n: 5, unit: 'month' } }, admin).error, 'invalid_interval');
+  assert.equal(d.dispatch('pmTemplate.create', { ...base, interval: { n: 0, unit: 'month' } }, admin).error, 'invalid_interval');
   assert.equal(d.dispatch('pmTemplate.create', { ...base, tasks: [' ', ''] }, admin).error, 'tasks_required');
   assert.equal(d.dispatch('pmTemplate.create', base, emp).error, 'forbidden');
   const tpl = repo.get('pmTemplates', d.dispatch('pmTemplate.create', base, admin).result.id);

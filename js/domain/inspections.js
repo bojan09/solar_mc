@@ -1,3 +1,5 @@
+import { siteOf } from './hierarchy.js';
+
 export const INS_STATUSES = ['assigned', 'in_progress', 'submitted', 'reviewed'];
 export const INS_OPEN = ['assigned', 'in_progress'];
 export const RESULTS = ['pass', 'fail', 'na'];
@@ -21,4 +23,17 @@ export function inspectionSummary(ins) {
   const s = { pass: 0, fail: 0, na: 0, answered: 0, total: ins.items.length };
   for (const i of ins.items) { const r = ans(ins, i).result; if (r) { s[r]++; s.answered++; } }
   return s;
+}
+
+// One inspection record from a template (manual create or a maintenance plan, V2.8). Bumps ctx.org's counter.
+export function buildInspection(ctx, t, { positionId, assigneeId, dueDate, pmOccurrenceId = null }) {
+  const n = (ctx.org.counters?.ins || 0) + 1;
+  ctx.org = { ...ctx.org, counters: { ...(ctx.org.counters || {}), ins: n } };
+  return {
+    id: ctx.newId('isp'), number: `INS-${String(n).padStart(4, '0')}`, templateId: t.id, templateName: t.name, positionId,
+    siteId: siteOf(ctx.repo, positionId)?.id ?? null, assigneeId, dueDate, status: 'assigned', items: t.items.map((i) => ({ ...i })),
+    answers: {}, proposals: [], dismissed: [], followUps: [], startedAt: null, submittedAt: null, submittedBy: null,
+    reviewedAt: null, reviewedBy: null, reviewNote: '', pmOccurrenceId,
+    orgId: ctx.actor.orgId, createdAt: ctx.now, createdBy: ctx.actor.id, updatedAt: ctx.now, updatedBy: ctx.actor.id,
+  };
 }

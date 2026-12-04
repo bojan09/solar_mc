@@ -27,7 +27,7 @@ export function render(app, { id }) {
   const idx = INS_STATUSES.indexOf(ins.status);
   const stepper = html`<ol class="stepper" aria-label="${t('wo.steps')}">${INS_STATUSES.map((st, i) => html`<li class="${ins.status === 'reviewed' || i < idx ? 'done' : i === idx ? 'current' : ''}" ${i === idx ? raw('aria-current="step"') : ''}>${t(`ins.status.${st}`)}</li>`)}</ol>`;
   const details = card({ title: t('wo.details'), icon: 'file-text', body: html`<dl class="dl">
-    <dt>${t('ins.template')}</dt><dd>${ins.templateName}</dd>
+    <dt>${t('ins.template')}</dt><dd>${ins.templateName}</dd>${planRow(app, ins)}
     <dt>${t('common.position')}</dt><dd><a class="mono" href="${hrefFor(pos)}">${pos.code}</a> · ${pos.name}</dd>
     <dt>${t('wo.assignee')}</dt><dd>${userName(app, ins.assigneeId)}</dd>
     <dt>${t('wo.due')}</dt><dd>${i18n.date(ins.dueDate)}</dd>
@@ -104,3 +104,10 @@ export const actions = {
     } catch { app.toast(app.t('err.invalid_file'), 'err'); }
   },
 };
+
+// Inspections issued by a maintenance plan link back to it (V2.8).
+function planRow(app, ins) {
+  const occ = ins.pmOccurrenceId && app.repo.get('pmOccurrences', ins.pmOccurrenceId);
+  const tpl = occ && app.repo.get('pmTemplates', occ.templateId);
+  return tpl ? html`<dt>${app.t('pm.plan')}</dt><dd><a href="#/maintenance/plans/${tpl.id}">${tpl.name}</a> · ${app.i18n.date(occ.dueDate)}</dd>` : '';
+}

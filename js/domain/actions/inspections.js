@@ -1,5 +1,5 @@
 import { buildFault, woForFaults } from './faults.js';
-import { INS_OPEN, INS_TARGET_KINDS, INS_KINDS, defaultInsKind, RESULTS, inspectionGaps, failedItems } from '../inspections.js';
+import { INS_OPEN, INS_TARGET_KINDS, INS_KINDS, defaultInsKind, RESULTS, inspectionGaps, failedItems, buildInspection } from '../inspections.js';
 import { SEVERITIES } from '../faults.js';
 import { buildWorkOrder } from '../workorders.js';
 import { siteOf } from '../hierarchy.js';
@@ -126,14 +126,8 @@ export const create = {
   },
   apply(ctx, { templateId, positionId, assigneeId, dueDate }) {
     const t = ctx.repo.get('inspectionTemplates', templateId);
-    const n = (ctx.org.counters?.ins || 0) + 1;
-    const org = { ...ctx.org, counters: { ...(ctx.org.counters || {}), ins: n } };
-    const ins = {
-      id: ctx.newId('isp'), number: `INS-${String(n).padStart(4, '0')}`, templateId, templateName: t.name, positionId,
-      siteId: siteOf(ctx.repo, positionId)?.id ?? null, assigneeId, dueDate, status: 'assigned', items: t.items.map((i) => ({ ...i })),
-      answers: {}, proposals: [], dismissed: [], followUps: [], startedAt: null, submittedAt: null, submittedBy: null,
-      reviewedAt: null, reviewedBy: null, reviewNote: '', ...meta(ctx),
-    };
+    const ins = buildInspection(ctx, t, { positionId, assigneeId, dueDate });
+    const org = ctx.org;
     return {
       writes: [{ collection: 'orgs', record: org }, { collection: 'inspections', record: ins }],
       ...insAudit(ins, 'audit.ins.create', { template: t.name }), after: { status: 'assigned', assigneeId },
@@ -204,6 +198,9 @@ export const submit = {
       extraAudits.push({ action: 'fault.report', entityType: 'fault', entityId: f.id, siteId: f.siteId, positionId: f.positionId, summary: { key: 'audit.fault.fromInspection', params: { number: f.number, ins: ins.number } }, after: { severity: f.severity } });
     }
     next.faultIds = faults.map((f) => f.id);
+    // V2.8: an inspection issued by a maintenance plan settles its occurrence.
+    const occ = ins.pmOccurrenceId && repo.get('pmOccurrences', ins.pmOccurrenceId);
+    if (occ && occ.status !== 'done') writes.push({ collection: 'pmOccurrences', record: stamp(ctx, { ...occ, status: 'done', doneAt: ctx.now }) });
     if (faults.length) writes.push({ collection: 'orgs', record: ctx.org });
     writes.unshift({ collection: 'inspections', record: stamp(ctx, next) });
     const notify = settings.failedInspectionRule === 'none' && failed.length ? [] : admins(repo).map((u) => ({

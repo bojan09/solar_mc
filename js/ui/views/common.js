@@ -1,4 +1,5 @@
 import { html } from '../html.js';
+import { occWorkLink } from './pmCommon.js';
 import { icon } from '../icons.js';
 import * as H from '../../domain/hierarchy.js';
 import { pill, statusBadge, statusBar, orderedCounts } from '../components/badge.js';
@@ -219,12 +220,11 @@ export function pmPanel(app, positionId) {
   const sched = scheds.length
     ? html`<ul class="plain-list">${scheds.slice(0, 8).map((s) => {
       const o = occs.find((x) => x.scheduleId === s.id && ['upcoming', 'due', 'overdue', 'wo_created'].includes(x.status));
-      return html`<li><strong>${tplName(s.templateId)}</strong> · <span class="mono">${repo.get('positions', s.positionId)?.code}</span> · ${t('pm.nextDue')}: ${o ? i18n.date(o.dueDate) : '—'}${o && o.dueDate < today ? html` <span class="badge badge-danger">${t('wo.overdue')}</span>` : ''}</li>`;
+      return html`<li><a href="#/maintenance/plans/${s.templateId}"><strong>${tplName(s.templateId)}</strong></a> · <span class="mono">${repo.get('positions', s.positionId)?.code}</span> · ${t('pm.nextDue')}: ${o ? i18n.date(o.dueDate) : '—'}${o && o.dueDate < today ? html` <span class="badge badge-danger">${t('wo.overdue')}</span>` : ''}</li>`;
     })}</ul>${scheds.length > 8 ? html`<p class="muted small">+${scheds.length - 8}</p>` : ''}`
     : html`<p class="muted">${t('pm.noSchedules')}</p>`;
   const rows = occs.slice(0, 50).map((o) => {
-    const wo = o.workOrderId && repo.get('workOrders', o.workOrderId);
-    return html`<tr><td class="nowrap">${i18n.date(o.dueDate)}</td><td>${tplName(o.templateId)}</td><td class="mono">${repo.get('positions', o.positionId)?.code}</td><td>${t(`pm.status.${o.status}`)}</td><td>${wo ? html`<a class="mono" href="#/work-orders/${wo.id}">${wo.number}</a>` : '—'}</td></tr>`;
+    return html`<tr><td class="nowrap">${i18n.date(o.dueDate)}</td><td>${tplName(o.templateId)}</td><td class="mono">${repo.get('positions', o.positionId)?.code}</td><td>${t(`pm.status.${o.status}`)}</td><td>${occWorkLink(app, o)}</td></tr>`;
   });
   return html`<div class="grid-2">
     <section class="card"><div class="card-head"><h2>${icon('calendar-check', 18)}${t('pm.tabs.schedules')}</h2><a href="#/maintenance?tab=schedules">${t('common.viewAll')}</a></div>${sched}</section>

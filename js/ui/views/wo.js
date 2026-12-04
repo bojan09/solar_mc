@@ -165,12 +165,13 @@ function activityCard(app, wo) {
 function origin(app, wo) {
   const { repo, t } = app;
   const occ = wo.pmOccurrenceId && repo.get('pmOccurrences', wo.pmOccurrenceId);
-  if (occ) return html` · <a href="#/maintenance?tab=schedules">${repo.get('pmTemplates', occ.templateId)?.name || t('nav.pm')}</a>`;
+  if (occ) return html` · <a href="#/maintenance/plans/${occ.templateId}">${repo.get('pmTemplates', occ.templateId)?.name || t('nav.pm')}</a>`;
   const ins = wo.inspectionId && repo.get('inspections', wo.inspectionId);
   return ins ? html` · <a class="mono" href="#/inspections/${ins.id}">${ins.number}</a>` : '';
 }
 
-const workCard = (app, wo, active) => (wo.type === 'preventive' ? tasksCard(app, wo, active) : diagnosisCard(app, wo, active));
+const workCard = (app, wo, active) => (wo.type === 'preventive' ? tasksCard(app, wo, active)
+  : wo.tasks?.length ? html`${tasksCard(app, wo, active)}${diagnosisCard(app, wo, active)}` : diagnosisCard(app, wo, active));
 
 function tasksCard(app, wo, active) {
   const { t } = app;
