@@ -66,9 +66,10 @@ export function render(app, _, query) {
 
 function templates(app) {
   const { repo, t } = app;
-  const rows = repo.all('inspectionTemplates').map((x) => ({ ...x, kindLabel: t(`kind.${x.targetKind}`), itemCount: x.items.length, used: repo.where('inspections', (i) => i.templateId === x.id).length }));
+  const rows = repo.all('inspectionTemplates').map((x) => ({ ...x, typeLabel: t(`ins.kinds.${x.kind || 'preventive'}`), kindLabel: t(`kind.${x.targetKind}`), itemCount: x.items.length, used: repo.where('inspections', (i) => i.templateId === x.id).length }));
   const cols = [
     { key: 'name', label: t('common.name'), render: (r) => html`<a href="#/inspections/templates/${r.id}">${r.name}</a>` },
+    { key: 'typeLabel', label: t('ins.kindLabel') },
     { key: 'kindLabel', label: t('ins.targetKind') },
     { key: 'itemCount', label: t('ins.items'), num: true },
     { key: 'used', label: t('nav.inspections'), num: true },

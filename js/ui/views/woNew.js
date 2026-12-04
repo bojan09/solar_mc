@@ -10,7 +10,7 @@ const EMPTY = () => ({ siteId: '', blockId: '', positionId: '', title: '', descr
 let draft = null;
 let lastKey = null;
 
-export const title = (app) => app.t('wo.report');
+export const title = (app) => app.t('wo.new');
 
 function init(app, query) {
   draft = EMPTY();
@@ -54,7 +54,7 @@ export function render(app, _, query) {
           const e = H.currentEquipment(repo, p.id);
           return opt(p.id, `${p.code}${e ? ` · ${statusInfo(app, e.status).label}` : ''}`, draft.positionId);
         })}</select></div></div>`;
-  return html`<div class="page-head"><div><h1>${t('wo.report')}</h1><div class="sub">${t('wo.new')}</div></div></div>
+  return html`<div class="page-head"><div><h1>${t('wo.new')}</h1><div class="sub">${t('wo.newSub')}</div></div></div>
   <form class="card stack form-page" id="wo-form" data-submit="create" novalidate>
     <fieldset><legend>${t('wo.position')}</legend>${picker}
       ${eq ? html`<p class="muted">${t('profile.unit')}: <span class="mono">${eq.serial}</span> ${statusBadge(app, eq.status)}</p>` : ''}</fieldset>

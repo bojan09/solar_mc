@@ -145,7 +145,10 @@ export const transition = {
     const result = {};
     if (to === 'in_progress') { if (!wo.startedAt) next.startedAt = ctx.now; next.waitReason = null; next.waitPartId = null; }
     if (to === 'waiting_parts' || to === 'paused') { next.waitReason = String(reason).trim(); next.waitPartId = to === 'waiting_parts' ? partId || null : null; }
-    if (to === 'cancelled') next.cancelReason = String(reason).trim();
+    if (to === 'cancelled') {
+      next.cancelReason = String(reason).trim();
+      for (const f of repo.where('faults', (x) => x.woId === wo.id && x.status === 'wo_created')) writes.push({ collection: 'faults', record: stamp(ctx, { ...f, status: 'triaged', woId: null }) });
+    }
     if (to === 'completed') {
       next.completedAt = ctx.now;
       next.completionNote = String(completionNote).trim();
@@ -437,8 +440,10 @@ export const verify = {
     const wo = ctx.repo.get('workOrders', woId);
     const n = String(note || '').trim() || null;
     const next = { ...wo, status: 'closed', verifiedBy: ctx.actor.id, verifiedAt: ctx.now, verificationNote: n, closedAt: ctx.now };
+    // Faults handled by this WO are resolved when it closes (V2.10).
+    const faults = ctx.repo.where('faults', (f) => f.woId === wo.id && f.status === 'wo_created').map((f) => ({ collection: 'faults', record: stamp(ctx, { ...f, status: 'resolved', resolvedAt: ctx.now }) }));
     return {
-      writes: [{ collection: 'workOrders', record: stamp(ctx, next) }], ...woAudit(wo, 'audit.wo.closed'), before: { status: wo.status }, after: { status: 'closed' }, reason: n,
+      writes: [{ collection: 'workOrders', record: stamp(ctx, next) }, ...faults], ...woAudit(wo, 'audit.wo.closed'), before: { status: wo.status }, after: { status: 'closed' }, reason: n,
       notify: wo.assigneeId ? [{ userId: wo.assigneeId, event: 'wo.closed', title: { key: 'notify.woClosed', params: { number: wo.number } }, link: link(wo) }] : [],
     };
   },

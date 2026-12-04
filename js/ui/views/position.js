@@ -1,3 +1,4 @@
+import { conditionPanel, latestRatingBadge } from './faultCommon.js';
 import { html } from '../html.js';
 import { icon } from '../icons.js';
 import * as H from '../../domain/hierarchy.js';
@@ -30,18 +31,19 @@ export function render(app, { id }, query) {
   const kids = H.childrenOf(repo, p.id);
   const tabs = [['overview', t('common.overview')], ...(kids.length ? [['contents', t('common.contents')]] : []), ['workorders', t('wo.workOrders')],
     ...(eq ? [['lifecycle', t('lifecycle.title')]] : []), ...(PM_TARGET_KINDS.includes(p.kind) ? [['pm', t('pm.tab')]] : []), ...(INS_TARGET_KINDS.includes(p.kind) ? [['inspections', t('nav.inspections')]] : []),
-    ['topology', t('topo.tab')], ['documents', t('docs.title')], ['qr', t('qr.title')], ['history', t('common.history')]];
+    ['condition', t('flt.historyTab')], ['topology', t('topo.tab')], ['documents', t('docs.title')], ['qr', t('qr.title')], ['history', t('common.history')]];
   const tab = tabs.some(([k]) => k === query.tab) ? query.tab : 'overview';
   const btns = [];
-  if (app.can('createWO')) btns.push(html`<a class="btn btn-primary" href="#/work-orders/new?position=${p.id}">${icon('alert-triangle', 16)}${t('profile.reportFault')}</a>`);
+  if (app.can('reportFault')) btns.push(html`<a class="btn btn-primary" href="#/faults/new?position=${p.id}">${icon('alert-triangle', 16)}${t('profile.reportFault')}</a>`);
   if (eq && app.can('editRecords')) btns.push(html`<button class="btn" type="button" data-action="changeStatus" data-id="${eq.id}">${icon('wrench', 16)}${t('profile.changeStatus')}</button>`);
   if (UNIT_KINDS.includes(p.kind) && eq) btns.push(html`<button class="btn" type="button" data-action="replace" data-id="${p.id}">${icon('repeat', 16)}${t('profile.replace')}</button>`);
   if (UNIT_KINDS.includes(p.kind) && !eq) btns.push(html`<button class="btn" type="button" data-action="install" data-id="${p.id}">${icon('plus', 16)}${t('profile.install')}</button>`);
   btns.push(qrButton(app, `#/positions/${p.id}`));
   btns.push(editButton(app, p.id));
-  const head = html`${crumbs(app, p)}<div class="page-head"><div><h1 class="mono">${p.code}</h1><div class="sub">${pill(t(`kind.${p.kind}`), 'info')}<span>${p.name}</span>${eq ? statusBadge(app, eq.status) : statusBadge(app, 'empty')}</div></div><div class="page-actions">${btns}</div></div>${tabsNav(tabs, tab, `#/positions/${p.id}`)}`;
+  const head = html`${crumbs(app, p)}<div class="page-head"><div><h1 class="mono">${p.code}</h1><div class="sub">${pill(t(`kind.${p.kind}`), 'info')}<span>${p.name}</span>${eq ? statusBadge(app, eq.status) : statusBadge(app, 'empty')}${eq ? latestRatingBadge(app, eq.id) : ''}</div></div><div class="page-actions">${btns}</div></div>${tabsNav(tabs, tab, `#/positions/${p.id}`)}`;
   let body;
   if (tab === 'contents') body = contents(app, p, kids);
+  else if (tab === 'condition') body = conditionPanel(app, p.id, eq?.id || null);
   else if (tab === 'workorders') {
     const ids = new Set(H.subtree(repo, p.id).map((x) => x.id));
     body = woTable(app, repo.where('workOrders', (w) => ids.has(w.positionId)), `pos-wo-${p.id}`);

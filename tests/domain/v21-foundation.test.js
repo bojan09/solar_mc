@@ -77,7 +77,7 @@ test('migrations upgrade a v5 store in place without losing data, and are idempo
   repo.put('parts', { id: 'part_user_added', partNumber: 'USER-1', name: 'Added by user', minQty: 0, unitCost: 1 });
   // v1 store: old admin/employee roles and employeePerms; migration folds them into roles.
   repo.put('users', { ...repo.get('users', 'usr_e1'), role: 'employee' });
-  assert.deepEqual(migrate(repo), [2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  assert.deepEqual(migrate(repo), [2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
   assert.equal(repo.get('users', 'usr_e1').role, 'technician');
   assert.equal(schemaVersion(repo), SCHEMA_VERSION);
   assert.ok(repo.all('users').every((u) => verifyPin(u, DEMO_PIN)));

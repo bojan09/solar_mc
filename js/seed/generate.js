@@ -1,3 +1,4 @@
+import { addFaults, faultsFromInspections, normaliseTemplates } from './faults.js';
 import { addWarehouses } from './warehouses.js';
 import { makeRng } from '../core/prng.js';
 import { ulid } from '../core/ids.js';
@@ -15,7 +16,7 @@ import { DEFAULT_DEPARTMENTS } from '../domain/org.js';
 
 // SYNTHETIC DEMO DATA. Parameters are realistic for North Macedonian C&I / small-utility PV,
 // but no record represents a real asset. Replace with ingestion of real exports later (see docs/gaps.md).
-export const SEED_VERSION = 13;
+export const SEED_VERSION = 14;
 export const ORG_ID = 'org_sonce';
 const ADMIN = 'usr_admin';
 const STRING_LEN = 22;
@@ -167,6 +168,17 @@ export function generateSeed({ seed = 20261203, today = '2026-12-03' } = {}) {
   addSpares({ C, ORG_ID });
   closeVerified(C, today);
   addWarehouses({ C, ORG_ID, today });
+  C.inspectionTemplates = normaliseTemplates(C.inspectionTemplates);
+  {
+    const unitAt = (pid) => C.installations.find((i) => i.positionId === pid && !i.to)?.equipmentId || null;
+    const byId = new Map(C.positions.map((p) => [p.id, p]));
+    const siteOfId = (pid) => { let p = byId.get(pid); while (p && p.parentId) p = byId.get(p.parentId); return p?.id || null; };
+    const r = faultsFromInspections({ inspections: C.inspections, workOrders: C.workOrders, unitAt, siteOf: siteOfId, orgId: ORG_ID });
+    C.faults = r.faults;
+    C.conditionReports = [];
+    C.orgs[0].counters.fault = r.count;
+    addFaults({ C, ORG_ID, today });
+  }
   Object.assign(C, buildTopology(C.positions, ORG_ID));
   // V2 §3: no invented layouts. Generated block/inverter coordinates are not kept.
   for (const p of C.positions) delete p.layout;

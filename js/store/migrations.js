@@ -1,3 +1,4 @@
+import { normaliseTemplates, faultsFromInspections } from '../seed/faults.js';
 import { centralWarehouseRecord } from '../seed/warehouses.js';
 import { PROBLEM_CATEGORY } from '../domain/taxonomy.js';
 import { withDemoPin } from '../domain/auth.js';
@@ -105,6 +106,23 @@ MIGRATIONS.push({ version: 10, name: 'warehouses, stock traceability, compatible
       equipmentId: m.equipmentId ?? wo?.equipmentId ?? null, positionId: m.positionId ?? wo?.positionId ?? null, siteId: m.siteId ?? wo?.siteId ?? null });
   }
   for (const p of repo.all('parts')) if (!Array.isArray(p.compatibleModelIds)) repo.put('parts', { ...p, compatibleModelIds: [] });
+} });
+MIGRATIONS.push({ version: 11, name: 'fault reports, condition reports, inspection kinds', up(repo) {
+  for (const t of normaliseTemplates(repo.all('inspectionTemplates'))) repo.put('inspectionTemplates', t);
+  const org = repo.all('orgs')[0];
+  const unitAt = (pid) => repo.all('installations').find((i) => i.positionId === pid && !i.to)?.equipmentId || null;
+  const siteOfId = (pid) => { let p = repo.get('positions', pid); while (p && p.parentId) p = repo.get('positions', p.parentId); return p?.id || null; };
+  const inspections = repo.all('inspections').map((x) => ({ ...x }));
+  const workOrders = repo.all('workOrders').map((x) => ({ ...x }));
+  const r = faultsFromInspections({ inspections, workOrders, unitAt, siteOf: siteOfId, orgId: org?.id, start: org?.counters?.fault || 0 });
+  for (const f of r.faults) repo.put('faults', f);
+  for (const i of inspections) repo.put('inspections', i);
+  for (const w of workOrders) if (w.faultIds?.length) repo.put('workOrders', w);
+  if (org) {
+    const roles = structuredClone(org.settings?.roles || {});
+    for (const [id, role] of Object.entries(roles)) if (id !== 'viewer' && id !== 'admin' && !role.caps.includes('reportFault')) role.caps.push('reportFault');
+    repo.put('orgs', { ...repo.get('orgs', org.id), counters: { ...(org.counters || {}), fault: r.count }, settings: { ...org.settings, roles } });
+  }
 } });
 export const SCHEMA_VERSION = MIGRATIONS.at(-1).version;
 // Stores older than this seed version predate migrations and are re-seeded once.

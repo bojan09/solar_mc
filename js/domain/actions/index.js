@@ -14,6 +14,7 @@ import * as cat from './catalog.js';
 import * as topo from './topology.js';
 import * as imp from './imports.js';
 import * as qr from './qr.js';
+import * as flt from './faults.js';
 
 export function registerCoreActions(d) {
   d.register('equipment.setStatus', equipment.setStatus);
@@ -96,6 +97,12 @@ export function registerCoreActions(d) {
   d.register('import.structure', imp.structure);
   d.register('import.dxf', imp.dxf);
   d.register('qr.generate', qr.generate);
+  d.register('fault.report', flt.report);
+  d.register('fault.triage', flt.triage);
+  d.register('fault.dismiss', flt.dismiss);
+  d.register('fault.createWo', flt.createWo);
+  d.register('fault.linkWo', flt.linkWo);
+  d.register('condition.create', flt.conditionCreate);
   d.register('org.setQrBase', qr.setBase);
   d.register('pmTemplate.create', pm.templateCreate);
   d.register('pmTemplate.update', pm.templateUpdate);
@@ -113,7 +120,6 @@ export function registerCoreActions(d) {
   d.register('inspection.create', ins.create);
   d.register('inspection.answer', ins.answer);
   d.register('inspection.submit', ins.submit);
-  d.register('inspection.createWos', ins.createWos);
   d.register('inspection.review', ins.review);
   d.register('inspection.attach', ins.attach);
 }

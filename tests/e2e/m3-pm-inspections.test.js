@@ -84,7 +84,7 @@ test('scenario 9: simulated date makes PM due → preventive WO → checklist �
   await ctx.close();
 });
 
-test('scenario 6: inspection fails → proposal → admin creates follow-up WO with problem code → review', async () => {
+test('scenario 6: inspection fails → fault → admin creates follow-up WO with problem code → review', async () => {
   const { page, ctx, errors } = await open();
   const inv = await ev(page, () => window.__app.repo.all('positions').find((p) => p.code === 'SK01-A-INV01').id);
   await go(page, `#/positions/${inv}?tab=inspections`);
@@ -112,16 +112,18 @@ test('scenario 6: inspection fails → proposal → admin creates follow-up WO w
   await page.waitForFunction((it) => !document.querySelector('.fail-note'), items[0]);
   await page.click('button[data-action="submit"]');
   await submitDialog(page);
-  await toast(page, 'follow-up work orders proposed');
+  await toast(page, 'faults recorded');
 
+  // V2.10: the failed item is a fault; the dispatcher creates its follow-up WO from the fault.
   await asUser(page, 'usr_admin', 'Александар Петровски');
-  await go(page, `#/inspections/${id}`, 'form[data-submit="createWos"]');
-  await page.click('form[data-submit="createWos"] button[type="submit"]');
-  await toast(page, 'follow-up work orders created');
-  const wo = await ev(page, (x) => { const r = window.__app.repo; const i = r.get('inspections', x); return r.get('workOrders', i.followUps[0].woId); }, id);
+  await go(page, `#/inspections/${id}`, 'a.mono:has-text("FLT-")');
+  await page.click('a.mono:has-text("FLT-")');
+  await page.click('button[data-action="fCreateWo"]');
+  await submitDialog(page);
+  await page.waitForSelector('.wo-head');
+  const wo = await ev(page, (x) => { const r = window.__app.repo; const i = r.get('inspections', x); return r.get('workOrders', r.get('faults', i.faultIds[0]).woId); }, id);
   assert.equal(wo.type, 'inspection_followup');
   assert.equal(wo.problemCode, 'P09');
-  await page.click(`a.mono:text-is("${wo.number}")`);
   await page.waitForSelector(`.wo-head:has-text("${wo.number}")`);
   assert.equal(await page.inputValue('#dg-problemCode'), 'P09');
   await go(page, `#/inspections/${id}`);

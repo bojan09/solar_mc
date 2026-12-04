@@ -28,6 +28,7 @@ export function render(app) {
   const today = app.clock.todayIso();
   const wos = repo.where('workOrders', (w) => !root || w.siteId === root);
   const active = wos.filter((w) => ACTIVE.includes(w.status));
+  const newFaults = repo.where('faults', (f) => f.status === 'new' && (!root || f.siteId === root)).length;
   const overdue = active.filter((w) => isOverdue(w, today));
   const unassigned = active.filter((w) => w.status === 'open');
   const pending = repo.where('approvals', (a) => a.status === 'pending' && (!root || a.siteId === root));
@@ -82,6 +83,7 @@ export function render(app) {
     ${kpiTile({ label: t('dash.overdueWos'), value: n(overdue.length), icon: 'clock', tone: overdue.length ? 'danger' : undefined, href: '#/work-orders?filter=overdue' })}
     ${kpiTile({ label: t('dash.unassignedWos'), value: n(unassigned.length), icon: 'user-check', tone: unassigned.length ? 'warn' : undefined, href: '#/work-orders?filter=unassigned' })}
     ${kpiTile({ label: t('dash.pendingApprovals'), value: n(pending.length), icon: 'clipboard-check', href: '#/approvals' })}
+    ${kpiTile({ label: t('flt.toTriage'), value: n(newFaults), icon: 'alert-triangle', tone: newFaults ? 'warn' : undefined, href: '#/faults?status=new' })}
   </section>
   <section class="kpi-grid" aria-label="${t('dash.planned')}">
     ${kpiTile({ label: t('dash.pmDue'), value: n(pmDue), icon: 'calendar-check', tone: pmDue ? 'warn' : undefined, href: '#/maintenance?filter=due' })}

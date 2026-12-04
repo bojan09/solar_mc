@@ -1,3 +1,4 @@
+import { severityBadge, faultStatusBadge } from './faultCommon.js';
 import { html, raw } from '../html.js';
 import { icon } from '../icons.js';
 import { card } from '../components/cards.js';
@@ -51,26 +52,22 @@ export function render(app, { id }) {
   ${card({ title: t('common.history'), icon: 'history', body: auditTimeline(app, repo.all('audit').filter((a) => a.entityId === ins.id).sort(byAtDesc)) })}`;
 }
 
+// V2.10: failed items are fault reports; older inspections keep their direct follow-up WOs.
 function failedCard(app, ins) {
   const { t, repo } = app;
   if (!['submitted', 'reviewed'].includes(ins.status)) return '';
   const failed = failedItems(ins);
   if (!failed.length) return '';
-  const canCreate = ins.status === 'submitted' && app.can('createWO');
   const row = (it) => {
-    const link = ins.followUps.find((f) => f.itemId === it.id);
-    const wo = link && repo.get('workOrders', link.woId);
-    let state;
-    if (wo) state = html`<a class="mono" href="#/work-orders/${wo.id}">${wo.number}</a> ${woStatusBadge(app, wo.status)}`;
-    else if (ins.proposals.includes(it.id)) state = canCreate ? html`<label class="check"><input type="checkbox" name="item" value="${it.id}" checked>${t('ins.createFollowUp')}</label>` : pill(t('ins.proposed'), 'warn');
-    else state = pill(t('ins.dismissed'), 'neutral');
-    return html`<tr><td>${it.text}<br><span class="muted small">${ins.answers[it.id]?.comment || ''}</span></td><td class="nowrap">${it.failProblemCode || '—'}</td><td>${state}</td></tr>`;
+    const f = (ins.faultIds || []).map((id) => repo.get('faults', id)).find((x) => x?.itemId === it.id);
+    const link = (ins.followUps || []).find((x) => x.itemId === it.id);
+    const wo = (f?.woId && repo.get('workOrders', f.woId)) || (link && repo.get('workOrders', link.woId));
+    return html`<tr><td>${it.text}<br><span class="muted small">${ins.answers[it.id]?.comment || ''}</span>${it.recommendation ? html`<br><span class="small">→ ${it.recommendation}</span>` : ''}</td><td class="nowrap">${it.failProblemCode || '—'}</td>
+      <td>${f ? html`<a class="mono" href="#/faults/${f.id}">${f.number}</a> ${severityBadge(app, f.severity)} ${faultStatusBadge(app, f.status)}` : '—'}</td><td>${wo ? html`<a class="mono" href="#/work-orders/${wo.id}">${wo.number}</a> ${woStatusBadge(app, wo.status)}` : '—'}</td></tr>`;
   };
-  const table = html`<div class="table-wrap"><table class="dt"><thead><tr><th>${t('ins.item')}</th><th>${t('wo.problem')}</th><th>${t('ins.followUp')}</th></tr></thead><tbody>${failed.map(row)}</tbody></table></div>`;
-  const body = canCreate && ins.proposals.length
-    ? html`<form data-submit="createWos" data-id="${ins.id}">${table}<div class="btn-row"><button class="btn btn-primary" type="submit">${icon('wrench', 16)}${t('ins.createWos')}</button></div></form>`
-    : table;
-  return card({ title: t('ins.failedItems'), icon: 'alert-triangle', actions: pill(String(failed.length), 'danger'), body });
+  const table = html`<div class="table-wrap"><table class="dt"><thead><tr><th>${t('ins.item')}</th><th>${t('wo.problem')}</th><th>${t('nav.faults')}</th><th>${t('ins.followUp')}</th></tr></thead><tbody>${failed.map(row)}</tbody></table></div>
+    ${(ins.faultIds || []).length ? html`<p class="muted small">${t('flt.fromInspectionHelp')} <a href="#/faults">${t('nav.faults')}</a></p>` : ''}`;
+  return card({ title: t('ins.failedItems'), icon: 'alert-triangle', actions: pill(String(failed.length), 'danger'), body: table });
 }
 
 function photosCard(app, ins) {
@@ -88,20 +85,15 @@ export const actions = {
     if (!await app.confirm({ title: t('ins.submit'), body: t('ins.submitConfirm'), confirmLabel: t('ins.submit') })) return;
     const r = app.run('inspection.submit', { inspectionId: el.dataset.id });
     if (!r.ok) return;
-    const { failed, created, proposed } = r.result;
-    app.toast(!failed ? t('ins.submittedOk') : created ? t('ins.submittedAuto', { n: created }) : proposed ? t('ins.submittedProposed', { n: proposed }) : t('ins.submittedFailed', { n: failed }));
+    const { failed, created, faults } = r.result;
+    app.toast(!failed ? t('ins.submittedOk') : created ? t('ins.submittedAuto', { n: created }) : t('flt.submittedFaults', { n: faults }));
   },
   async review(app, el) {
     const { t } = app;
     const ins = app.repo.get('inspections', el.dataset.id);
-    const body = ins.proposals.length ? html`<p class="warn-note">${t('ins.reviewDismiss', { n: ins.proposals.length })}</p>` : '';
+    const body = '';
     const v = await app.form({ title: t('ins.review'), body, submitLabel: t('ins.review'), fields: [{ name: 'note', label: t('ins.reviewNote'), type: 'textarea' }] });
     if (v && app.run('inspection.review', { inspectionId: ins.id, note: v.note }).ok) app.toast(t('ins.reviewedToast'));
-  },
-  createWos(app, form) {
-    const itemIds = new FormData(form).getAll('item');
-    const r = app.run('inspection.createWos', { inspectionId: form.dataset.id, itemIds });
-    if (r.ok) app.toast(app.t('ins.followUpsCreated', { n: r.result.ids.length }));
   },
   async photo(app, el) {
     const file = el.files?.[0];

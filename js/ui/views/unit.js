@@ -1,3 +1,4 @@
+import { conditionPanel, latestRatingBadge } from './faultCommon.js';
 import { html } from '../html.js';
 import { icon } from '../icons.js';
 import * as H from '../../domain/hierarchy.js';
@@ -22,11 +23,12 @@ export function render(app, { id }, query) {
   if (!e) return notFound(app);
   const m = repo.get('models', e.modelId);
   const pos = H.currentPosition(repo, e.id);
-  const tabs = [['overview', t('common.overview')], ['lifecycle', t('lifecycle.title')], ['workorders', t('wo.workOrders')], ['parts', t('wh.partsUsed')], ['documents', t('docs.title')], ['qr', t('qr.title')], ['history', t('common.history')]];
+  const tabs = [['overview', t('common.overview')], ['lifecycle', t('lifecycle.title')], ['workorders', t('wo.workOrders')], ['parts', t('wh.partsUsed')], ['condition', t('flt.historyTab')], ['documents', t('docs.title')], ['qr', t('qr.title')], ['history', t('common.history')]];
   const tab = tabs.some(([k]) => k === query.tab) ? query.tab : 'overview';
   const btns = [];
   if (pos) btns.push(html`<a class="btn" href="${hrefFor(pos)}">${t('profile.openPosition')}</a>`);
-  if (pos && app.can('createWO')) btns.push(html`<a class="btn btn-primary" href="#/work-orders/new?position=${pos.id}">${icon('wrench', 16)}${t('wo.createFromUnit')}</a>`);
+  if (pos && app.can('reportFault')) btns.push(html`<a class="btn btn-primary" href="#/faults/new?position=${pos.id}">${icon('alert-triangle', 16)}${t('profile.reportFault')}</a>`);
+  if (pos && app.can('createWO')) btns.push(html`<a class="btn" href="#/work-orders/new?position=${pos.id}">${icon('wrench', 16)}${t('wo.createFromUnit')}</a>`);
   btns.push(qrButton(app, `#/units/${e.id}`));
   if (app.can('editRecords')) btns.push(html`<button class="btn" type="button" data-action="editUnit" data-id="${e.id}">${icon('pencil', 16)}${t('common.edit')}</button>`);
   const direct = app.can('directEquipment');
@@ -36,10 +38,11 @@ export function render(app, { id }, query) {
   if (direct && !pos && INSTALLABLE_FROM.includes(e.lifecycle)) btns.push(lb('installUnit', 'plus', t('life.install'), 'btn-primary'));
   if (direct && !pos && e.lifecycle !== 'retired') btns.push(lb('retire', 'ban', t('life.retire'), 'btn-danger'));
   const head = html`<nav class="crumbs" aria-label="${t('common.breadcrumb')}"><a href="#/equipment">${t('nav.equipment')}</a>${icon('chevron-right', 12)}<span aria-current="page">${e.serial}</span></nav>
-  <div class="page-head"><div><h1 class="mono">${e.assetCode || e.serial}</h1><div class="sub">${pill(typeName(typeOfModel(app, m), app.i18n.lang) || t('profile.unit'), 'info')}<span class="mono">${e.serial}</span><span>${m.manufacturer} ${m.model}</span>${statusBadge(app, e.status)}${pill(t(`lifecycle.${e.lifecycle}`), e.lifecycle === 'installed' ? 'ok' : 'neutral')}${warrantyBadge(app, warrantyState(e, app.clock.todayIso()))}</div></div>
+  <div class="page-head"><div><h1 class="mono">${e.assetCode || e.serial}</h1><div class="sub">${pill(typeName(typeOfModel(app, m), app.i18n.lang) || t('profile.unit'), 'info')}<span class="mono">${e.serial}</span><span>${m.manufacturer} ${m.model}</span>${statusBadge(app, e.status)}${pill(t(`lifecycle.${e.lifecycle}`), e.lifecycle === 'installed' ? 'ok' : 'neutral')}${warrantyBadge(app, warrantyState(e, app.clock.todayIso()))}${latestRatingBadge(app, e.id)}</div></div>
     <div class="page-actions">${btns}</div></div>${tabsNav(tabs, tab, `#/units/${e.id}`)}`;
   if (tab === 'lifecycle') return html`${head}${card({ title: t('lifecycle.title'), icon: 'history', body: lifecycleList(app, lifecycleEvents(repo, e.id)) })}`;
   if (tab === 'workorders') return html`${head}${woTable(app, repo.where('workOrders', (w) => w.equipmentId === e.id), `unit-wo-${e.id}`)}`;
+  if (tab === 'condition') return html`${head}${pos ? conditionPanel(app, pos.id, e.id) : conditionPanel(app, null, e.id)}`;
   if (tab === 'parts') {
     const mv = repo.where('stockMovements', (m) => m.equipmentId === e.id && (m.kind === 'issue' || m.kind === 'return')).sort((a, b) => String(b.at).localeCompare(String(a.at)));
     const total = mv.reduce((s, m) => s - m.qty * (m.unitCost || 0), 0);

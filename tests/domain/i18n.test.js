@@ -39,7 +39,7 @@ test('money formats MKD without decimals; setLang switches', () => {
 
 test('every audit, notify and error key used by domain code exists in en', async () => {
   const fs = await import('node:fs');
-  const src = ['js/domain/actions/workorders.js', 'js/domain/actions/equipment.js', 'js/domain/actions/approvals.js', 'js/domain/actions/warranty.js', 'js/domain/actions/position.js', 'js/domain/actions/inventory.js', 'js/domain/actions/documents.js', 'js/domain/actions/pm.js', 'js/domain/actions/inspections.js', 'js/domain/actions/auth.js', 'js/domain/actions/employees.js', 'js/domain/actions/plants.js', 'js/domain/actions/catalog.js', 'js/domain/actions/topology.js', 'js/domain/actions/imports.js', 'js/domain/actions/qr.js']
+  const src = ['js/domain/actions/workorders.js', 'js/domain/actions/equipment.js', 'js/domain/actions/approvals.js', 'js/domain/actions/warranty.js', 'js/domain/actions/position.js', 'js/domain/actions/inventory.js', 'js/domain/actions/documents.js', 'js/domain/actions/pm.js', 'js/domain/actions/inspections.js', 'js/domain/actions/auth.js', 'js/domain/actions/employees.js', 'js/domain/actions/plants.js', 'js/domain/actions/catalog.js', 'js/domain/actions/topology.js', 'js/domain/actions/imports.js', 'js/domain/actions/qr.js', 'js/domain/actions/faults.js']
     .map((f) => fs.readFileSync(f, 'utf8')).join('\n');
   const used = new Set([...src.matchAll(/'((?:audit|notify)\.[a-zA-Z_.]+)'/g)].map((m) => m[1]));
   // Error codes: `return 'code';`, `cond ? null : 'code';` and `cond ? 'code' : null`.

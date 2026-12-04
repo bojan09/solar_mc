@@ -55,30 +55,28 @@ test('answers: assignee or admin only; first answer starts; submit needs answers
   assert.equal(d.dispatch('inspection.answer', { inspectionId: id, itemId: items[0].id, result: 'na' }, emp).error, 'inspection_locked');
 });
 
-test('scenario 6 (propose_wo default): proposals become follow-up WOs; review dismisses the rest', async () => {
+test('scenario 6 (V2.10): failed items become faults; the dispatcher turns one into a follow-up WO; review closes the inspection', async () => {
   const f = await fixture();
   const { d, admin, emp, repo } = f;
   const id = await newInspection(f);
   const failed = fill(f, id);
   const s = d.dispatch('inspection.submit', { inspectionId: id }, emp);
-  assert.deepEqual(s.result, { failed: 2, created: 0, proposed: 2 });
+  assert.deepEqual(s.result, { failed: 2, created: 0, faults: 2 });
   assert.ok(repo.all('notifications').some((n) => n.userId === 'usr_admin' && n.event === 'inspection.submitted'));
-  assert.equal(d.dispatch('inspection.createWos', { inspectionId: id, itemIds: ['bogus'] }, admin).error, 'invalid_field');
-  const r = d.dispatch('inspection.createWos', { inspectionId: id, itemIds: [failed[0].id] }, admin);
-  const wo = repo.get('workOrders', r.result.ids[0]);
+  const ins0 = repo.get('inspections', id);
+  const faults = ins0.faultIds.map((x) => repo.get('faults', x));
+  assert.deepEqual(faults.map((x) => [x.status, x.source, x.title, x.problemCode]), failed.map((it) => ['new', 'inspection', it.text, it.failProblemCode]));
+  const r = d.dispatch('fault.createWo', { faultIds: [faults[0].id] }, admin);
+  assert.ok(r.ok, r.error);
+  const wo = repo.get('workOrders', r.result.id);
   assert.equal(wo.type, 'inspection_followup');
   assert.equal(wo.problemCode, failed[0].failProblemCode);
   assert.equal(wo.inspectionId, id);
   assert.equal(wo.title, failed[0].text);
-  const ins = repo.get('inspections', id);
-  assert.deepEqual(ins.proposals, [failed[1].id]);
-  assert.deepEqual(ins.followUps, [{ itemId: failed[0].id, woId: wo.id }]);
+  assert.equal(repo.get('faults', faults[0].id).status, 'wo_created');
   assert.equal(d.dispatch('inspection.review', { inspectionId: id }, emp).error, 'forbidden');
   assert.equal(d.dispatch('inspection.review', { inspectionId: id, note: 'Second item is cosmetic.' }, admin).ok, true);
-  const done = repo.get('inspections', id);
-  assert.equal(done.status, 'reviewed');
-  assert.deepEqual(done.dismissed, [failed[1].id]);
-  assert.deepEqual(done.proposals, []);
+  assert.equal(repo.get('inspections', id).status, 'reviewed');
   assert.equal(d.dispatch('inspection.review', { inspectionId: id }, admin).error, 'invalid_transition');
 });
 
@@ -91,7 +89,7 @@ test('failed rule auto_wo creates follow-ups on submit; none creates nothing', a
     const r = f.d.dispatch('inspection.submit', { inspectionId: id }, f.emp);
     assert.equal(r.result.created, expected, rule);
     assert.equal(f.repo.count('workOrders'), before + expected, rule);
-    assert.equal(f.repo.get('inspections', id).proposals.length, 0, rule);
+    assert.equal(f.repo.get('inspections', id).faultIds.length, 2, rule);
     assert.equal(f.repo.all('orgs')[0].counters.wo, f.repo.count('workOrders'), rule);
   }
 });

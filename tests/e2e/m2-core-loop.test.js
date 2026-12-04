@@ -52,23 +52,28 @@ test('scenarios 1–3 and 7: report → assign → permit → diagnose → parts
   await asUser(page, 'usr_e1', 'Марија Трајковска');
   await go(page, `#/q/${inv.id}`, `h1:text-is("${inv.code}")`);
   await page.click('a:has-text("Report fault")');
-  await page.waitForSelector('#wo-form');
-  assert.equal(await page.inputValue('#nw-inv'), inv.id);
-  assert.equal(await page.isVisible('#nw-assignee'), false, 'employees cannot assign by default');
-  await page.fill('#nw-title', 'Inverter fan very loud, heatsink hot');
-  await page.selectOption('#nw-problem', 'P11');
+  await page.waitForSelector('#fault-form');
+  assert.equal(await page.inputValue('#fr-inv'), inv.id);
+  assert.equal(await page.isVisible('#fr-assignee'), false, 'employees cannot create the WO at report time');
+  await page.fill('#fr-title', 'Inverter fan very loud, heatsink hot');
+  await page.selectOption('#fr-problem', 'P11');
   await page.check('input[name="markNotWorking"]');
-  await page.click('#wo-form button[type="submit"]');
+  await page.click('#fault-form button[type="submit"]');
+  await page.waitForSelector('.page-head .sub:has-text("FLT-")');
+  const faultUrl = page.url();
+
+  // V2.10: the dispatcher turns the fault into a work order.
+  await asUser(page, 'usr_admin', 'Александар Петровски');
+  await page.goto(faultUrl);
+  await page.click('button[data-action="fCreateWo"]');
+  await submitDialog(page);
   await page.waitForSelector('.stepper');
   const woUrl = page.url();
   const number = (await page.textContent('.wo-head-num')).trim();
   assert.match(number, /^WO-\d{6}$/);
   assert.ok((await page.textContent('.wo-head-meta')).includes('New'));
-  assert.equal(await page.isVisible('button[data-action="assign"]'), false);
 
   // 2. Admin assigns it.
-  await asUser(page, 'usr_admin', 'Александар Петровски');
-  await page.goto(woUrl);
   await page.waitForSelector('button[data-action="assign"]');
   await page.click('button[data-action="assign"]');
   await page.selectOption('#f-assigneeId', 'usr_e1');
@@ -221,8 +226,8 @@ test('work order list chips, dashboard maintenance KPIs, mobile report form', as
   await ctx.close();
 
   const m = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-  await m.page.click('.bottomnav a[href="#/work-orders/new"]');
-  await m.page.waitForSelector('#wo-form');
+  await m.page.click('.bottomnav a[href="#/faults/new"]');
+  await m.page.waitForSelector('#fault-form');
   const overflow = await m.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   assert.ok(overflow <= 0, `overflow ${overflow}`);
   await m.ctx.close();

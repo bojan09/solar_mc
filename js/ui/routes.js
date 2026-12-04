@@ -35,6 +35,9 @@ import * as importNew from './views/importNew.js';
 import * as importDetail from './views/importDetail.js';
 import * as qrLabels from './views/qrLabels.js';
 import * as warehouse from './views/warehouse.js';
+import * as faults from './views/faults.js';
+import * as faultNew from './views/faultNew.js';
+import * as fault from './views/fault.js';
 import * as notfound from './views/notfound.js';
 
 export const ROUTES = [
@@ -52,9 +55,12 @@ export const ROUTES = [
   { path: '/imports/new', view: importNew, nav: 'imports', cap: 'importData' },
   { path: '/imports/:id', view: importDetail, nav: 'imports', cap: 'importData' },
   { path: '/work-orders', view: workorders, nav: 'workOrders' },
-  { path: '/work-orders/new', view: woNew, nav: 'report' },
+  { path: '/work-orders/new', view: woNew, nav: 'workOrders', cap: 'createWO' },
   { path: '/work-orders/:id', view: wo, nav: 'workOrders' },
   { path: '/approvals', view: approvals, nav: 'approvals' },
+  { path: '/faults', view: faults, nav: 'faults' },
+  { path: '/faults/new', view: faultNew, nav: 'report', cap: 'reportFault' },
+  { path: '/faults/:id', view: fault, nav: 'faults' },
   { path: '/maintenance', view: pm, nav: 'pm' },
   { path: '/maintenance/apply', view: pmApply, nav: 'pm', cap: 'managePlans' },
   { path: '/inspections', view: inspections, nav: 'inspections' },
@@ -82,7 +88,7 @@ export const ROUTES = [
 export const NAV = [
   { group: 'overview', items: [{ key: 'dashboard', href: '#/', icon: 'layout-dashboard' }] },
   { group: 'assets', items: [{ key: 'sites', href: '#/sites', icon: 'map-pin' }, { key: 'equipment', href: '#/equipment', icon: 'cpu' }, { key: 'scan', href: '#/scan', icon: 'qr-code' }, { key: 'qrLabels', href: '#/qr', icon: 'printer', cap: 'editRecords' }, { key: 'imports', href: '#/imports', icon: 'upload', cap: 'importData' }] },
-  { group: 'maintenance', items: [{ key: 'workOrders', href: '#/work-orders', icon: 'wrench' }, { key: 'pm', href: '#/maintenance', icon: 'calendar-check' }, { key: 'inspections', href: '#/inspections', icon: 'clipboard-list' }, { key: 'approvals', href: '#/approvals', icon: 'user-check' }] },
+  { group: 'maintenance', items: [{ key: 'workOrders', href: '#/work-orders', icon: 'wrench' }, { key: 'faults', href: '#/faults', icon: 'alert-triangle' }, { key: 'pm', href: '#/maintenance', icon: 'calendar-check' }, { key: 'inspections', href: '#/inspections', icon: 'clipboard-list' }, { key: 'approvals', href: '#/approvals', icon: 'user-check' }] },
   { group: 'supply', items: [{ key: 'inventory', href: '#/inventory', icon: 'package' }, { key: 'suppliers', href: '#/suppliers', icon: 'truck', cap: 'viewPurchasing' }, { key: 'purchaseOrders', href: '#/purchase-orders', icon: 'shopping-cart', cap: 'viewPurchasing' }] },
   { group: 'insights', items: [{ key: 'activity', href: '#/activity', icon: 'activity', cap: 'viewAudit' }] },
   { group: 'administration', items: [{ key: 'employees', href: '#/employees', icon: 'user', cap: 'viewEmployees' }, { key: 'roles', href: '#/roles', icon: 'shield-check', cap: 'viewEmployees' }] },
@@ -92,6 +98,6 @@ export const BOTTOM = [
   { key: 'dashboard', href: '#/', icon: 'home' },
   { key: 'myWork', href: '#/work-orders?filter=mine', icon: 'wrench', nav: 'workOrders' },
   { key: 'scan', href: '#/scan', icon: 'qr-code' },
-  { key: 'report', href: '#/work-orders/new', icon: 'plus-circle' },
+  { key: 'report', href: '#/faults/new', icon: 'plus-circle' },
   { key: 'more', action: 'openNav', icon: 'more-horizontal' },
 ];

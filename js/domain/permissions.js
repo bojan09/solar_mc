@@ -1,7 +1,7 @@
 // Capability catalogue grouped by module (V2.2). dispatch checks a capability; roles grant sets of them.
 export const CAPABILITIES = {
   assets: ['view', 'editRecords', 'directEquipment', 'approveEquipment', 'manageCatalog', 'importData'],
-  workOrders: ['createWO', 'updateWO', 'completeWO', 'assignWO', 'cancelWO', 'woAttachments', 'verifyWO'],
+  workOrders: ['createWO', 'updateWO', 'completeWO', 'assignWO', 'cancelWO', 'woAttachments', 'verifyWO', 'reportFault'],
   maintenance: ['managePlans', 'uploadInspectionReports'],
   documents: ['uploadPhotos', 'uploadDocs', 'replaceAttachments', 'delete'],
   supply: ['manageInventory', 'viewPurchasing', 'managePOs'],
@@ -10,14 +10,14 @@ export const CAPABILITIES = {
 export const ALL_CAPS = Object.values(CAPABILITIES).flat();
 export const ROLE_IDS = ['admin', 'management', 'maintenance_manager', 'maintenance_coordinator', 'technician', 'warehouse_manager', 'viewer'];
 
-const TECH = ['view', 'editRecords', 'createWO', 'updateWO', 'completeWO', 'woAttachments', 'uploadPhotos', 'uploadInspectionReports'];
+const TECH = ['view', 'reportFault', 'editRecords', 'createWO', 'updateWO', 'completeWO', 'woAttachments', 'uploadPhotos', 'uploadInspectionReports'];
 export const DEFAULT_ROLES = {
   admin: { caps: ALL_CAPS, locked: true },
-  management: { caps: ['view', 'approveEquipment', 'viewPurchasing', 'viewEmployees', 'viewAudit'] },
+  management: { caps: ['view', 'reportFault', 'approveEquipment', 'viewPurchasing', 'viewEmployees', 'viewAudit'] },
   maintenance_manager: { caps: [...TECH, 'manageCatalog', 'importData', 'directEquipment', 'approveEquipment', 'assignWO', 'cancelWO', 'verifyWO', 'managePlans', 'uploadDocs', 'replaceAttachments', 'viewPurchasing', 'viewEmployees', 'viewAudit'] },
   maintenance_coordinator: { caps: [...TECH, 'assignWO', 'verifyWO', 'managePlans', 'uploadDocs', 'viewPurchasing', 'viewEmployees'] },
   technician: { caps: TECH },
-  warehouse_manager: { caps: ['view', 'importData', 'manageInventory', 'viewPurchasing', 'managePOs', 'uploadDocs', 'uploadPhotos'] },
+  warehouse_manager: { caps: ['view', 'reportFault', 'importData', 'manageInventory', 'viewPurchasing', 'managePOs', 'uploadDocs', 'uploadPhotos'] },
   viewer: { caps: ['view'] },
 };
 

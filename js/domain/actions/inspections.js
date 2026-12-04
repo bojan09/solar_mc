@@ -1,4 +1,6 @@
-import { INS_OPEN, INS_TARGET_KINDS, RESULTS, inspectionGaps, failedItems } from '../inspections.js';
+import { buildFault, woForFaults } from './faults.js';
+import { INS_OPEN, INS_TARGET_KINDS, INS_KINDS, defaultInsKind, RESULTS, inspectionGaps, failedItems } from '../inspections.js';
+import { SEVERITIES } from '../faults.js';
 import { buildWorkOrder } from '../workorders.js';
 import { siteOf } from '../hierarchy.js';
 import { admins, IMAGE, MAX_DATA_URL } from './workorders.js';
@@ -15,12 +17,13 @@ const isMine = (ctx, ins) => ins.assigneeId === ctx.actor.id || ctx.can('assignW
 // ---------- Templates ----------
 export const templateCreate = {
   cap: 'managePlans',
-  validate(ctx, { name, targetKind }) {
+  validate(ctx, { name, targetKind, kind }) {
     if (String(name || '').trim().length < 3) return 'name_required';
+    if (kind && !INS_KINDS.includes(kind)) return 'invalid_kind';
     return INS_TARGET_KINDS.includes(targetKind) ? null : 'invalid_kind';
   },
-  apply(ctx, { name, targetKind }) {
-    const t = { id: ctx.newId('ist'), name: String(name).trim(), targetKind, items: [], active: true, ...meta(ctx) };
+  apply(ctx, { name, targetKind, kind }) {
+    const t = { id: ctx.newId('ist'), name: String(name).trim(), targetKind, kind: kind || defaultInsKind(targetKind), items: [], active: true, ...meta(ctx) };
     return { writes: [{ collection: 'inspectionTemplates', record: t }], ...tplAudit(t, 'audit.insTemplate.create'), after: { name: t.name, targetKind }, result: { id: t.id } };
   },
 };
@@ -29,7 +32,8 @@ export const templateUpdate = {
   cap: 'managePlans',
   validate(ctx, { templateId, changes = {} }) {
     if (!ctx.repo.get('inspectionTemplates', templateId)) return 'not_found';
-    for (const k of Object.keys(changes)) if (!['name', 'targetKind', 'active'].includes(k)) return 'invalid_field';
+    for (const k of Object.keys(changes)) if (!['name', 'targetKind', 'active', 'kind'].includes(k)) return 'invalid_field';
+    if ('kind' in changes && !INS_KINDS.includes(changes.kind)) return 'invalid_kind';
     if ('name' in changes && String(changes.name || '').trim().length < 3) return 'name_required';
     if ('targetKind' in changes && !INS_TARGET_KINDS.includes(changes.targetKind)) return 'invalid_kind';
     return null;
@@ -50,14 +54,15 @@ export const templateUpdate = {
 
 export const addItem = {
   cap: 'managePlans',
-  validate(ctx, { templateId, text, failProblemCode }) {
+  validate(ctx, { templateId, text, failProblemCode, failSeverity }) {
     if (!ctx.repo.get('inspectionTemplates', templateId)) return 'not_found';
     if (String(text || '').trim().length < 3) return 'text_required';
+    if (failSeverity && !SEVERITIES.includes(failSeverity)) return 'invalid_severity';
     return failProblemCode && !problemOk(ctx.repo, failProblemCode) ? 'invalid_code' : null;
   },
-  apply(ctx, { templateId, text, ref, failProblemCode }) {
+  apply(ctx, { templateId, text, ref, failProblemCode, failSeverity, recommendation }) {
     const t = ctx.repo.get('inspectionTemplates', templateId);
-    const item = { id: ctx.newId('iti'), text: String(text).trim(), ref: String(ref || '').trim(), failProblemCode: failProblemCode || null };
+    const item = { id: ctx.newId('iti'), text: String(text).trim(), ref: String(ref || '').trim(), failProblemCode: failProblemCode || null, failSeverity: failSeverity || 'major', recommendation: String(recommendation || '').trim() };
     return {
       writes: [{ collection: 'inspectionTemplates', record: stamp(ctx, { ...t, items: [...t.items, item] }) }],
       ...tplAudit(t, 'audit.insTemplate.addItem', { text: item.text }), after: item, result: { id: item.id },
@@ -179,24 +184,36 @@ export const submit = {
     const failed = failedItems(ins);
     const next = { ...ins, status: 'submitted', submittedAt: ctx.now, submittedBy: ctx.actor.id, startedAt: ins.startedAt || ctx.now };
     const writes = [], extraAudits = [];
+    // V2.10: every failed item becomes a fault report; auto_wo also opens a WO per fault.
+    const faults = failed.map((item) => buildFault(ctx, {
+      positionId: ins.positionId, title: item.text, description: String(ins.answers[item.id]?.comment || ''), recommendedAction: item.recommendation || '',
+      problemCode: item.failProblemCode, severity: item.failSeverity || 'major', category: item.failProblemCode ? undefined : 'electrical',
+      source: 'inspection', inspectionId: ins.id, itemId: item.id,
+    }));
     let created = 0;
-    if (failed.length && settings.failedInspectionRule === 'auto_wo') {
-      const r = followUps(ctx, ins, failed);
-      writes.push(...r.writes);
-      extraAudits.push(...r.audits);
-      next.followUps = [...ins.followUps, ...r.links];
-      created = r.links.length;
+    for (const f of faults) {
+      if (settings.failedInspectionRule === 'auto_wo') {
+        const wo = woForFaults(ctx, [f]);
+        Object.assign(f, { status: 'wo_created', woId: wo.id });
+        writes.push({ collection: 'workOrders', record: wo });
+        next.followUps = [...(next.followUps || []), { itemId: f.itemId, woId: wo.id }];
+        extraAudits.push({ action: 'wo.create', entityType: 'workOrder', entityId: wo.id, siteId: wo.siteId, positionId: wo.positionId, summary: { key: 'audit.ins.followUp', params: { number: wo.number, ins: ins.number } } });
+        created++;
+      }
+      writes.push({ collection: 'faults', record: f });
+      extraAudits.push({ action: 'fault.report', entityType: 'fault', entityId: f.id, siteId: f.siteId, positionId: f.positionId, summary: { key: 'audit.fault.fromInspection', params: { number: f.number, ins: ins.number } }, after: { severity: f.severity } });
     }
-    if (failed.length && settings.failedInspectionRule === 'propose_wo') next.proposals = failed.map((i) => i.id);
+    next.faultIds = faults.map((f) => f.id);
+    if (faults.length) writes.push({ collection: 'orgs', record: ctx.org });
     writes.unshift({ collection: 'inspections', record: stamp(ctx, next) });
-    const notify = admins(repo).map((u) => ({
+    const notify = settings.failedInspectionRule === 'none' && failed.length ? [] : admins(repo).map((u) => ({
       userId: u.id, event: 'inspection.submitted', link: link(ins),
       title: { key: failed.length ? 'notify.insFailed' : 'notify.insSubmitted', params: { number: ins.number, count: failed.length } },
     }));
     return {
       writes, extraAudits, notify, ...insAudit(ins, 'audit.ins.submit', { failed: failed.length }),
       before: { status: ins.status }, after: { status: 'submitted', failed: failed.length },
-      result: { failed: failed.length, created, proposed: next.proposals.length },
+      result: { failed: failed.length, created, faults: faults.length },
     };
   },
 };
@@ -231,7 +248,7 @@ export const review = {
   },
   apply(ctx, { inspectionId, note }) {
     const ins = ctx.repo.get('inspections', inspectionId);
-    const next = { ...ins, status: 'reviewed', reviewedAt: ctx.now, reviewedBy: ctx.actor.id, reviewNote: String(note || '').trim(), dismissed: [...ins.dismissed, ...ins.proposals], proposals: [] };
+    const next = { ...ins, status: 'reviewed', reviewedAt: ctx.now, reviewedBy: ctx.actor.id, reviewNote: String(note || '').trim(), dismissed: [...(ins.dismissed || []), ...(ins.proposals || [])], proposals: [] };
     return {
       writes: [{ collection: 'inspections', record: stamp(ctx, next) }], ...insAudit(ins, 'audit.ins.review'),
       before: { status: 'submitted' }, after: { status: 'reviewed', dismissed: ins.proposals.length }, reason: next.reviewNote || null,

@@ -18,7 +18,7 @@ export function render(app, { id }, query) {
   const tabs = [['overview', t('common.overview')], ['workorders', t('wo.workOrders')], ['documents', t('docs.title')], ['qr', t('qr.title')], ['history', t('common.history')]];
   const tab = tabs.some(([k]) => k === query.tab) ? query.tab : 'overview';
   const add = app.can('editRecords') ? html`<button class="btn" type="button" data-action="topoAdd" data-id="${b.id}" data-kind="inverter">${icon('plus', 16)}${t('topo.addInverter')}</button><button class="btn" type="button" data-action="topoAdd" data-id="${b.id}" data-kind="device">${icon('plus', 16)}${t('topo.addDevice')}</button>` : '';
-  const report = app.can('createWO') ? html`<a class="btn btn-primary" href="#/work-orders/new?position=${b.id}">${icon('alert-triangle', 16)}${t('profile.reportFault')}</a>` : '';
+  const report = app.can('reportFault') ? html`<a class="btn btn-primary" href="#/faults/new?position=${b.id}">${icon('alert-triangle', 16)}${t('profile.reportFault')}</a>` : '';
   const head = html`${crumbs(app, b)}<div class="page-head"><div><h1 class="mono">${b.code}</h1><div class="sub"><span>${b.name}</span>·<a href="#/sites/${site.id}">${site.name}</a></div></div><div class="page-actions">${add}${report}${qrButton(app, `#/blocks/${b.id}`)}${editButton(app, b.id)}</div></div>${tabsNav(tabs, tab, `#/blocks/${b.id}`)}`;
   const ids = new Set(H.subtree(repo, b.id).map((p) => p.id));
   if (tab === 'workorders') return html`${head}${woTable(app, repo.where('workOrders', (w) => ids.has(w.positionId)), `block-wo-${b.id}`)}`;

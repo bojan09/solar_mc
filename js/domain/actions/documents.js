@@ -3,6 +3,7 @@ import { siteOf, currentPosition } from '../hierarchy.js';
 
 const owner = (repo, type, id) => (DOC_OWNERS[type] ? repo.get(DOC_OWNERS[type], id) : null);
 const where = (repo, type, id) => {
+  if (type === 'fault' || type === 'condition') { const r = repo.get(type === 'fault' ? 'faults' : 'conditionReports', id); return { siteId: r?.siteId ?? null, positionId: r?.positionId ?? null }; }
   const pos = type === 'position' ? repo.get('positions', id) : currentPosition(repo, id);
   return { siteId: pos ? siteOf(repo, pos.id)?.id ?? null : null, positionId: pos?.id ?? null };
 };

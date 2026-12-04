@@ -1,5 +1,5 @@
 import { currentEquipment, siteOf, kwp } from './hierarchy.js';
-import { estimateLoss, priorityFor, SLA_DAYS } from './priority.js';
+import { estimateLoss, priorityFor, SLA_DAYS, PRIORITIES as PRI_ORDER } from './priority.js';
 import { addDays, isoDate } from '../core/dates.js';
 
 export const WO_STATUSES = ['open', 'assigned', 'accepted', 'in_progress', 'waiting_parts', 'waiting_approval', 'paused', 'completed', 'closed', 'cancelled'];
@@ -53,7 +53,9 @@ export function buildWorkOrder(ctx, p) {
   const eq = currentEquipment(repo, p.positionId);
   const site = siteOf(repo, p.positionId);
   const type = p.type || 'corrective';
-  const s = type === 'preventive' ? { kwh: 0, value: 0, priority: 'low' } : suggestPriority(repo, settings, p.positionId, now);
+  const s0 = type === 'preventive' ? { kwh: 0, value: 0, priority: 'low' } : suggestPriority(repo, settings, p.positionId, now);
+  // A fault's severity sets a floor under the loss-based suggestion (V2.10).
+  const s = p.minPriority && PRI_ORDER.indexOf(p.minPriority) > PRI_ORDER.indexOf(s0.priority) ? { ...s0, priority: p.minPriority } : s0;
   const priority = p.priority || s.priority;
   const n = (ctx.org.counters?.wo || 0) + 1;
   const wo = {
@@ -67,7 +69,7 @@ export function buildWorkOrder(ctx, p) {
     dueDate: p.dueDate || isoDate(addDays(now, SLA_DAYS[priority])),
     problemCode: p.problemCode || null, causeCode: null, remedyCode: null, findings: '', completionNote: '',
     permit: {}, cancelReason: null, acceptedAt: null, estLostKWh: s.kwh, estLostValue: s.value,
-    pmOccurrenceId: p.pmOccurrenceId || null, inspectionId: p.inspectionId || null, comments: [],
+    pmOccurrenceId: p.pmOccurrenceId || null, inspectionId: p.inspectionId || null, faultIds: p.faultIds || [], comments: [],
     tasks: p.tasks || [], permitRequired: p.permitRequired ?? null, requiredParts: [], plannedStart: p.plannedStart || null,
     waitReason: null, waitPartId: null, verifiedBy: null, verifiedAt: null, verificationNote: null, closedAt: null, reworkCount: 0, reworkReason: null, approvalId: null,
     createdAt: now, createdBy: actor.id, updatedAt: now, updatedBy: actor.id,
