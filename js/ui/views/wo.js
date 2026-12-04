@@ -1,4 +1,5 @@
 import { html, raw } from '../html.js';
+import { pdfButton } from '../reportPdf.js';
 import { documentsPanel } from './documents.js';
 import { timerButton, timerActions, stopTimer } from '../woTimer.js';
 import { docsOf } from '../../domain/documents.js';
@@ -39,7 +40,7 @@ export function render(app, { id }) {
         ${cat ? pill(t(`wo.categories.${cat}`), 'neutral') : ''}${(wo.reworkCount || 0) > 0 ? pill(t('wo.reworkN', { n: wo.reworkCount }), 'warn') : ''}
         <span class="wo-head-asset">${icon('map-pin', 14)}<a class="mono" href="${hrefFor(pos)}">${pos.code}</a>${eq ? html` · <a class="mono" href="#/units/${eq.id}">${eq.assetCode || eq.serial}</a>` : ''}</span>
         <span class="muted small">${t('wo.due')}: ${i18n.date(wo.dueDate)}</span></div></div>
-    <div class="page-actions">${actionButtons(app, wo)}</div></header>`;
+    <div class="page-actions">${actionButtons(app, wo)}${pdfButton(app, 'workOrder', wo.id, icon)}</div></header>`;
   const main = html`${eqStrip(app, wo, eq)}${banner(app, wo)}${stepper(app, wo)}
     ${descriptionCard(app, wo)}
     ${permitNeeded ? permitCard(app, wo, active) : ''}${workCard(app, wo, active)}

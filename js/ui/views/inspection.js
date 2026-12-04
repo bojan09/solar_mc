@@ -3,6 +3,7 @@ import { documentsPanel } from './documents.js';
 import { person } from '../components/person.js';
 import { html, raw } from '../html.js';
 import { icon } from '../icons.js';
+import { pdfButton } from '../reportPdf.js';
 import { card } from '../components/cards.js';
 import { pill } from '../components/badge.js';
 import { insStatusBadge, resultBadge } from '../components/pmBadges.js';
@@ -49,7 +50,7 @@ export function render(app, { id }) {
   return html`<nav class="crumbs" aria-label="${t('common.breadcrumb')}"><a href="#/inspections">${t('nav.inspections')}</a>${icon('chevron-right', 12)}<span aria-current="page">${ins.number}</span></nav>
   <div class="page-head"><div><h1><span class="mono">${ins.number}</span> · ${ins.templateName}</h1>
     <div class="sub">${insStatusBadge(app, ins.status)}${isInsOverdue(ins, app.clock.todayIso()) ? pill(t('wo.overdue'), 'danger') : ''}<a class="mono" href="${hrefFor(pos)}">${pos.code}</a></div></div>
-    <div class="page-actions">${btns}</div></div>
+    <div class="page-actions">${btns}${pdfButton(app, 'inspection', ins.id, icon)}</div></div>
   ${stepper}<div class="grid-2">${details}${photosCard(app, ins)}</div>${failedCard(app, ins)}${items}${documentsPanel(app, 'inspection', ins.id, { exclude: ['photo'] })}
   ${card({ title: t('common.history'), icon: 'history', body: auditTimeline(app, repo.all('audit').filter((a) => a.entityId === ins.id).sort(byAtDesc)) })}`;
 }

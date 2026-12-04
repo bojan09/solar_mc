@@ -16,6 +16,7 @@ import { pmPanel } from './common.js';
 import { replaceDialog } from './equipmentActions.js';
 import { associateDialog, dissociate } from './stationActions.js';
 import { diagramsOf } from './diagramPanel.js';
+import { pdfButton } from '../reportPdf.js';
 
 export const title = (app, { id }) => app.repo.get('positions', id)?.code || app.t('notfound.title');
 
@@ -31,6 +32,7 @@ export function render(app, { id }, query) {
   if (eq && app.can('editRecords')) btns.push(html`<button class="btn" type="button" data-action="changeStatus" data-id="${eq.id}">${icon('wrench', 16)}${t('profile.changeStatus')}</button>`);
   if (eq && app.can('directEquipment')) btns.push(html`<button class="btn" type="button" data-action="replace" data-id="${p.id}">${icon('repeat', 16)}${t('profile.replace')}</button>`);
   btns.push(qrButton(app, `#/stations/${p.id}`));
+  btns.push(pdfButton(app, 'station', p.id, icon));
   if (app.can('editRecords')) btns.push(editButton(app, p.id));
   const site = H.siteOf(repo, p.id);
   const head = html`<nav class="crumbs" aria-label="${t('common.breadcrumb')}"><a href="#/stations">${t('stn.title')}</a>${icon('chevron-right', 12)}<a href="${hrefFor(site)}">${site?.code}</a>${icon('chevron-right', 12)}<span aria-current="page">${p.code}</span></nav>

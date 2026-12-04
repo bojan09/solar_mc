@@ -10,6 +10,7 @@ import { lifecycleEvents } from '../../domain/lifecycle.js';
 import { auditTimeline, hrefFor, notFound, installationTable, byAtDesc, woTable, qrPanel, lifecycleList, qrButton } from './common.js';
 import { documentsPanel } from './documents.js';
 import { diagramsOf } from './diagramPanel.js';
+import { pdfButton } from '../reportPdf.js';
 import { specsCard, unitEditDialog, typeOfModel } from './catalogCommon.js';
 import { typeName } from '../../domain/catalog.js';
 import { INSTALLABLE_FROM, warrantyState } from '../../domain/lifecycle.js';
@@ -41,7 +42,7 @@ export function render(app, { id }, query) {
   if (direct && !pos && e.lifecycle !== 'retired') btns.push(lb('retire', 'ban', t('life.retire'), 'btn-danger'));
   const head = html`<nav class="crumbs" aria-label="${t('common.breadcrumb')}"><a href="#/equipment">${t('nav.equipment')}</a>${icon('chevron-right', 12)}<span aria-current="page">${e.serial}</span></nav>
   <div class="page-head"><div><h1 class="mono">${e.assetCode || e.serial}</h1><div class="sub">${pill(typeName(typeOfModel(app, m), app.i18n.lang) || t('profile.unit'), 'info')}<span class="mono">${e.serial}</span><span>${m.manufacturer} ${m.model}</span>${statusBadge(app, e.status)}${pill(t(`lifecycle.${e.lifecycle}`), e.lifecycle === 'installed' ? 'ok' : 'neutral')}${warrantyBadge(app, warrantyState(e, app.clock.todayIso()))}${latestRatingBadge(app, e.id)}</div></div>
-    <div class="page-actions">${btns}</div></div>${tabsNav(tabs, tab, `#/units/${e.id}`)}`;
+    <div class="page-actions">${btns}${pdfButton(app, 'unit', e.id, icon)}</div></div>${tabsNav(tabs, tab, `#/units/${e.id}`)}`;
   if (tab === 'lifecycle') return html`${head}${card({ title: t('lifecycle.title'), icon: 'history', body: lifecycleList(app, lifecycleEvents(repo, e.id)) })}`;
   if (tab === 'workorders') return html`${head}${woTable(app, repo.where('workOrders', (w) => w.equipmentId === e.id), `unit-wo-${e.id}`)}`;
   if (tab === 'condition') return html`${head}${pos ? conditionPanel(app, pos.id, e.id) : conditionPanel(app, null, e.id)}`;

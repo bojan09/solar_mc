@@ -6,11 +6,12 @@ import { DATASETS, DATASET_FILTERS, CATEGORY_OF, ROW_WARN, buildDataset, scopeOf
 import { buildXlsx } from '../../core/xlsxWrite.js';
 import { deliver, deliverCsv, fileStamp } from '../exportFile.js';
 import { statusInfo } from '../components/badge.js';
+import { generate } from '../reportPdf.js';
 
 export const title = (app) => app.t('exp.title');
 
 // Page state survives re-renders (filters and choices).
-const X = { sel: new Set(['equipment']), f: { site: '', block: '', type: '', status: '', installFrom: '', installTo: '', maintFrom: '', maintTo: '' }, format: 'xlsx', busy: false };
+const X = { pdf: 'equipmentRegister', sel: new Set(['equipment']), f: { site: '', block: '', type: '', status: '', installFrom: '', installTo: '', maintFrom: '', maintTo: '' }, format: 'xlsx', busy: false };
 const CATS = ['equipment', 'stations', 'structure', 'supply', 'maintenance'];
 const label = (app) => (_k, key) => app.t(`exp.col.${key}`);
 const active = () => new Set([...X.sel].flatMap((d) => DATASET_FILTERS[d]));
@@ -43,6 +44,10 @@ export function render(app) {
     ${field('installFrom', t('exp.installFrom'), dateIn('installFrom'))}${field('installTo', t('exp.installTo'), dateIn('installTo'))}
     ${field('maintFrom', t('exp.maintFrom'), dateIn('maintFrom'))}${field('maintTo', t('exp.maintTo'), dateIn('maintTo'))}</div>
     <p class="muted small">${t('exp.filterHelp')}</p>`;
+  const canPdf = app.can('exportReports');
+  const pdfCard = card({ title: t('rep.cardTitle'), icon: 'file-text', body: html`<p class="muted small">${t('rep.cardHelp')}</p><div class="btn-row">
+    <div class="field" style="min-width:220px"><label for="ex-pdf">${t('rep.cardTitle')}</label><select class="select" id="ex-pdf" data-change="exPdfKind">${['equipmentRegister', 'maintenance', 'inventory'].map((k) => html`<option value="${k}" ${X.pdf === k ? 'selected' : ''}>${t(`rep.kinds.${k}`)}</option>`)}</select></div>
+    <button class="btn btn-primary" type="button" data-action="exPdf" ${canPdf && !X.busy ? '' : 'disabled'}>${icon('file-text', 16)}${t('rep.generate')}</button></div>${canPdf ? '' : html`<p class="muted small">${t('rep.needPermission')}</p>`}` });
   const disabled = !can || !X.sel.size || X.busy;
   const act = html`<div class="btn-row">
     <div class="field" style="min-width:160px"><label for="ex-format">${t('exp.format')}</label><select class="select" id="ex-format" data-change="exFormat"><option value="xlsx" ${X.format === 'xlsx' ? 'selected' : ''}>Excel (.xlsx)</option><option value="csv" ${X.format === 'csv' ? 'selected' : ''} ${single ? '' : 'disabled'}>CSV (.csv)</option></select></div>
@@ -52,7 +57,8 @@ export function render(app) {
   return html`<div class="page-head"><div><h1>${t('exp.title')}</h1><div class="sub">${t('exp.sub')}</div></div></div>
     ${card({ title: t('exp.excel'), icon: 'file-text', body: html`<div class="ex-groups">${groups}</div>` })}
     ${card({ title: t('exp.filters'), icon: 'sliders', body: filters })}
-    ${card({ title: t('exp.run'), icon: 'download', body: act })}`;
+    ${card({ title: t('exp.run'), icon: 'download', body: act })}
+    ${pdfCard}`;
 }
 
 export const actions = {
@@ -67,6 +73,12 @@ export const actions = {
     app.renderMain();
   },
   exFormat(app, el) { X.format = el.value; app.renderMain(); },
+  exPdfKind(app, el) { X.pdf = el.value; app.renderMain(); },
+  async exPdf(app) {
+    if (X.busy) return;
+    X.busy = true; app.renderMain();
+    try { await generate(app, X.pdf, { filters: { ...normaliseFilters(X.f) } }); } finally { X.busy = false; app.renderMain(); }
+  },
   async exDownload(app) {
     const { t, repo } = app;
     if (!X.sel.size || X.busy) return;
