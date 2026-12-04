@@ -5,6 +5,7 @@ import { pill } from '../components/badge.js';
 import { lowBadge, poStatusBadge } from '../components/poBadges.js';
 import { notFound, userName, auditTimeline, byAtDesc } from './common.js';
 import { partQty } from '../../domain/inventory.js';
+import { reservationsOf } from '../../domain/workorders.js';
 import { onOrderQty, reorderQty, lineOpen, OPEN_PO } from '../../domain/purchasing.js';
 import { partDialog, receiveDialog, adjustDialog, newPoDialog } from './supplyActions.js';
 
@@ -16,6 +17,8 @@ export function render(app, { id }) {
   if (!p) return notFound(app);
   const qty = partQty(repo, p.id);
   const low = qty <= p.minQty;
+  const res = reservationsOf(repo, p.id);
+  const reserved = res.reduce((s, r) => s + r.qty, 0);
   const sup = p.supplierId && repo.get('suppliers', p.supplierId);
   const buy = app.can('viewPurchasing'); // purchasing details (suppliers, POs) follow the module permission
   const moves = repo.where('stockMovements', (m) => m.partId === p.id).sort((a, b) => a.at.localeCompare(b.at));
@@ -41,6 +44,8 @@ export function render(app, { id }) {
     <div class="page-actions">${btns}</div></div>
   <section class="kpi-grid">
     ${kpiTile({ label: t('inv.qty'), value: i18n.num(qty), icon: 'package', tone: low ? 'warn' : undefined })}
+    ${kpiTile({ label: t('inv.reserved'), value: i18n.num(reserved), icon: 'clipboard-list' })}
+    ${kpiTile({ label: t('inv.available'), value: i18n.num(qty - reserved), icon: 'check', tone: qty - reserved <= 0 ? 'warn' : undefined })}
     ${kpiTile({ label: t('inv.minQty'), value: i18n.num(p.minQty), icon: 'alert-triangle' })}
     ${kpiTile({ label: t('inv.onOrder'), value: i18n.num(onOrderQty(repo, p.id)), icon: 'truck' })}
     ${kpiTile({ label: t('inv.value'), value: i18n.money(qty * p.unitCost), icon: 'database' })}
@@ -60,6 +65,8 @@ export function render(app, { id }) {
         html`<tr><td><a class="mono" href="#/purchase-orders/${po.id}">${po.number}</a></td><td>${poStatusBadge(app, po.status)}</td><td class="num">${lineOpen(po.lines.find((l) => l.partId === p.id))}</td><td>${i18n.date(po.expectedDate)}</td></tr>`)}</tbody></table></div>`
       : html`<div class="empty-state">${t('inv.noOpenPos')}</div>` })}
   </div>
+  ${res.length ? card({ title: t('inv.reservations'), icon: 'clipboard-list', body: html`<div class="table-wrap"><table class="dt"><thead><tr><th>${t('wo.number')}</th><th>${t('wo.title')}</th><th>${t('common.status')}</th><th class="num">${t('inv.reserved')}</th></tr></thead><tbody>${res.map((r) =>
+    html`<tr><td><a class="mono" href="#/work-orders/${r.wo.id}">${r.wo.number}</a></td><td>${r.wo.title}</td><td>${t(`wo.status.${r.wo.status}`)}</td><td class="num">${i18n.num(r.qty)}</td></tr>`)}</tbody></table></div>` }) : ''}
   ${card({ title: t('inv.ledger'), icon: 'activity', flush: true, body: html`<div class="table-wrap"><table class="dt" id="ledger"><thead><tr><th>${t('common.date')}</th><th>${t('common.type')}</th><th class="num">${t('common.quantity')}</th><th class="num">${t('inv.balance')}</th><th>${t('inv.reference')}</th><th>${t('common.user')}</th></tr></thead><tbody>${ledger.map((m) =>
     html`<tr><td>${i18n.dateTime(m.at)}</td><td>${t(`inv.kinds.${m.kind}`)}</td><td class="num ${m.qty > 0 ? 'qty-pos' : 'qty-neg'}">${m.qty > 0 ? '+' : ''}${m.qty}</td><td class="num">${m.balance}</td><td>${ref(m)}</td><td>${userName(app, m.createdBy)}</td></tr>`)}</tbody></table></div>` })}
   <div style="height:var(--sp-4)"></div>

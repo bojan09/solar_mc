@@ -34,8 +34,8 @@ const PDF = Buffer.from('%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntraile
 
 test('macedonian: data in Cyrillic, dates dd.mm.yyyy, money in ден., no English seed text', async () => {
   const { page, ctx, errors } = await open('mk-MK');
-  const wo = await ev(page, () => window.__app.repo.all('workOrders').find((w) => w.status === 'completed').id);
-  await go(page, `#/work-orders/${wo}`);
+  const wo = await ev(page, () => window.__app.repo.all('workOrders').find((w) => w.status === 'closed').id);
+  await go(page, `#/work-orders/${wo}`, ".wo-head");
   const text = await page.textContent('main');
   assert.doesNotMatch(text, /\d{4} M\d{2}/, 'no broken Intl dates');
   assert.match(text, /\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}/);

@@ -2,8 +2,11 @@ import { currentEquipment, siteOf, kwp } from './hierarchy.js';
 import { estimateLoss, priorityFor, SLA_DAYS } from './priority.js';
 import { addDays, isoDate } from '../core/dates.js';
 
-export const WO_STATUSES = ['open', 'assigned', 'in_progress', 'on_hold', 'completed', 'cancelled'];
-export const ACTIVE = ['open', 'assigned', 'in_progress', 'on_hold'];
+export const WO_STATUSES = ['open', 'assigned', 'accepted', 'in_progress', 'waiting_parts', 'waiting_approval', 'paused', 'completed', 'closed', 'cancelled'];
+export const ACTIVE = ['open', 'assigned', 'accepted', 'in_progress', 'waiting_parts', 'waiting_approval', 'paused'];
+export const WAITING = ['waiting_parts', 'waiting_approval', 'paused'];
+export const DONE = ['completed', 'closed'];
+export const FAULT_CATEGORIES = ['electrical', 'mechanical', 'communication', 'environmental', 'safety'];
 export const WO_TYPES = ['corrective', 'preventive', 'inspection_followup', 'warranty'];
 export const PERMIT_ITEMS = ['ppe', 'isolation_ac', 'isolation_dc', 'loto', 'voltage_absent', 'area_secured'];
 export const PERMIT_TYPES = ['corrective', 'preventive', 'inspection_followup'];
@@ -11,6 +14,9 @@ export const COST_KINDS = ['labour', 'part', 'external', 'replacement', 'warrant
 export const MIN_NOTE = 40;
 
 export const isActive = (wo) => ACTIVE.includes(wo.status);
+export const isDone = (wo) => DONE.includes(wo.status);
+// Fault category is derived from the problem code, never stored separately.
+export const faultCategory = (repo, wo) => (wo.problemCode ? repo.get('failureCodes', wo.problemCode)?.category || null : null);
 export const isOverdue = (wo, today) => isActive(wo) && !!wo.dueDate && wo.dueDate < today;
 export const permitComplete = (wo) => PERMIT_ITEMS.every((k) => wo.permit?.[k]);
 // Field work needs a permit; a WO can carry its own flag (from the PM template) that overrides the type default.
@@ -60,11 +66,27 @@ export function buildWorkOrder(ctx, p) {
     reportedAt: now, reportedBy: actor.id, assignedAt: p.assigneeId ? now : null, startedAt: null, completedAt: null,
     dueDate: p.dueDate || isoDate(addDays(now, SLA_DAYS[priority])),
     problemCode: p.problemCode || null, causeCode: null, remedyCode: null, findings: '', completionNote: '',
-    permit: {}, holdReason: null, cancelReason: null, estLostKWh: s.kwh, estLostValue: s.value,
+    permit: {}, cancelReason: null, acceptedAt: null, estLostKWh: s.kwh, estLostValue: s.value,
     pmOccurrenceId: p.pmOccurrenceId || null, inspectionId: p.inspectionId || null, comments: [],
-    tasks: p.tasks || [], permitRequired: p.permitRequired ?? null,
+    tasks: p.tasks || [], permitRequired: p.permitRequired ?? null, requiredParts: [], plannedStart: p.plannedStart || null,
+    waitReason: null, waitPartId: null, verifiedBy: null, verifiedAt: null, verificationNote: null, closedAt: null, reworkCount: 0, reworkReason: null, approvalId: null,
     createdAt: now, createdBy: actor.id, updatedAt: now, updatedBy: actor.id,
   };
   ctx.org = { ...ctx.org, counters: { ...(ctx.org.counters || {}), wo: n } };
   return { wo, org: ctx.org };
 }
+
+// ---- Required parts and reservations (computed from active WOs; never stored, so they cannot drift) ----
+export function issuedTo(repo, woId, partId) {
+  return -repo.where('stockMovements', (m) => m.workOrderId === woId && m.partId === partId && m.kind === 'issue').reduce((s, m) => s + m.qty, 0);
+}
+export function reservationsOf(repo, partId) {
+  const out = [];
+  for (const wo of repo.where('workOrders', (w) => isActive(w) && (w.requiredParts || []).some((r) => r.partId === partId))) {
+    const req = wo.requiredParts.filter((r) => r.partId === partId).reduce((s, r) => s + r.qty, 0);
+    const left = Math.max(0, req - issuedTo(repo, wo.id, partId));
+    if (left) out.push({ wo, qty: left });
+  }
+  return out;
+}
+export const reservedQty = (repo, partId, exceptWoId = null) => reservationsOf(repo, partId).filter((r) => r.wo.id !== exceptWoId).reduce((s, r) => s + r.qty, 0);

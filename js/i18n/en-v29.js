@@ -1,0 +1,38 @@
+export default {
+  perm: { caps: { verifyWO: 'Verify and close work orders' } },
+  err: {
+    too_many_rows: 'Too many rows (max 20,000).', 
+    needs_accept: 'The assignee must accept the work order first.', not_assignee: 'Only the assigned technician can do this.',
+    own_work: 'You cannot verify your own work.', start_after_due: 'The planned start is after the due date.',
+    stock_reserved: 'That stock is reserved for other work orders.',
+  },
+  notify: { woDeclined: '{number} was declined', woClosed: '{number} was verified and closed', woRework: '{number} needs rework', partsArrived: 'Parts arrived for {number}' },
+  audit: { wo: {
+    accepted: '{number} accepted', declined: '{number} declined by {name}', closed: '{number} verified and closed', rework: '{number} sent back for rework',
+    schedule: '{number}: dates changed ({fields})', requiredParts: '{number}: required parts updated ({n})', approvalDone: '{number}: approval {decision}, work resumed',
+    waiting_parts: '{number} waiting for parts', paused: '{number} paused',
+  } },
+  wo: {
+    status: { open: 'New', accepted: 'Accepted', waiting_parts: 'Waiting for parts', waiting_approval: 'Waiting for approval', paused: 'Paused', closed: 'Closed' },
+    actions: { accept: 'Accept', decline: 'Decline', waitParts: 'Waiting for parts', pause: 'Pause', verify: 'Verify & close', rework: 'Send back', requestReplace: 'Request replacement' },
+    chips: { open: 'Active', toVerify: 'To verify', waiting: 'Waiting', done: 'Done' },
+    categories: { electrical: 'Electrical', mechanical: 'Mechanical', communication: 'Communication', environmental: 'Environmental', safety: 'Safety' },
+    faultCategory: 'Fault category', allCategories: 'All fault categories',
+    reworkN: 'Rework ×{n}', waitingApproval: 'Waiting for an approval decision before work continues.',
+    awaitingVerification: 'Completed by the technician; waiting for verification.', awaitingVerificationOwn: 'Completed; a supervisor will verify your work.',
+    declined: 'Declined', reworkReason: 'Sent back for rework', sidebar: 'Work order details',
+    planning: 'Assignment & dates', editDates: 'Edit dates', acceptedAt: 'Accepted', plannedStart: 'Planned start', startedAt: 'Started', completedAt: 'Completed', closedAt: 'Closed',
+    asset: 'Asset', warranty: 'Warranty until',
+    parts: {
+      title: 'Required spare parts', required: 'Required', issued: 'Issued', available: 'Available', issuedAll: 'Issued', ready: 'Available', short: 'Short by {n}',
+      issue: 'Issue', remove: 'Remove', none: 'No parts listed.', add: 'Add part', availableN: 'available {n}',
+      help: 'Listed parts are reserved for this work order until they are issued, so other work cannot take them.',
+    },
+    verification: 'Verification', verifiedBy: 'Verified by', reworks: 'Reworks', activity: 'Activity',
+    acceptedToast: 'Work order accepted', declineTitle: 'Decline work order', pauseTitle: 'Pause work', pauseHelp: 'For weather, grid outage or site access. For missing parts use “Waiting for parts”.',
+    waitPartsTitle: 'Waiting for parts', verifyTitle: 'Verify and close', verifyHelp: 'Confirm the work is done correctly. The work order is closed and locked.', closedToast: 'Work order closed',
+    createFromUnit: 'Create work order', 
+    reworkTitle: 'Send back for rework', dueReason: 'Reason for changing the due date', dueReasonHelp: 'Required when the due date changes.',
+  },
+  inv: { reserved: 'Reserved', available: 'Available', reservations: 'Reserved for work orders' },
+};

@@ -63,6 +63,9 @@ test('start requires assignee and complete permit (when required)', async () => 
   const id = create(f, f.emp).result.id;
   assert.equal(f.d.dispatch('wo.transition', { woId: id, to: 'in_progress' }, f.emp).error, 'invalid_transition');
   f.d.dispatch('wo.assign', { woId: id, assigneeId: f.emp.id }, f.admin);
+  assert.equal(f.d.dispatch('wo.transition', { woId: id, to: 'in_progress' }, f.emp).error, 'needs_accept');
+  assert.equal(f.d.dispatch('wo.accept', { woId: id }, f.emp2).error, 'not_assignee');
+  assert.equal(f.d.dispatch('wo.accept', { woId: id }, f.emp).ok, true);
   assert.equal(f.d.dispatch('wo.transition', { woId: id, to: 'in_progress' }, f.emp).error, 'permit_incomplete');
   for (const item of ['ppe', 'isolation_ac', 'isolation_dc', 'loto', 'voltage_absent', 'area_secured']) f.d.dispatch('wo.permit', { woId: id, item, done: true }, f.emp);
   assert.equal(f.d.dispatch('wo.transition', { woId: id, to: 'in_progress' }, f.emp).ok, true);
@@ -71,6 +74,7 @@ test('start requires assignee and complete permit (when required)', async () => 
   const g = await fixture({ settings: { requirePermit: false } });
   const id2 = create(g, g.emp).result.id;
   g.d.dispatch('wo.assign', { woId: id2, assigneeId: g.emp.id }, g.admin);
+  g.d.dispatch('wo.accept', { woId: id2 }, g.emp);
   assert.equal(g.d.dispatch('wo.transition', { woId: id2, to: 'in_progress' }, g.emp).ok, true);
 });
 
@@ -78,6 +82,7 @@ test('complete: reports gaps, then completes and restores equipment status', asy
   const f = await fixture();
   const id = create(f, f.emp, { markNotWorking: true }).result.id;
   f.d.dispatch('wo.assign', { woId: id, assigneeId: f.emp.id }, f.admin);
+  f.d.dispatch('wo.accept', { woId: id }, f.emp);
   for (const item of ['ppe', 'isolation_ac', 'isolation_dc', 'loto', 'voltage_absent', 'area_secured']) f.d.dispatch('wo.permit', { woId: id, item, done: true }, f.emp);
   f.d.dispatch('wo.transition', { woId: id, to: 'in_progress' }, f.emp);
   const bad = f.d.dispatch('wo.transition', { woId: id, to: 'completed', completionNote: 'short' }, f.emp);
@@ -106,12 +111,18 @@ test('completed WO is locked except for comments', async () => {
   assert.equal(f.repo.get('workOrders', id).comments.length, 1);
 });
 
-test('hold needs reason; resume; cancel is admin-only with reason', async () => {
+test('paused / waiting for parts need a reason; resume; cancel is admin-only with reason', async () => {
   const f = await fixture();
   const id = create(f, f.emp).result.id;
   readyToComplete(f, id);
-  assert.equal(f.d.dispatch('wo.transition', { woId: id, to: 'on_hold' }, f.emp).error, 'reason_required');
-  assert.equal(f.d.dispatch('wo.transition', { woId: id, to: 'on_hold', reason: 'Waiting for part' }, f.emp).ok, true);
+  assert.equal(f.d.dispatch('wo.transition', { woId: id, to: 'paused' }, f.emp).error, 'reason_required');
+  assert.equal(f.d.dispatch('wo.transition', { woId: id, to: 'paused', reason: 'Storm' }, f.emp).ok, true);
+  assert.equal(f.repo.get('workOrders', id).waitReason, 'Storm');
+  assert.equal(f.d.dispatch('wo.transition', { woId: id, to: 'in_progress' }, f.emp).ok, true);
+  assert.equal(f.repo.get('workOrders', id).waitReason, null);
+  assert.equal(f.d.dispatch('wo.transition', { woId: id, to: 'waiting_parts', reason: 'Fan', partId: 'part_test_fan' }, f.emp).ok, true);
+  assert.equal(f.repo.get('workOrders', id).waitPartId, 'part_test_fan');
+  assert.equal(f.d.dispatch('wo.transition', { woId: id, to: 'waiting_approval' }, f.admin).error, 'invalid_transition');
   assert.equal(f.d.dispatch('wo.transition', { woId: id, to: 'in_progress' }, f.emp).ok, true);
   assert.equal(f.d.dispatch('wo.transition', { woId: id, to: 'cancelled', reason: 'dup' }, f.emp).error, 'forbidden');
   assert.equal(f.d.dispatch('wo.transition', { woId: id, to: 'cancelled', reason: 'Duplicate' }, f.admin).ok, true);

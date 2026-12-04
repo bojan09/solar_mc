@@ -50,6 +50,12 @@ export function registerCoreActions(d) {
   d.register('doc.upload', docs.upload);
   d.register('doc.remove', docs.remove);
   d.register('wo.task', wo.task);
+  d.register('wo.accept', wo.accept);
+  d.register('wo.decline', wo.decline);
+  d.register('wo.verify', wo.verify);
+  d.register('wo.reject', wo.reject);
+  d.register('wo.schedule', wo.schedule);
+  d.register('wo.requireParts', wo.requireParts);
   d.register('auth.login', auth.login);
   d.register('auth.logout', auth.logout);
   d.register('auth.changePin', auth.changePin);

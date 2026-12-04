@@ -25,7 +25,7 @@ export function lifecycleEvents(repo, equipmentId) {
     ev.push({ at: i.from, kind: IN[i.reason] || 'installed', positionId: i.positionId, code, replacesId: i.reason === 'replacement' ? eq.replacesId : null });
     if (i.to) ev.push({ at: i.to, kind: i.endReason === 'replaced' ? 'replaced' : 'removed', positionId: i.positionId, code, disposition: i.endReason === 'replaced' ? eq.lifecycle : null, replacedById: i.endReason === 'replaced' ? eq.replacedById : null });
   }
-  for (const wo of repo.where('workOrders', (w) => w.equipmentId === equipmentId && w.status === 'completed')) {
+  for (const wo of repo.where('workOrders', (w) => w.equipmentId === equipmentId && ['completed', 'closed'].includes(w.status) && w.completedAt)) {
     ev.push({ at: wo.completedAt, kind: wo.type === 'inspection_followup' ? 'inspected' : 'repaired', woId: wo.id, number: wo.number, remedyCode: wo.remedyCode });
   }
   for (const a of repo.where('audit', (x) => x.entityId === equipmentId)) {

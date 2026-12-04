@@ -249,7 +249,11 @@ export const poReceive = {
     const status = newLines.every((l) => lineOpen(l) === 0) ? 'received' : 'partially_received';
     const receipt = { at: ctx.now, by: ctx.actor.id, lines: lines.filter((l) => Number(l.qty) > 0).map((l) => ({ partId: l.partId, qty: Number(l.qty) })), note: String(note || '').trim() };
     writes.unshift({ collection: 'purchaseOrders', record: stamp(ctx, { ...po, lines: newLines, status, receipts: [...(po.receipts || []), receipt] }) });
-    return { writes, ...poAudit(po, 'audit.po.receive', { status: { t: `po.status.${status}` } }), before: { status: po.status }, after: { status }, result: { status } };
+    // Technicians waiting for these parts are told they arrived (V2.9).
+    const got = new Set(receipt.lines.map((l) => l.partId));
+    const notify = repo.where('workOrders', (w) => w.status === 'waiting_parts' && w.assigneeId && (w.requiredParts || []).some((r) => got.has(r.partId)))
+      .map((w) => ({ userId: w.assigneeId, event: 'parts.arrived', title: { key: 'notify.partsArrived', params: { number: w.number } }, link: `#/work-orders/${w.id}` }));
+    return { writes, notify, ...poAudit(po, 'audit.po.receive', { status: { t: `po.status.${status}` } }), before: { status: po.status }, after: { status }, result: { status } };
   },
 };
 

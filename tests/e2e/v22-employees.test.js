@@ -71,13 +71,13 @@ test('employee lifecycle: create → change role → deactivate with reason → 
   assert.ok((await page.textContent('main')).includes('Probationary period ended'));
 
   // Deactivate a technician with work history: they disappear from sign-in, their name stays on WOs.
-  const wo = await page.evaluate(() => window.__app.repo.all('workOrders').find((w) => w.assigneeId === 'usr_e2' && w.status === 'completed'));
+  const wo = await page.evaluate(() => window.__app.repo.all('workOrders').find((w) => w.assigneeId === 'usr_e2' && ['completed', 'closed'].includes(w.status)));
   await go(page, '#/employees/usr_e2');
   await page.click('button[data-action="toggleActive"]');
   await page.fill('#f-reason', 'Moved to another company');
   await submitDialog(page);
   await toast(page, 'Employee deactivated');
-  await go(page, `#/work-orders/${wo.id}`);
+  await go(page, `#/work-orders/${wo.id}`, '.wo-head');
   assert.ok((await page.textContent('main')).includes('Горан Николовски'));
   await page.click('[data-menu="user"]');
   await page.click('[data-action="signOut"]');

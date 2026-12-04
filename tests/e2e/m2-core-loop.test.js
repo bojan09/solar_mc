@@ -37,7 +37,7 @@ const ev = (page, fn, arg) => page.evaluate(fn, arg);
 // An operational SK01 inverter (Huawei) with no active work order.
 const pickInverter = (page) => ev(page, () => {
   const a = window.__app;
-  const active = new Set(a.repo.all('workOrders').filter((w) => ['open', 'assigned', 'in_progress', 'on_hold'].includes(w.status)).map((w) => w.positionId));
+  const active = new Set(a.repo.all('workOrders').filter((w) => ['open', 'assigned', 'accepted', 'in_progress', 'waiting_parts', 'waiting_approval', 'paused'].includes(w.status)).map((w) => w.positionId));
   const p = a.repo.all('positions').filter((x) => x.kind === 'inverter' && x.code.startsWith('SK01') && !active.has(x.id))
     .find((x) => { const i = a.repo.all('installations').find((n) => n.positionId === x.id && !n.to); return a.repo.get('equipment', i.equipmentId).status === 'operational'; });
   return { id: p.id, code: p.code };
@@ -61,9 +61,9 @@ test('scenarios 1–3 and 7: report → assign → permit → diagnose → parts
   await page.click('#wo-form button[type="submit"]');
   await page.waitForSelector('.stepper');
   const woUrl = page.url();
-  const number = (await page.textContent('h1 .mono')).trim();
+  const number = (await page.textContent('.wo-head-num')).trim();
   assert.match(number, /^WO-\d{6}$/);
-  assert.ok((await page.textContent('.page-head .sub')).includes('Open'));
+  assert.ok((await page.textContent('.wo-head-meta')).includes('New'));
   assert.equal(await page.isVisible('button[data-action="assign"]'), false);
 
   // 2. Admin assigns it.
@@ -73,12 +73,14 @@ test('scenarios 1–3 and 7: report → assign → permit → diagnose → parts
   await page.click('button[data-action="assign"]');
   await page.selectOption('#f-assigneeId', 'usr_e1');
   await submitDialog(page);
-  await page.waitForSelector('.page-head .sub:has-text("Assigned")');
+  await page.waitForSelector('.wo-head-meta:has-text("Assigned")');
 
   // 3. Technician: permit, start, diagnosis, part, labour, completion.
   await asUser(page, 'usr_e1', 'Марија Трајковска');
   await page.goto(woUrl);
-  await page.waitForSelector('button[data-action="start"]');
+  await page.waitForSelector('button[data-action="accept"]');
+  await page.click('button[data-action="accept"]');
+  await page.waitForSelector('.wo-head-meta:has-text("Accepted")');
   await page.click('button[data-action="start"]');
   await toast(page, 'Complete the permit-to-work checklist first.');
   for (const k of ['ppe', 'isolation_ac', 'isolation_dc', 'loto', 'voltage_absent', 'area_secured']) {
@@ -86,7 +88,7 @@ test('scenarios 1–3 and 7: report → assign → permit → diagnose → parts
     await page.waitForFunction((id) => document.getElementById(id)?.checked, `permit-${k}`);
   }
   await page.click('button[data-action="start"]');
-  await page.waitForSelector('.page-head .sub:has-text("In progress")');
+  await page.waitForSelector('.wo-head-meta:has-text("In progress")');
 
   await page.click('button[data-action="complete"]');
   await page.fill('#f-completionNote', 'Too early');
@@ -117,7 +119,7 @@ test('scenarios 1–3 and 7: report → assign → permit → diagnose → parts
   await page.fill('#f-completionNote', 'Replaced the worn fan, cleaned the air path and ran 30 minutes at full load; temperatures normal.');
   assert.equal(await page.inputValue('#f-restore'), 'yes');
   await submitDialog(page);
-  await page.waitForSelector('.page-head .sub:has-text("Completed")');
+  await page.waitForSelector('.wo-head-meta:has-text("Completed")');
   assert.ok(await page.isVisible('h2:has-text("Completion report")'));
 
   // Equipment back to operational; the repair shows in the unit lifecycle.
@@ -213,7 +215,7 @@ test('work order list chips, dashboard maintenance KPIs, mobile report form', as
   assert.ok(openCount >= 10);
   await page.click('.kpi:has-text("Overdue")');
   await page.waitForSelector('.chips button[aria-pressed="true"]:has-text("Overdue")');
-  await page.click('.chips button:has-text("Completed")');
+  await page.click('.chips button:has-text("Done")');
   await page.waitForSelector('[data-role="range"]');
   assert.match(await page.textContent('[data-role="range"]'), /of \d{2,}/);
   await ctx.close();

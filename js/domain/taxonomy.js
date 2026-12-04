@@ -40,7 +40,12 @@ export const FAILURE_CODES = [
 
 export const WARRANTY_REMEDIES = ['R02', 'R08'];
 
-export const failureCodeRecords = (orgId) => FAILURE_CODES.map(([kind, code, en, mk]) => ({ id: code, orgId, kind, code, label: { en, mk } }));
+// Fault category per problem code (V2.9).
+export const PROBLEM_CATEGORY = {
+  P01: 'electrical', P02: 'electrical', P03: 'electrical', P04: 'mechanical', P05: 'electrical', P06: 'electrical',
+  P07: 'electrical', P08: 'communication', P09: 'mechanical', P10: 'environmental', P11: 'mechanical', P12: 'safety',
+};
+export const failureCodeRecords = (orgId) => FAILURE_CODES.map(([kind, code, en, mk]) => ({ id: code, orgId, kind, code, label: { en, mk }, ...(kind === 'problem' ? { category: PROBLEM_CATEGORY[code] || 'electrical' } : {}) }));
 
 export function codeLabel(repo, id, lang) {
   const c = id && repo.get('failureCodes', id);

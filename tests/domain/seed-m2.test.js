@@ -13,7 +13,7 @@ const repo = createRepo();
 for (const [c, rows] of Object.entries(C)) await repo.bulkPut(c, rows);
 
 test('history volume and numbering', () => {
-  const done = C.workOrders.filter((w) => w.status === 'completed' && w.type === 'corrective');
+  const done = C.workOrders.filter((w) => ['completed', 'closed'].includes(w.status) && w.type === 'corrective');
   assert.ok(done.length >= 70 && done.length <= 160, String(done.length));
   const nums = C.workOrders.map((w) => w.number);
   assert.equal(new Set(nums).size, nums.length);
@@ -22,7 +22,7 @@ test('history volume and numbering', () => {
 });
 
 test('every completed WO satisfies completion guards and has costs', () => {
-  for (const w of C.workOrders.filter((x) => x.status === 'completed')) {
+  for (const w of C.workOrders.filter((x) => ['completed', 'closed'].includes(x.status))) {
     assert.deepEqual(completionGaps(repo, w), [], w.number);
     assert.ok(woCost(repo, w.id).labour > 0, w.number);
     assert.ok(w.completedAt > w.reportedAt, w.number);
@@ -48,7 +48,7 @@ test('each non-operational inverter has exactly one active corrective WO; none e
     assert.equal(n, ['not_working', 'in_maintenance'].includes(st) ? 1 : 0, p.code);
   }
   const statuses = new Set(active.map((w) => w.status));
-  for (const s of ACTIVE) assert.ok(statuses.has(s), s);
+  for (const s of ['open', 'assigned', 'accepted', 'in_progress', 'waiting_parts']) assert.ok(statuses.has(s), s);
 });
 
 test('three replacements with linked units and claims; one credited', () => {

@@ -1,0 +1,38 @@
+export default {
+  perm: { caps: { verifyWO: 'Верификување и затворање работни налози' } },
+  err: {
+    too_many_rows: 'Премногу редови (најмногу 20.000).', 
+    needs_accept: 'Доделениот техничар прво мора да го прифати налогот.', not_assignee: 'Ова може да го направи само доделениот техничар.',
+    own_work: 'Не можете да ја верификувате сопствената работа.', start_after_due: 'Планираниот почеток е по рокот.',
+    stock_reserved: 'Таа залиха е резервирана за други работни налози.',
+  },
+  notify: { woDeclined: '{number} е одбиен', woClosed: '{number} е верификуван и затворен', woRework: '{number} треба повторно да се работи', partsArrived: 'Пристигнаа делови за {number}' },
+  audit: { wo: {
+    accepted: '{number} прифатен', declined: '{number} одбиен од {name}', closed: '{number} верификуван и затворен', rework: '{number} вратен на доработка',
+    schedule: '{number}: променети датуми ({fields})', requiredParts: '{number}: ажурирани потребни делови ({n})', approvalDone: '{number}: одобрување {decision}, работата продолжува',
+    waiting_parts: '{number} чека делови', paused: '{number} паузиран',
+  } },
+  wo: {
+    status: { open: 'Нов', accepted: 'Прифатен', waiting_parts: 'Чека делови', waiting_approval: 'Чека одобрување', paused: 'Паузиран', closed: 'Затворен' },
+    actions: { accept: 'Прифати', decline: 'Одбиј', waitParts: 'Чека делови', pause: 'Паузирај', verify: 'Верификувај и затвори', rework: 'Врати на доработка', requestReplace: 'Побарај замена' },
+    chips: { open: 'Активни', toVerify: 'За верификација', waiting: 'Чекаат', done: 'Завршени' },
+    categories: { electrical: 'Електрично', mechanical: 'Механичко', communication: 'Комуникација', environmental: 'Околина', safety: 'Безбедност' },
+    faultCategory: 'Категорија на дефект', allCategories: 'Сите категории на дефект',
+    reworkN: 'Доработка ×{n}', waitingApproval: 'Се чека одлука за одобрување пред да продолжи работата.',
+    awaitingVerification: 'Техничарот го заврши налогот; се чека верификација.', awaitingVerificationOwn: 'Завршено; надзорник ќе ја верификува вашата работа.',
+    declined: 'Одбиен', reworkReason: 'Вратен на доработка', sidebar: 'Детали за работниот налог',
+    planning: 'Доделување и датуми', editDates: 'Уреди датуми', acceptedAt: 'Прифатен', plannedStart: 'Планиран почеток', startedAt: 'Започнат', completedAt: 'Завршен', closedAt: 'Затворен',
+    asset: 'Средство', warranty: 'Гаранција до',
+    parts: {
+      title: 'Потребни резервни делови', required: 'Потребно', issued: 'Издадено', available: 'Достапно', issuedAll: 'Издадено', ready: 'Достапно', short: 'Недостасуваат {n}',
+      issue: 'Издај', remove: 'Отстрани', none: 'Нема наведени делови.', add: 'Додај дел', availableN: 'достапни {n}',
+      help: 'Наведените делови се резервирани за овој налог додека не се издадат, за да не ги земе друга работа.',
+    },
+    verification: 'Верификација', verifiedBy: 'Верификувал', reworks: 'Доработки', activity: 'Активност',
+    acceptedToast: 'Работниот налог е прифатен', declineTitle: 'Одбиј работен налог', pauseTitle: 'Паузирај работа', pauseHelp: 'За временски услови, испад на мрежа или пристап до локацијата. За делови што недостасуваат користете „Чека делови“.',
+    waitPartsTitle: 'Чека делови', verifyTitle: 'Верификувај и затвори', verifyHelp: 'Потврдете дека работата е правилно извршена. Налогот се затвора и заклучува.', closedToast: 'Работниот налог е затворен',
+    createFromUnit: 'Креирај работен налог', 
+    reworkTitle: 'Врати на доработка', dueReason: 'Причина за промена на рокот', dueReasonHelp: 'Задолжително кога се менува рокот.',
+  },
+  inv: { reserved: 'Резервирано', available: 'Достапно', reservations: 'Резервирано за работни налози' },
+};

@@ -107,6 +107,7 @@ test('completing a preventive WO closes the occurrence; the next check schedules
   assert.equal(wo.status, 'assigned');
   assert.equal(d.dispatch('wo.assign', { woId: wo.id, assigneeId: emp.id }, admin).error, 'same_assignee');
   if (needsPermit(wo, repo.all('orgs')[0].settings)) for (const item of PERMIT_ITEMS) d.dispatch('wo.permit', { woId: wo.id, item, done: true }, emp);
+  assert.equal(d.dispatch('wo.accept', { woId: wo.id }, emp).ok, true);
   assert.equal(d.dispatch('wo.transition', { woId: wo.id, to: 'in_progress' }, emp).ok, true);
   d.dispatch('wo.addLabour', { woId: wo.id, userId: emp.id, hours: 2 }, emp);
   const note = 'Service done as per checklist; no defects found and site left clean.';

@@ -1,3 +1,4 @@
+import { PROBLEM_CATEGORY } from '../domain/taxonomy.js';
 import { withDemoPin } from '../domain/auth.js';
 import { DEFAULT_ROLES } from '../domain/permissions.js';
 import { DEFAULT_DEPARTMENTS, EMPLOYEE_DEFAULTS } from '../domain/org.js';
@@ -72,6 +73,21 @@ MIGRATIONS.push({ version: 8, name: 'bulk import capability', up(repo) {
   for (const org of repo.all('orgs')) {
     const roles = structuredClone(org.settings?.roles || {});
     for (const id of ['maintenance_manager', 'warehouse_manager']) if (roles[id] && !roles[id].caps.includes('importData')) roles[id].caps.push('importData');
+    repo.put('orgs', { ...org, settings: { ...org.settings, roles } });
+  }
+} });
+MIGRATIONS.push({ version: 9, name: 'work order lifecycle: statuses, verification, fault categories, required parts', up(repo) {
+  for (const w of repo.all('workOrders')) {
+    const next = { ...w, requiredParts: w.requiredParts || [], reworkCount: w.reworkCount || 0 };
+    if (w.status === 'on_hold') { next.status = 'waiting_parts'; next.waitReason = w.holdReason || null; }
+    if (!('waitReason' in next)) next.waitReason = null;
+    delete next.holdReason;
+    repo.put('workOrders', next);
+  }
+  for (const c of repo.where('failureCodes', (x) => x.kind === 'problem' && !x.category)) repo.put('failureCodes', { ...c, category: PROBLEM_CATEGORY[c.code] || 'electrical' });
+  for (const org of repo.all('orgs')) {
+    const roles = structuredClone(org.settings?.roles || {});
+    for (const id of ['maintenance_manager', 'maintenance_coordinator']) if (roles[id] && !roles[id].caps.includes('verifyWO')) roles[id].caps.push('verifyWO');
     repo.put('orgs', { ...org, settings: { ...org.settings, roles } });
   }
 } });

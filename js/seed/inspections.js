@@ -143,7 +143,7 @@ export function addInspections(S, H) {
       title: item.text, description: ins.answers[item.id].comment, priority, suggestedPriority: priority, priorityOverrideReason: null, status: 'completed',
       assigneeId: tech.id, reportedAt: iso(tMs), reportedBy: 'usr_admin', assignedAt: iso(tMs + 2 * HOUR), startedAt: iso(tDone - 3 * HOUR), completedAt: iso(tDone),
       dueDate: day(tMs + SLA_DAYS[priority] * DAY), problemCode: item.failProblemCode, causeCode: fu.c, remedyCode: fu.r, findings: fu.findings, completionNote: fu.note,
-      permit: H.permitAll(), holdReason: null, cancelReason: null, estLostKWh: loss.kwh, estLostValue: loss.value, pmOccurrenceId: null, inspectionId: ins.id,
+      permit: H.permitAll(), waitReason: null, cancelReason: null, estLostKWh: loss.kwh, estLostValue: loss.value, pmOccurrenceId: null, inspectionId: ins.id,
       comments: [], tasks: [], permitRequired: null, ...H.meta(iso(tMs), 'usr_admin'), updatedAt: iso(tDone), updatedBy: tech.id,
     };
     C.workOrders.push(wo);

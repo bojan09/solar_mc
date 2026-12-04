@@ -26,6 +26,7 @@ export function render(app, { id }, query) {
   const tab = tabs.some(([k]) => k === query.tab) ? query.tab : 'overview';
   const btns = [];
   if (pos) btns.push(html`<a class="btn" href="${hrefFor(pos)}">${t('profile.openPosition')}</a>`);
+  if (pos && app.can('createWO')) btns.push(html`<a class="btn btn-primary" href="#/work-orders/new?position=${pos.id}">${icon('wrench', 16)}${t('wo.createFromUnit')}</a>`);
   btns.push(qrButton(app, `#/units/${e.id}`));
   if (app.can('editRecords')) btns.push(html`<button class="btn" type="button" data-action="editUnit" data-id="${e.id}">${icon('pencil', 16)}${t('common.edit')}</button>`);
   const direct = app.can('directEquipment');

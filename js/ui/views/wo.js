@@ -3,72 +3,162 @@ import { icon } from '../icons.js';
 import { card } from '../components/cards.js';
 import { woStatusBadge, priorityBadge } from '../components/woBadges.js';
 import { pill } from '../components/badge.js';
-import { auditTimeline, notFound, userName, hrefFor, byAtDesc } from './common.js';
-import { PERMIT_ITEMS, isActive, isOverdue, needsPermit, permitComplete, woCost, costLinesOf } from '../../domain/workorders.js';
+import { auditText, notFound, userName, hrefFor } from './common.js';
+import { statusBadge } from '../components/badge.js';
+import { warrantyState } from '../../domain/lifecycle.js';
+import { PERMIT_ITEMS, isActive, isOverdue, needsPermit, permitComplete, woCost, costLinesOf, faultCategory, issuedTo, reservedQty } from '../../domain/workorders.js';
 import { codeLabel } from '../../domain/taxonomy.js';
 import { partQty } from '../../domain/inventory.js';
 import { CLAIM_FLOW } from '../../domain/actions/warranty.js';
 import { readImage } from '../photo.js';
+import { replaceDialog } from './equipmentActions.js';
 
-const STEPS = ['open', 'assigned', 'in_progress', 'completed'];
+const STEPS = ['open', 'assigned', 'accepted', 'in_progress', 'completed', 'closed'];
 
 export const title = (app, { id }) => app.repo.get('workOrders', id)?.number || app.t('notfound.title');
 
+// Fleetio pattern (V2.9): header strip, main column + sidebar, activity feed at the bottom.
 export function render(app, { id }) {
-  const { repo, t } = app;
+  const { repo, t, i18n } = app;
   const wo = repo.get('workOrders', id);
   if (!wo) return notFound(app);
   const pos = repo.get('positions', wo.positionId);
   const site = repo.get('positions', wo.siteId);
   const eq = wo.equipmentId ? repo.get('equipment', wo.equipmentId) : null;
   const active = isActive(wo);
-  return html`<nav class="crumbs" aria-label="${t('common.breadcrumb')}"><a href="#/work-orders">${t('nav.workOrders')}</a>${icon('chevron-right', 12)}<span aria-current="page">${wo.number}</span></nav>
-  <div class="page-head"><div><h1><span class="mono">${wo.number}</span> · ${wo.title}</h1>
-    <div class="sub">${woStatusBadge(app, wo.status)}${priorityBadge(app, wo.priority)}${isOverdue(wo, app.clock.todayIso()) ? pill(t('wo.overdue'), 'danger') : ''}<a class="mono" href="${hrefFor(pos)}">${pos.code}</a></div></div>
-    <div class="page-actions">${actionButtons(app, wo)}</div></div>
-  ${stepper(app, wo)}
-  <div class="grid-2">${detailsCard(app, wo, pos, site, eq)}${needsPermit(wo, app.settings()) ? permitCard(app, wo, active) : workCard(app, wo, active)}</div>
-  <div class="grid-2">${needsPermit(wo, app.settings()) ? workCard(app, wo, active) : ''}${costsCard(app, wo, active)}</div>
-  ${wo.status === 'completed' ? completionCard(app, wo) : ''}
-  <div class="grid-2">${commentsCard(app, wo)}${photosCard(app, wo)}</div>
-  <div class="grid-2">${wo.type === 'preventive' ? '' : warrantyCard(app, wo, eq)}${card({ title: t('common.history'), icon: 'history', body: auditTimeline(app, repo.all('audit').filter((a) => a.entityId === wo.id).sort(byAtDesc)) })}</div>`;
+  const cat = faultCategory(repo, wo);
+  const permitNeeded = needsPermit(wo, app.settings());
+  const head = html`<nav class="crumbs" aria-label="${t('common.breadcrumb')}"><a href="#/work-orders">${t('nav.workOrders')}</a>${icon('chevron-right', 12)}<span aria-current="page">${wo.number}</span></nav>
+  <header class="wo-head">
+    <div class="wo-head-main"><div class="wo-head-num mono">${wo.number}</div><h1>${wo.title}</h1>
+      <div class="wo-head-meta">${woStatusBadge(app, wo.status)}${priorityBadge(app, wo.priority)}${isOverdue(wo, app.clock.todayIso()) ? pill(t('wo.overdue'), 'danger') : ''}
+        ${cat ? pill(t(`wo.categories.${cat}`), 'neutral') : ''}${(wo.reworkCount || 0) > 0 ? pill(t('wo.reworkN', { n: wo.reworkCount }), 'warn') : ''}
+        <span class="wo-head-asset">${icon('map-pin', 14)}<a class="mono" href="${hrefFor(pos)}">${pos.code}</a>${eq ? html` · <a class="mono" href="#/units/${eq.id}">${eq.assetCode || eq.serial}</a>` : ''}</span>
+        <span class="muted small">${t('wo.due')}: ${i18n.date(wo.dueDate)}</span></div></div>
+    <div class="page-actions">${actionButtons(app, wo)}</div></header>`;
+  const main = html`${banner(app, wo)}${stepper(app, wo)}
+    ${descriptionCard(app, wo)}
+    ${permitNeeded ? permitCard(app, wo, active) : ''}${workCard(app, wo, active)}
+    ${partsCard(app, wo, active)}${costsCard(app, wo, active)}
+    ${['completed', 'closed'].includes(wo.status) ? completionCard(app, wo) : ''}${wo.status === 'closed' ? verificationCard(app, wo) : ''}`;
+  const side = html`${planningCard(app, wo)}${assetCard(app, wo, pos, site, eq)}${wo.type === 'preventive' ? '' : warrantyCard(app, wo, eq)}${photosCard(app, wo)}`;
+  return html`${head}<div class="wo-layout"><div class="wo-main">${main}</div><aside class="wo-side" aria-label="${t('wo.sidebar')}">${side}</aside></div>${activityCard(app, wo)}`;
 }
 
 function actionButtons(app, wo) {
   const { t } = app;
   const b = (action, label, ic, primary = false) => html`<button class="btn${primary ? ' btn-primary' : ''}" type="button" data-action="${action}" data-id="${wo.id}">${icon(ic, 16)}${label}</button>`;
+  const me = app.user.id;
   const out = [];
+  const s = wo.status;
   if (isActive(wo) && app.can('cancelWO')) out.push(b('cancel', t('wo.actions.cancel'), 'ban'));
-  if (isActive(wo) && app.can('assignWO')) out.push(b('assign', wo.assigneeId ? t('wo.actions.reassign') : t('wo.actions.assign'), 'user-check', wo.status === 'open'));
-  if (wo.status === 'assigned') out.push(b('start', t('wo.actions.start'), 'play', true));
-  if (wo.status === 'on_hold') out.push(b('start', t('wo.actions.resume'), 'play', true));
-  if (wo.status === 'in_progress') { out.push(b('hold', t('wo.actions.hold'), 'pause')); out.push(b('complete', t('wo.actions.complete'), 'check', true)); }
+  if (['open', 'assigned', 'accepted'].includes(s) && app.can('assignWO')) out.push(b('assign', wo.assigneeId ? t('wo.actions.reassign') : t('wo.actions.assign'), 'user-check', s === 'open'));
+  if (s === 'assigned' && wo.assigneeId === me) { out.push(b('decline', t('wo.actions.decline'), 'circle-x')); out.push(b('accept', t('wo.actions.accept'), 'check', true)); }
+  if (s === 'accepted' && app.can('updateWO')) out.push(b('start', t('wo.actions.start'), 'play', true));
+  if (['waiting_parts', 'paused'].includes(s) && app.can('updateWO')) out.push(b('start', t('wo.actions.resume'), 'play', true));
+  if (s === 'in_progress' && app.can('updateWO')) { out.push(b('waitParts', t('wo.actions.waitParts'), 'package')); out.push(b('pause', t('wo.actions.pause'), 'pause')); }
+  if (s === 'in_progress' && wo.equipmentId && (app.can('directEquipment') || app.can('createWO'))) out.push(b('replaceFromWo', app.can('directEquipment') ? t('replace.title') : t('wo.actions.requestReplace'), 'arrow-right-left'));
+  if (s === 'in_progress' && app.can('completeWO')) out.push(b('complete', t('wo.actions.complete'), 'check', true));
+  if (s === 'completed' && app.can('verifyWO') && wo.assigneeId !== me) { out.push(b('rework', t('wo.actions.rework'), 'rotate-ccw')); out.push(b('verify', t('wo.actions.verify'), 'clipboard-check', true)); }
   return out;
+}
+
+function banner(app, wo) {
+  const { t, repo } = app;
+  const note = (ic, text, extra = '') => html`<p class="warn-note">${icon(ic, 14)}<span>${text}${extra}</span></p>`;
+  if (wo.status === 'waiting_parts') { const part = wo.waitPartId && repo.get('parts', wo.waitPartId); return note('package', `${t('wo.status.waiting_parts')}: ${wo.waitReason || ''}`, part ? html` · <a href="#/parts/${part.id}">${part.name}</a>` : ''); }
+  if (wo.status === 'paused') return note('pause', `${t('wo.status.paused')}: ${wo.waitReason || ''}`);
+  if (wo.status === 'waiting_approval') return note('shield-check', t('wo.waitingApproval'), html` · <a href="#/approvals">${t('nav.approvals')}</a>`);
+  if (wo.status === 'cancelled') return note('ban', `${t('wo.cancelReason')}: ${wo.cancelReason}`);
+  if (wo.status === 'completed') return note('clipboard-check', wo.assigneeId === app.user.id ? t('wo.awaitingVerificationOwn') : t('wo.awaitingVerification'));
+  if (wo.status === 'open' && wo.declineReason) return note('circle-x', `${t('wo.declined')}: ${wo.declineReason}`);
+  if (wo.status === 'in_progress' && wo.reworkReason && (wo.reworkCount || 0) > 0) return note('rotate-ccw', `${t('wo.reworkReason')}: ${wo.reworkReason}`);
+  return '';
 }
 
 function stepper(app, wo) {
   const { t } = app;
-  const idx = wo.status === 'on_hold' ? 2 : STEPS.indexOf(wo.status);
-  const cls = (i) => (wo.status === 'completed' || i < idx ? 'done' : i === idx ? 'current' : '');
-  return html`<ol class="stepper" aria-label="${t('wo.steps')}">${STEPS.map((s, i) => html`<li class="${cls(i)}" ${i === idx ? raw('aria-current="step"') : ''}>${t(`wo.status.${s}`)}</li>`)}</ol>
-  ${wo.status === 'on_hold' ? html`<p class="warn-note">${icon('pause', 14)}${t('wo.holdReason')}: ${wo.holdReason}</p>` : ''}
-  ${wo.status === 'cancelled' ? html`<p class="warn-note">${icon('ban', 14)}${t('wo.cancelReason')}: ${wo.cancelReason}</p>` : ''}`;
+  const map = { waiting_parts: 'in_progress', waiting_approval: 'in_progress', paused: 'in_progress' };
+  const idx = STEPS.indexOf(map[wo.status] || wo.status);
+  if (wo.status === 'cancelled') return '';
+  const cls = (i) => (wo.status === 'closed' || i < idx ? 'done' : i === idx ? 'current' : '');
+  return html`<ol class="stepper" aria-label="${t('wo.steps')}">${STEPS.map((s, i) => html`<li class="${cls(i)}" ${i === idx ? raw('aria-current="step"') : ''}>${t(`wo.status.${s}`)}</li>`)}</ol>`;
 }
 
-function detailsCard(app, wo, pos, site, eq) {
+function descriptionCard(app, wo) {
+  const { t, i18n } = app;
+  return card({ title: t('wo.description'), icon: 'file-text', body: html`<p class="wo-desc">${wo.description || html`<span class="muted">—</span>`}</p>
+    <dl class="dl"><dt>${t('wo.type')}</dt><dd>${t(`wo.types.${wo.type}`)}${origin(app, wo)}</dd>
+    <dt>${t('wo.reportedBy')}</dt><dd>${userName(app, wo.reportedBy)} · ${i18n.dateTime(wo.reportedAt)}</dd>
+    ${wo.problemCode ? html`<dt>${t('wo.problem')}</dt><dd>${codeLabel(app.repo, wo.problemCode, i18n.lang)}</dd>` : ''}</dl>` });
+}
+
+function planningCard(app, wo) {
+  const { t, i18n } = app;
+  const d = (v, f = 'date') => (v ? i18n[f](v) : html`<span class="muted">—</span>`);
+  const edit = isActive(wo) && app.can('assignWO') ? html`<button class="btn btn-sm" type="button" data-action="schedule" data-id="${wo.id}">${icon('calendar', 14)}${t('wo.editDates')}</button>` : '';
+  return card({ title: t('wo.planning'), icon: 'calendar', actions: edit, body: html`<dl class="dl">
+    <dt>${t('wo.assignee')}</dt><dd>${wo.assigneeId ? userName(app, wo.assigneeId) : html`<span class="muted">${t('wo.unassigned')}</span>`}</dd>
+    <dt>${t('wo.acceptedAt')}</dt><dd>${d(wo.acceptedAt, 'dateTime')}</dd>
+    <dt>${t('wo.plannedStart')}</dt><dd>${d(wo.plannedStart)}</dd>
+    <dt>${t('wo.due')}</dt><dd>${d(wo.dueDate)}</dd>
+    <dt>${t('wo.startedAt')}</dt><dd>${d(wo.startedAt, 'dateTime')}</dd>
+    <dt>${t('wo.completedAt')}</dt><dd>${d(wo.completedAt, 'dateTime')}</dd>
+    <dt>${t('wo.closedAt')}</dt><dd>${d(wo.closedAt, 'dateTime')}</dd>
+    <dt>${t('wo.priority')}</dt><dd>${priorityBadge(app, wo.priority)} <span class="muted small">${t('wo.suggested', { priority: t(`priority.${wo.suggestedPriority}`) })}</span>${wo.priorityOverrideReason ? html`<br><span class="muted small">“${wo.priorityOverrideReason}”</span>` : ''}</dd>
+    ${wo.type === 'preventive' ? '' : html`<dt>${t('wo.estLoss')}</dt><dd class="mono small">${i18n.num(wo.estLostKWh)} kWh · ${i18n.money(wo.estLostValue)}</dd>`}</dl>` });
+}
+
+function assetCard(app, wo, pos, site, eq) {
   const { t, i18n, repo } = app;
   const m = eq && repo.get('models', eq.modelId);
-  return card({ title: t('wo.details'), icon: 'file-text', body: html`<dl class="dl">
-    <dt>${t('common.position')}</dt><dd><a class="mono" href="${hrefFor(pos)}">${pos.code}</a> · ${pos.name}</dd>
+  const w = eq ? warrantyState(eq, app.clock.todayIso()) : null;
+  return card({ title: t('wo.asset'), icon: 'cpu', body: html`<dl class="dl">
+    <dt>${t('common.position')}</dt><dd><a class="mono" href="${hrefFor(pos)}">${pos.code}</a><br><span class="muted small">${pos.name}</span></dd>
     <dt>${t('common.site')}</dt><dd><a href="#/sites/${site.id}">${site.code} · ${site.name}</a></dd>
-    <dt>${t('profile.unit')}</dt><dd>${eq ? html`<a class="mono" href="#/units/${eq.id}">${eq.serial}</a> · ${m.manufacturer} ${m.model}` : '—'}</dd>
-    <dt>${t('wo.type')}</dt><dd>${t(`wo.types.${wo.type}`)}${origin(app, wo)}</dd>
-    <dt>${t('wo.description')}</dt><dd>${wo.description || '—'}</dd>
-    <dt>${t('wo.reportedBy')}</dt><dd>${userName(app, wo.reportedBy)} · ${i18n.dateTime(wo.reportedAt)}</dd>
-    <dt>${t('wo.assignee')}</dt><dd>${wo.assigneeId ? userName(app, wo.assigneeId) : html`<span class="muted">${t('wo.unassigned')}</span>`}</dd>
-    <dt>${t('wo.due')}</dt><dd>${i18n.date(wo.dueDate)}</dd>
-    <dt>${t('wo.priority')}</dt><dd>${priorityBadge(app, wo.priority)} <span class="muted small">${t('wo.suggested', { priority: t(`priority.${wo.suggestedPriority}`) })}</span>${wo.priorityOverrideReason ? html`<br><span class="muted small">“${wo.priorityOverrideReason}”</span>` : ''}</dd>
-    ${wo.type === 'preventive' ? '' : html`<dt>${t('wo.estLoss')}</dt><dd class="mono">${i18n.num(wo.estLostKWh)} kWh · ${i18n.money(wo.estLostValue)}</dd>`}</dl>` });
+    ${eq ? html`<dt>${t('qr.assetId')}</dt><dd><a class="mono" href="#/units/${eq.id}">${eq.assetCode || eq.serial}</a> ${statusBadge(app, eq.status)}</dd>
+    <dt>${t('common.model')}</dt><dd>${m ? `${m.manufacturer} ${m.model}` : '—'}</dd><dt>${t('common.serial')}</dt><dd class="mono small">${eq.serial}</dd>
+    <dt>${t('wo.warranty')}</dt><dd>${eq.warrantyEnd ? i18n.date(eq.warrantyEnd) : '—'} ${w ? pill(t(`life.warranty.${w}`), w === 'active' ? 'ok' : w === 'expiring' ? 'warn' : 'neutral') : ''}</dd>` : html`<dt>${t('profile.unit')}</dt><dd class="muted">—</dd>`}</dl>` });
+}
+
+function partsCard(app, wo, active) {
+  const { t, repo, i18n } = app;
+  const req = wo.requiredParts || [];
+  if (!req.length && !active) return '';
+  const rows = req.map((r) => {
+    const part = repo.get('parts', r.partId);
+    const issued = issuedTo(repo, wo.id, r.partId);
+    const onHand = partQty(repo, r.partId);
+    const avail = onHand - reservedQty(repo, r.partId, wo.id);
+    const left = Math.max(0, r.qty - issued);
+    const tone = !left ? 'ok' : avail >= left ? 'info' : 'danger';
+    const label = !left ? t('wo.parts.issuedAll') : avail >= left ? t('wo.parts.ready') : t('wo.parts.short', { n: left - Math.max(0, avail) });
+    return html`<tr><td><a href="#/parts/${part.id}">${part.name}</a><br><span class="muted small mono">${part.partNumber}</span></td><td class="num">${i18n.num(r.qty)}</td><td class="num">${i18n.num(issued)}</td><td class="num">${i18n.num(Math.max(0, avail))}</td><td>${pill(label, tone)}</td>
+      <td class="nowrap">${active && left && avail > 0 ? html`<button class="btn btn-sm" type="button" data-action="issueRequired" data-id="${wo.id}" data-part="${r.partId}" data-qty="${Math.min(left, avail)}">${t('wo.parts.issue')}</button>` : ''}
+      ${active && !issued ? html`<button class="btn btn-sm btn-ghost" type="button" data-action="removeRequired" data-id="${wo.id}" data-part="${r.partId}" aria-label="${t('wo.parts.remove')} ${part.name}">${icon('trash', 14)}</button>` : ''}</td></tr>`;
+  });
+  const table = req.length ? html`<div class="table-wrap"><table class="dt"><thead><tr><th>${t('wo.part')}</th><th class="num">${t('wo.parts.required')}</th><th class="num">${t('wo.parts.issued')}</th><th class="num">${t('wo.parts.available')}</th><th>${t('common.status')}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`
+    : html`<p class="muted">${t('wo.parts.none')}</p>`;
+  return card({ title: t('wo.parts.title'), icon: 'package', actions: active && app.can('updateWO') ? html`<button class="btn btn-sm" type="button" data-action="addRequired" data-id="${wo.id}">${icon('plus', 14)}${t('wo.parts.add')}</button>` : '', body: html`${table}<p class="muted small">${t('wo.parts.help')}</p>` });
+}
+
+function verificationCard(app, wo) {
+  const { t, i18n } = app;
+  return card({ title: t('wo.verification'), icon: 'clipboard-check', body: html`<dl class="dl"><dt>${t('wo.verifiedBy')}</dt><dd>${userName(app, wo.verifiedBy)} · ${i18n.dateTime(wo.verifiedAt)}</dd>
+    ${wo.verificationNote ? html`<dt>${t('common.note')}</dt><dd>${wo.verificationNote}</dd>` : ''}${wo.reworkCount ? html`<dt>${t('wo.reworks')}</dt><dd>${i18n.num(wo.reworkCount)}</dd>` : ''}</dl>` });
+}
+
+// Comments and audit merged, newest first.
+function activityCard(app, wo) {
+  const { t, i18n, repo } = app;
+  const items = [
+    ...(wo.comments || []).map((c) => ({ at: c.at, kind: 'comment', who: c.userId, body: html`<div class="feed-text">${c.text}</div>` })),
+    ...repo.all('audit').filter((a) => a.entityId === wo.id && a.action !== 'wo.comment').map((a) => ({ at: a.at, kind: 'event', who: a.actorId, body: html`<div>${auditText(app, a)}${a.reason ? html` · <span class="muted">“${a.reason}”</span>` : ''}</div>` })),
+  ].sort((x, y) => String(y.at).localeCompare(String(x.at)));
+  return card({ title: t('wo.activity'), icon: 'history', body: html`<form class="comment-form" data-submit="comment" data-id="${wo.id}">
+      <label class="sr-only" for="cmt-text">${t('wo.addComment')}</label><textarea class="input" id="cmt-text" name="text" rows="2" placeholder="${t('wo.commentPlaceholder')}"></textarea>
+      <div><button class="btn btn-sm btn-primary" type="submit">${t('wo.addComment')}</button></div></form>
+    <ol class="feed">${items.map((x) => html`<li class="feed-${x.kind}"><span class="feed-icon">${icon(x.kind === 'comment' ? 'message-square' : 'activity', 14)}</span><div><div class="feed-who">${userName(app, x.who)} <span class="when">${i18n.dateTime(x.at)}</span></div>${x.body}</div></li>`)}</ol>` });
 }
 
 // Where a WO came from: its PM schedule or the inspection that failed.
@@ -164,15 +254,6 @@ function photosCard(app, wo) {
     ${app.can('woAttachments') ? html`<label class="btn btn-sm file-btn">${icon('camera', 14)}${t('wo.addPhoto')}<input type="file" accept="image/*" capture="environment" data-change="photo" data-id="${wo.id}" hidden></label>` : ''}` });
 }
 
-function commentsCard(app, wo) {
-  const { t, i18n } = app;
-  const list = [...(wo.comments || [])].reverse();
-  return card({ title: t('wo.comments'), icon: 'message-square', body: html`<form class="comment-form" data-submit="comment" data-id="${wo.id}">
-      <label class="sr-only" for="cmt-text">${t('wo.addComment')}</label><textarea class="input" id="cmt-text" name="text" rows="2" placeholder="${t('wo.commentPlaceholder')}"></textarea>
-      <div><button class="btn btn-sm btn-primary" type="submit">${t('wo.addComment')}</button></div></form>
-    ${list.length ? html`<ul class="comments">${list.map((c) => html`<li><div class="who">${userName(app, c.userId)}<span class="when">${i18n.dateTime(c.at)}</span></div><div>${c.text}</div></li>`)}</ul>` : html`<p class="muted">${t('wo.noComments')}</p>`}` });
-}
-
 const get = (app, el) => app.repo.get('workOrders', el.dataset.id);
 
 export const actions = {
@@ -186,9 +267,66 @@ export const actions = {
   start(app, el) {
     if (app.run('wo.transition', { woId: el.dataset.id, to: 'in_progress' }).ok) app.toast(app.t('wo.saved'));
   },
-  async hold(app, el) {
-    const v = await app.form({ title: app.t('wo.holdTitle'), fields: [{ name: 'reason', label: app.t('common.reason'), type: 'textarea', required: true }] });
-    if (v) app.run('wo.transition', { woId: el.dataset.id, to: 'on_hold', reason: v.reason });
+  replaceFromWo(app, el) { replaceDialog(app, get(app, el).positionId); },
+  accept(app, el) { if (app.run('wo.accept', { woId: el.dataset.id }).ok) app.toast(app.t('wo.acceptedToast')); },
+  async decline(app, el) {
+    const v = await app.form({ title: app.t('wo.declineTitle'), danger: true, submitLabel: app.t('wo.actions.decline'), fields: [{ name: 'reason', label: app.t('common.reason'), type: 'textarea', required: true }] });
+    if (v && app.run('wo.decline', { woId: el.dataset.id, reason: v.reason }).ok) app.toast(app.t('wo.saved'));
+  },
+  async pause(app, el) {
+    const v = await app.form({ title: app.t('wo.pauseTitle'), body: html`<p class="muted small">${app.t('wo.pauseHelp')}</p>`, fields: [{ name: 'reason', label: app.t('common.reason'), type: 'textarea', required: true }] });
+    if (v) app.run('wo.transition', { woId: el.dataset.id, to: 'paused', reason: v.reason });
+  },
+  async waitParts(app, el) {
+    const { t, repo } = app;
+    const wo = get(app, el);
+    const req = (wo.requiredParts || []).map((r) => repo.get('parts', r.partId)).filter(Boolean);
+    const parts = req.length ? req : repo.all('parts').sort((a, b) => a.name.localeCompare(b.name));
+    const v = await app.form({ title: t('wo.waitPartsTitle'), fields: [
+      { name: 'partId', label: t('wo.part'), type: 'select', placeholder: t('common.choose'), options: parts.map((p) => ({ value: p.id, label: `${p.partNumber} · ${p.name} (${t('wo.onHand', { qty: partQty(repo, p.id) })})` })) },
+      { name: 'reason', label: t('common.reason'), type: 'textarea', required: true },
+    ] });
+    if (v) app.run('wo.transition', { woId: wo.id, to: 'waiting_parts', reason: v.reason, partId: v.partId || null });
+  },
+  async verify(app, el) {
+    const v = await app.form({ title: app.t('wo.verifyTitle'), body: html`<p class="muted small">${app.t('wo.verifyHelp')}</p>`, submitLabel: app.t('wo.actions.verify'), fields: [{ name: 'note', label: app.t('common.note'), type: 'textarea' }] });
+    if (v && app.run('wo.verify', { woId: el.dataset.id, note: v.note }).ok) app.toast(app.t('wo.closedToast'));
+  },
+  async rework(app, el) {
+    const v = await app.form({ title: app.t('wo.reworkTitle'), danger: true, submitLabel: app.t('wo.actions.rework'), fields: [{ name: 'reason', label: app.t('common.reason'), type: 'textarea', required: true }] });
+    if (v && app.run('wo.reject', { woId: el.dataset.id, reason: v.reason }).ok) app.toast(app.t('wo.saved'));
+  },
+  async schedule(app, el) {
+    const { t } = app;
+    const wo = get(app, el);
+    const v = await app.form({ title: t('wo.editDates'), fields: [
+      { name: 'plannedStart', label: t('wo.plannedStart'), type: 'date', value: wo.plannedStart || '' },
+      { name: 'dueDate', label: t('wo.due'), type: 'date', required: true, value: wo.dueDate },
+      { name: 'reason', label: t('wo.dueReason'), type: 'text', help: t('wo.dueReasonHelp') },
+    ] });
+    if (v && app.run('wo.schedule', { woId: wo.id, plannedStart: v.plannedStart || null, dueDate: v.dueDate, reason: v.reason }).ok) app.toast(t('wo.saved'));
+  },
+  async addRequired(app, el) {
+    const { t, repo } = app;
+    const wo = get(app, el);
+    const parts = repo.all('parts').sort((a, b) => a.name.localeCompare(b.name));
+    const v = await app.form({ title: t('wo.parts.add'), fields: [
+      { name: 'partId', label: t('wo.part'), type: 'select', required: true, placeholder: t('common.choose'), options: parts.map((p) => ({ value: p.id, label: `${p.partNumber} · ${p.name} (${t('wo.parts.availableN', { n: partQty(repo, p.id) - reservedQty(repo, p.id, wo.id) })})` })) },
+      { name: 'qty', label: t('common.quantity'), type: 'number', required: true, value: '1' },
+    ] });
+    if (!v) return;
+    const list = (wo.requiredParts || []).map((r) => ({ ...r }));
+    const ex = list.find((r) => r.partId === v.partId);
+    if (ex) ex.qty += Number(v.qty); else list.push({ partId: v.partId, qty: Number(v.qty) });
+    if (app.run('wo.requireParts', { woId: wo.id, parts: list }).ok) app.toast(t('wo.saved'));
+  },
+  removeRequired(app, el) {
+    const wo = get(app, el);
+    app.run('wo.requireParts', { woId: wo.id, parts: (wo.requiredParts || []).filter((r) => r.partId !== el.dataset.part) });
+  },
+  issueRequired(app, el) {
+    const r = app.run('wo.issuePart', { woId: el.dataset.id, partId: el.dataset.part, qty: Number(el.dataset.qty) });
+    if (r.ok) app.toast(r.result.lowStock ? app.t('wo.lowStock', { part: app.repo.get('parts', el.dataset.part).name, qty: r.result.qtyAfter }) : app.t('wo.saved'));
   },
   async cancel(app, el) {
     const v = await app.form({ title: app.t('wo.cancelTitle'), danger: true, submitLabel: app.t('wo.actions.cancel'), fields: [{ name: 'reason', label: app.t('common.reason'), type: 'textarea', required: true }] });

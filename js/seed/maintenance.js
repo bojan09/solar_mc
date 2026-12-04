@@ -93,7 +93,7 @@ export function addMaintenance(S, H) {
       id: newId('wo'), orgId: ORG_ID, number: 'WO-TMP', type: 'preventive', positionId: pos.id, equipmentId: unit?.id ?? null, siteId: site.id,
       title: tpl.name, description: '', priority: 'low', suggestedPriority: 'low', priorityOverrideReason: null, status: 'open', assigneeId: sched.assigneeId,
       reportedAt: iso(reportMs), reportedBy: 'system', assignedAt: sched.assigneeId ? iso(reportMs) : null, startedAt: null, completedAt: null,
-      dueDate: occ.dueDate, problemCode: null, causeCode: null, remedyCode: null, findings: '', completionNote: '', permit: {}, holdReason: null, cancelReason: null,
+      dueDate: occ.dueDate, problemCode: null, causeCode: null, remedyCode: null, findings: '', completionNote: '', permit: {}, waitReason: null, cancelReason: null,
       estLostKWh: 0, estLostValue: 0, pmOccurrenceId: occ.id, inspectionId: null, comments: [], tasks: taskList(tpl), permitRequired: tpl.requiresPermit,
       ...H2.meta(iso(reportMs), 'system'),
     };

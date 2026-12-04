@@ -136,7 +136,7 @@ export function woRows(app, wos) {
 export function woColumns(app) {
   const { t, i18n } = app;
   return [
-    { key: 'number', label: t('wo.number'), render: (r) => html`<a class="mono" href="#/work-orders/${r.id}">${r.number}</a>` },
+    { key: 'number', label: t('wo.number'), render: (r) => html`<a class="mono nowrap" href="#/work-orders/${r.id}">${r.number}</a>` },
     { key: 'title', label: t('wo.title') },
     { key: 'type', label: t('wo.type'), text: (r) => t(`wo.types.${r.type}`) },
     { key: 'code', label: t('common.position'), render: (r) => html`<span class="mono">${r.code}</span>` },

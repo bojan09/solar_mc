@@ -122,7 +122,7 @@ export function addHistory(S) {
       priority, suggestedPriority: priority, priorityOverrideReason: null, status: 'open', assigneeId: null,
       reportedAt: iso(tReport), reportedBy: reporter.id, assignedAt: null, startedAt: null, completedAt: null,
       dueDate: day(tReport + SLA_DAYS[priority] * DAY), problemCode: sc.p, causeCode: null, remedyCode: null,
-      findings: '', completionNote: '', permit: {}, holdReason: null, cancelReason: null, estLostKWh: loss.kwh, estLostValue: loss.value,
+      findings: '', completionNote: '', permit: {}, waitReason: null, cancelReason: null, estLostKWh: loss.kwh, estLostValue: loss.value,
       pmOccurrenceId: null, inspectionId: null, comments: [], ...meta(iso(tReport), reporter.id), ...extra,
     };
   };
@@ -234,7 +234,7 @@ export function addHistory(S) {
   Object.assign(hailUnit, { lifecycle: 'scrapped', status: 'out_of_service' });
 
   // 4. Active WOs for every non-operational inverter.
-  const CYCLE = ['open', 'assigned', 'in_progress', 'open', 'assigned', 'in_progress', 'on_hold'];
+  const CYCLE = ['open', 'assigned', 'in_progress', 'accepted', 'assigned', 'in_progress', 'waiting_parts'];
   const ACTIVE_SC = { not_working: [INV[3], INV[1]], in_maintenance: [INV[0], INV[4], INV[6]] };
   const troubled = C.positions.filter((p) => p.kind === 'inverter' && ['not_working', 'in_maintenance'].includes(current(p.id)?.status))
     .sort((a, b) => a.code.localeCompare(b.code));
@@ -249,11 +249,12 @@ export function addHistory(S) {
     if (status !== 'open') {
       const tech = rng.pick(techs);
       Object.assign(wo, { status, assigneeId: tech.id, assignedAt: iso(tReport + 3 * HOUR) });
-      if (status === 'in_progress' || status === 'on_hold') {
+      if (status !== 'assigned') wo.acceptedAt = iso(tReport + 5 * HOUR);
+      if (status === 'in_progress' || status === 'waiting_parts') {
         Object.assign(wo, { startedAt: iso(tReport + 20 * HOUR), permit: permitAll(), causeCode: sc.c });
         addLabour(wo, tech.id, 1.5, tReport + 22 * HOUR);
       }
-      if (status === 'on_hold') wo.holdReason = 'Се чека резервен дел од добавувачот';
+      if (status === 'waiting_parts') wo.waitReason = 'Се чека резервен дел од добавувачот';
     }
     C.workOrders.push(wo);
     activeByPos.set(p.id, wo);

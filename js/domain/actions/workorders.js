@@ -1,4 +1,4 @@
-import { ACTIVE, PERMIT_ITEMS, isActive, needsPermit, permitComplete, completionGaps, buildWorkOrder, suggestPriority } from '../workorders.js';
+import { ACTIVE, PERMIT_ITEMS, isActive, needsPermit, permitComplete, completionGaps, buildWorkOrder, suggestPriority, reservedQty } from '../workorders.js';
 import { PRIORITIES, SLA_DAYS } from '../priority.js';
 import { WARRANTY_REMEDIES } from '../taxonomy.js';
 import { currentEquipment, currentPosition } from '../hierarchy.js';
@@ -96,7 +96,8 @@ export const assign = {
   },
   apply(ctx, { woId, assigneeId }) {
     const wo = ctx.repo.get('workOrders', woId);
-    const next = stamp(ctx, { ...wo, assigneeId, status: wo.status === 'open' ? 'assigned' : wo.status, assignedAt: wo.assignedAt || ctx.now });
+    // Reassigning before work started asks the new assignee to accept again.
+    const next = stamp(ctx, { ...wo, assigneeId, status: ['open', 'assigned', 'accepted'].includes(wo.status) ? 'assigned' : wo.status, assignedAt: ctx.now, acceptedAt: ['open', 'assigned', 'accepted'].includes(wo.status) ? null : wo.acceptedAt || null });
     return {
       writes: [{ collection: 'workOrders', record: next }],
       ...woAudit(wo, 'audit.wo.assign', { name: ctx.repo.get('users', assigneeId).name }),
@@ -106,25 +107,28 @@ export const assign = {
   },
 };
 
+// waiting_approval is entered and left only through approvals; accept / decline / verify / reject have their own actions.
 const T = {
-  in_progress: { from: ['assigned', 'on_hold'], cap: 'updateWO' },
-  on_hold: { from: ['in_progress'], cap: 'updateWO', reason: true },
+  in_progress: { from: ['accepted', 'paused', 'waiting_parts'], cap: 'updateWO' },
+  waiting_parts: { from: ['in_progress'], cap: 'updateWO', reason: true },
+  paused: { from: ['in_progress'], cap: 'updateWO', reason: true },
   completed: { from: ['in_progress'], cap: 'completeWO' },
   cancelled: { from: ACTIVE, cap: 'cancelWO', reason: true },
 };
 
 export const transition = {
   cap: 'updateWO',
-  validate(ctx, { woId, to, reason, completionNote }) {
+  validate(ctx, { woId, to, reason, completionNote, partId }) {
     const wo = ctx.repo.get('workOrders', woId);
     if (!wo) return 'not_found';
     const t = T[to];
-    if (!t || !t.from.includes(wo.status)) return 'invalid_transition';
+    if (!t || !t.from.includes(wo.status)) return wo.status === 'assigned' && to === 'in_progress' ? 'needs_accept' : 'invalid_transition';
     if (!ctx.can(t.cap)) return 'forbidden';
     if (t.reason && !String(reason || '').trim()) return 'reason_required';
+    if (to === 'waiting_parts' && partId && !ctx.repo.get('parts', partId)) return 'not_found';
     if (to === 'in_progress') {
       if (!wo.assigneeId) return 'needs_assignee';
-      if (wo.status === 'assigned' && needsPermit(wo, ctx.settings) && !permitComplete(wo)) return 'permit_incomplete';
+      if (wo.status === 'accepted' && needsPermit(wo, ctx.settings) && !permitComplete(wo)) return 'permit_incomplete';
     }
     if (to === 'completed') {
       const gaps = completionGaps(ctx.repo, wo, completionNote);
@@ -132,14 +136,14 @@ export const transition = {
     }
     return null;
   },
-  apply(ctx, { woId, to, reason, completionNote, restoreOperational }) {
+  apply(ctx, { woId, to, reason, completionNote, restoreOperational, partId }) {
     const { repo } = ctx;
     const wo = repo.get('workOrders', woId);
     const next = { ...wo, status: to };
     const writes = [], extraAudits = [], notify = [];
     const result = {};
-    if (to === 'in_progress' && !wo.startedAt) next.startedAt = ctx.now;
-    if (to === 'on_hold') next.holdReason = String(reason).trim();
+    if (to === 'in_progress') { if (!wo.startedAt) next.startedAt = ctx.now; next.waitReason = null; next.waitPartId = null; }
+    if (to === 'waiting_parts' || to === 'paused') { next.waitReason = String(reason).trim(); next.waitPartId = to === 'waiting_parts' ? partId || null : null; }
     if (to === 'cancelled') next.cancelReason = String(reason).trim();
     if (to === 'completed') {
       next.completedAt = ctx.now;
@@ -308,7 +312,10 @@ export const issuePart = {
     if (!ctx.repo.get('parts', partId)) return 'not_found';
     const q = Number(qty);
     if (!Number.isInteger(q) || q <= 0) return 'invalid_qty';
-    return q > partQty(ctx.repo, partId) ? 'insufficient_stock' : null;
+    const onHand = partQty(ctx.repo, partId);
+    if (q > onHand) return 'insufficient_stock';
+    // Stock reserved for other active WOs cannot be taken.
+    return q > onHand - reservedQty(ctx.repo, partId, woId) ? 'stock_reserved' : null;
   },
   apply(ctx, { woId, partId, qty }) {
     const { repo } = ctx;
@@ -339,5 +346,131 @@ export const attach = {
     const wo = ctx.repo.get('workOrders', woId);
     const doc = photoDoc(ctx, wo, { name, dataUrl });
     return { writes: [{ collection: 'documents', record: doc }], ...woAudit(wo, 'audit.wo.attach', { name: doc.name }) };
+  },
+};
+
+// ---- V2.9: accept / decline, verification, scheduling, required parts ----
+const isAssignee = (ctx, wo) => wo.assigneeId === ctx.actor.id;
+
+export const accept = {
+  cap: 'updateWO',
+  validate(ctx, { woId }) {
+    const wo = ctx.repo.get('workOrders', woId);
+    if (!wo) return 'not_found';
+    if (wo.status !== 'assigned') return 'invalid_transition';
+    return isAssignee(ctx, wo) ? null : 'not_assignee';
+  },
+  apply(ctx, { woId }) {
+    const wo = ctx.repo.get('workOrders', woId);
+    return { writes: [{ collection: 'workOrders', record: stamp(ctx, { ...wo, status: 'accepted', acceptedAt: ctx.now }) }], ...woAudit(wo, 'audit.wo.accepted'), before: { status: wo.status }, after: { status: 'accepted' } };
+  },
+};
+
+export const decline = {
+  cap: 'updateWO',
+  validate(ctx, { woId, reason }) {
+    const wo = ctx.repo.get('workOrders', woId);
+    if (!wo) return 'not_found';
+    if (wo.status !== 'assigned') return 'invalid_transition';
+    if (!isAssignee(ctx, wo)) return 'not_assignee';
+    return String(reason || '').trim() ? null : 'reason_required';
+  },
+  apply(ctx, { woId, reason }) {
+    const wo = ctx.repo.get('workOrders', woId);
+    const r = String(reason).trim();
+    return {
+      writes: [{ collection: 'workOrders', record: stamp(ctx, { ...wo, status: 'open', assigneeId: null, assignedAt: null, declineReason: r }) }],
+      ...woAudit(wo, 'audit.wo.declined', { name: ctx.actor.name }), before: { status: wo.status, assigneeId: wo.assigneeId }, after: { status: 'open', assigneeId: null }, reason: r,
+      notify: admins(ctx.repo).map((u) => ({ userId: u.id, event: 'wo.declined', title: { key: 'notify.woDeclined', params: { number: wo.number } }, link: link(wo) })),
+    };
+  },
+};
+
+function verifyCheck(ctx, woId) {
+  const wo = ctx.repo.get('workOrders', woId);
+  if (!wo) return 'not_found';
+  if (wo.status !== 'completed') return 'invalid_transition';
+  return wo.assigneeId === ctx.actor.id ? 'own_work' : null;
+}
+
+export const verify = {
+  cap: 'verifyWO',
+  validate: (ctx, { woId }) => verifyCheck(ctx, woId),
+  apply(ctx, { woId, note }) {
+    const wo = ctx.repo.get('workOrders', woId);
+    const n = String(note || '').trim() || null;
+    const next = { ...wo, status: 'closed', verifiedBy: ctx.actor.id, verifiedAt: ctx.now, verificationNote: n, closedAt: ctx.now };
+    return {
+      writes: [{ collection: 'workOrders', record: stamp(ctx, next) }], ...woAudit(wo, 'audit.wo.closed'), before: { status: wo.status }, after: { status: 'closed' }, reason: n,
+      notify: wo.assigneeId ? [{ userId: wo.assigneeId, event: 'wo.closed', title: { key: 'notify.woClosed', params: { number: wo.number } }, link: link(wo) }] : [],
+    };
+  },
+};
+
+export const reject = {
+  cap: 'verifyWO',
+  validate(ctx, { woId, reason }) {
+    const e = verifyCheck(ctx, woId);
+    if (e) return e;
+    return String(reason || '').trim() ? null : 'reason_required';
+  },
+  apply(ctx, { woId, reason }) {
+    const wo = ctx.repo.get('workOrders', woId);
+    const r = String(reason).trim();
+    const next = { ...wo, status: 'in_progress', completedAt: null, reworkCount: (wo.reworkCount || 0) + 1, reworkReason: r };
+    return {
+      writes: [{ collection: 'workOrders', record: stamp(ctx, next) }], ...woAudit(wo, 'audit.wo.rework'), before: { status: wo.status }, after: { status: 'in_progress', reworkCount: next.reworkCount }, reason: r,
+      notify: wo.assigneeId ? [{ userId: wo.assigneeId, event: 'wo.rework', title: { key: 'notify.woRework', params: { number: wo.number } }, link: link(wo) }] : [],
+    };
+  },
+};
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+export const schedule = {
+  cap: 'assignWO',
+  validate(ctx, { woId, plannedStart, dueDate, reason }) {
+    const e = activeWo(ctx, woId);
+    if (e) return e;
+    const wo = ctx.repo.get('workOrders', woId);
+    if (plannedStart && !DATE.test(plannedStart)) return 'invalid_date';
+    if (!DATE.test(String(dueDate || ''))) return 'invalid_date';
+    if (plannedStart && plannedStart > dueDate) return 'start_after_due';
+    return dueDate !== wo.dueDate && !String(reason || '').trim() ? 'reason_required' : null;
+  },
+  apply(ctx, { woId, plannedStart, dueDate, reason }) {
+    const wo = ctx.repo.get('workOrders', woId);
+    const before = {}, after = {};
+    if ((wo.plannedStart || null) !== (plannedStart || null)) { before.plannedStart = wo.plannedStart || null; after.plannedStart = plannedStart || null; }
+    if (wo.dueDate !== dueDate) { before.dueDate = wo.dueDate; after.dueDate = dueDate; }
+    return {
+      noop: !Object.keys(after).length, writes: [{ collection: 'workOrders', record: stamp(ctx, { ...wo, ...after }) }],
+      ...woAudit(wo, 'audit.wo.schedule', { fields: Object.keys(after).join(', ') }), before, after, reason: String(reason || '').trim() || null,
+    };
+  },
+};
+
+export const requireParts = {
+  cap: 'updateWO',
+  validate(ctx, { woId, parts }) {
+    const e = activeWo(ctx, woId);
+    if (e) return e;
+    if (!Array.isArray(parts) || parts.length > 30) return 'invalid_field';
+    const seen = new Set();
+    for (const r of parts) {
+      if (!ctx.repo.get('parts', r.partId)) return 'not_found';
+      if (seen.has(r.partId)) return 'duplicate';
+      seen.add(r.partId);
+      if (!Number.isInteger(Number(r.qty)) || Number(r.qty) <= 0) return 'invalid_qty';
+    }
+    return null;
+  },
+  apply(ctx, { woId, parts }) {
+    const wo = ctx.repo.get('workOrders', woId);
+    const list = parts.map((r) => ({ partId: r.partId, qty: Number(r.qty) }));
+    return {
+      noop: JSON.stringify(list) === JSON.stringify(wo.requiredParts || []),
+      writes: [{ collection: 'workOrders', record: stamp(ctx, { ...wo, requiredParts: list }) }],
+      ...woAudit(wo, 'audit.wo.requiredParts', { n: list.length }), before: { requiredParts: wo.requiredParts || [] }, after: { requiredParts: list },
+    };
   },
 };

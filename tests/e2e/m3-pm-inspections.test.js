@@ -50,7 +50,9 @@ test('scenario 9: simulated date makes PM due → preventive WO → checklist �
   assert.equal(wo.type, 'preventive');
 
   await go(page, `#/work-orders/${wo.id}`, '[data-change="task"]');
-  if (wo.status === 'open') { await page.click('button[data-action="assign"]'); await page.selectOption('#f-assigneeId', 'usr_admin'); await submitDialog(page); await toast(page, 'Saved'); }
+  if (wo.assigneeId !== 'usr_admin') { await page.click('button[data-action="assign"]'); await page.selectOption('#f-assigneeId', 'usr_admin'); await submitDialog(page); await toast(page, 'Saved'); }
+  await page.click('button[data-action="accept"]');
+  await page.waitForSelector('button[data-action="start"]');
   if (await page.isVisible('#permit-ppe')) for (const k of ['ppe', 'isolation_ac', 'isolation_dc', 'loto', 'voltage_absent', 'area_secured']) await page.check(`#permit-${k}`);
   await page.click('button[data-action="start"]');
   await page.waitForSelector('button[data-action="complete"]');
@@ -67,7 +69,7 @@ test('scenario 9: simulated date makes PM due → preventive WO → checklist �
   await page.click('button[data-action="complete"]');
   await page.fill('#f-completionNote', 'Planned service done per checklist; no defects found on site.');
   await submitDialog(page);
-  await page.waitForSelector('.page-head .sub:has-text("Completed")');
+  await page.waitForSelector('.wo-head-meta:has-text("Completed")');
   const after = await ev(page, (o) => {
     const r = window.__app.repo;
     return { done: r.get('pmOccurrences', o.id).status, next: r.all('pmOccurrences').find((x) => x.scheduleId === o.scheduleId && ['upcoming', 'due', 'overdue', 'wo_created'].includes(x.status))?.dueDate };
@@ -120,7 +122,7 @@ test('scenario 6: inspection fails → proposal → admin creates follow-up WO w
   assert.equal(wo.type, 'inspection_followup');
   assert.equal(wo.problemCode, 'P09');
   await page.click(`a.mono:text-is("${wo.number}")`);
-  await page.waitForSelector(`.page-head h1:has-text("${wo.number}")`);
+  await page.waitForSelector(`.wo-head:has-text("${wo.number}")`);
   assert.equal(await page.inputValue('#dg-problemCode'), 'P09');
   await go(page, `#/inspections/${id}`);
   await page.click('button[data-action="review"]');

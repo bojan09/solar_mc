@@ -38,6 +38,7 @@ export async function fixture({ settings = {}, today = '2026-12-03' } = {}) {
 export function readyToComplete(f, woId) {
   const { d, admin, emp } = f;
   d.dispatch('wo.assign', { woId, assigneeId: emp.id }, admin);
+  d.dispatch('wo.accept', { woId }, emp);
   for (const item of ['ppe', 'isolation_ac', 'isolation_dc', 'loto', 'voltage_absent', 'area_secured']) d.dispatch('wo.permit', { woId, item, done: true }, emp);
   d.dispatch('wo.transition', { woId, to: 'in_progress' }, emp);
   d.dispatch('wo.update', { woId, changes: { problemCode: 'P11', causeCode: 'C01', remedyCode: 'R01', findings: 'Fan bearing worn, replaced fan.' } }, emp);

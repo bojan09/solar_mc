@@ -14,7 +14,7 @@ import { DEFAULT_DEPARTMENTS } from '../domain/org.js';
 
 // SYNTHETIC DEMO DATA. Parameters are realistic for North Macedonian C&I / small-utility PV,
 // but no record represents a real asset. Replace with ingestion of real exports later (see docs/gaps.md).
-export const SEED_VERSION = 11;
+export const SEED_VERSION = 12;
 export const ORG_ID = 'org_sonce';
 const ADMIN = 'usr_admin';
 const STRING_LEN = 22;
@@ -164,6 +164,7 @@ export function generateSeed({ seed = 20261203, today = '2026-12-03' } = {}) {
   addDocuments({ C, ORG_ID });
   addDevices({ C, ORG_ID, seed });
   addSpares({ C, ORG_ID });
+  closeVerified(C, today);
   Object.assign(C, buildTopology(C.positions, ORG_ID));
   // V2 §3: no invented layouts. Generated block/inverter coordinates are not kept.
   for (const p of C.positions) delete p.layout;
@@ -184,4 +185,20 @@ export function generateSeed({ seed = 20261203, today = '2026-12-03' } = {}) {
   }
   C.meta.push({ id: 'seedVersion', value: SEED_VERSION }, { id: 'schemaVersion', value: SCHEMA_VERSION }, { id: 'simToday', value: null });
   return { version: SEED_VERSION, collections: C };
+}
+
+// V2.9: every WO carries the lifecycle fields; completed work older than 14 days was verified and closed
+// by the coordinator the day after completion (recent completions stay "to verify").
+function closeVerified(C, today) {
+  const cutoff = Date.parse(`${today}T00:00:00Z`) - 14 * 86400000;
+  for (const w of C.workOrders) {
+    Object.assign(w, { requiredParts: w.requiredParts || [], plannedStart: w.plannedStart || null, waitReason: w.waitReason ?? null, waitPartId: null,
+      verifiedBy: null, verifiedAt: null, verificationNote: null, closedAt: null, reworkCount: 0, reworkReason: null, approvalId: null, acceptedAt: w.acceptedAt || w.startedAt || null });
+    delete w.holdReason;
+    if (w.status !== 'completed' || !w.completedAt || Date.parse(w.completedAt) >= cutoff || w.assigneeId === 'usr_mc1') continue;
+    const at = new Date(Date.parse(w.completedAt) + 86400000).toISOString();
+    Object.assign(w, { status: 'closed', verifiedBy: 'usr_mc1', verifiedAt: at, closedAt: at, verificationNote: 'Проверено.' });
+    C.audit.push({ id: `aud_close_${w.id}`, orgId: w.orgId, at, actorId: 'usr_mc1', action: 'wo.verify', entityType: 'workOrder', entityId: w.id, siteId: w.siteId, positionId: w.positionId,
+      before: { status: 'completed' }, after: { status: 'closed' }, reason: null, summary: { key: 'audit.wo.closed', params: { number: w.number } } });
+  }
 }

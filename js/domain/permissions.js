@@ -1,7 +1,7 @@
 // Capability catalogue grouped by module (V2.2). dispatch checks a capability; roles grant sets of them.
 export const CAPABILITIES = {
   assets: ['view', 'editRecords', 'directEquipment', 'approveEquipment', 'manageCatalog', 'importData'],
-  workOrders: ['createWO', 'updateWO', 'completeWO', 'assignWO', 'cancelWO', 'woAttachments'],
+  workOrders: ['createWO', 'updateWO', 'completeWO', 'assignWO', 'cancelWO', 'woAttachments', 'verifyWO'],
   maintenance: ['managePlans', 'uploadInspectionReports'],
   documents: ['uploadPhotos', 'uploadDocs', 'replaceAttachments', 'delete'],
   supply: ['manageInventory', 'viewPurchasing', 'managePOs'],
@@ -14,8 +14,8 @@ const TECH = ['view', 'editRecords', 'createWO', 'updateWO', 'completeWO', 'woAt
 export const DEFAULT_ROLES = {
   admin: { caps: ALL_CAPS, locked: true },
   management: { caps: ['view', 'approveEquipment', 'viewPurchasing', 'viewEmployees', 'viewAudit'] },
-  maintenance_manager: { caps: [...TECH, 'manageCatalog', 'importData', 'directEquipment', 'approveEquipment', 'assignWO', 'cancelWO', 'managePlans', 'uploadDocs', 'replaceAttachments', 'viewPurchasing', 'viewEmployees', 'viewAudit'] },
-  maintenance_coordinator: { caps: [...TECH, 'assignWO', 'managePlans', 'uploadDocs', 'viewPurchasing', 'viewEmployees'] },
+  maintenance_manager: { caps: [...TECH, 'manageCatalog', 'importData', 'directEquipment', 'approveEquipment', 'assignWO', 'cancelWO', 'verifyWO', 'managePlans', 'uploadDocs', 'replaceAttachments', 'viewPurchasing', 'viewEmployees', 'viewAudit'] },
+  maintenance_coordinator: { caps: [...TECH, 'assignWO', 'verifyWO', 'managePlans', 'uploadDocs', 'viewPurchasing', 'viewEmployees'] },
   technician: { caps: TECH },
   warehouse_manager: { caps: ['view', 'importData', 'manageInventory', 'viewPurchasing', 'managePOs', 'uploadDocs', 'uploadPhotos'] },
   viewer: { caps: ['view'] },

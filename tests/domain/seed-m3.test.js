@@ -21,7 +21,7 @@ test('PM programme: 3 templates; one open occurrence per schedule; occurrences a
     assert.equal(w.pmOccurrenceId, o.id);
     assert.equal(w.type, 'preventive');
     assert.equal(w.dueDate, o.dueDate);
-    if (o.status === 'done') assert.equal(w.status, 'completed');
+    if (o.status === 'done') assert.ok(['completed', 'closed'].includes(w.status));
     if (o.status === 'skipped') assert.equal(w.status, 'cancelled');
   }
   const st = new Set(C.pmOccurrences.map((o) => o.status));
@@ -42,7 +42,7 @@ test('WO numbers unique, chronological and gapless; audit params and stock refer
 test('volume close to spec (~250 WOs) with a realistic preventive share; completed WOs satisfy their guards', () => {
   assert.ok(C.workOrders.length >= 220 && C.workOrders.length <= 300, String(C.workOrders.length));
   assert.ok(C.workOrders.filter((w) => w.type === 'preventive').length >= 100);
-  for (const w of C.workOrders.filter((x) => x.status === 'completed')) assert.deepEqual(completionGaps(repo, w), [], w.number);
+  for (const w of C.workOrders.filter((x) => ['completed', 'closed'].includes(x.status))) assert.deepEqual(completionGaps(repo, w), [], w.number);
 });
 
 test('inspections: 3 templates, 30 reviewed, open states present, every historic failure has a completed follow-up', () => {
@@ -60,7 +60,7 @@ test('inspections: 3 templates, 30 reviewed, open states present, every historic
       const wo = repo.get('workOrders', link.woId);
       assert.equal(wo.type, 'inspection_followup');
       assert.equal(wo.problemCode, it.failProblemCode);
-      assert.equal(wo.status, 'completed');
+      assert.ok(['completed', 'closed'].includes(wo.status));
       assert.equal(wo.inspectionId, ins.id);
     }
   }
