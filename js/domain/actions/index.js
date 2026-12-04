@@ -58,6 +58,8 @@ export function registerCoreActions(d) {
   d.register('wo.schedule', wo.schedule);
   d.register('wo.requireParts', wo.requireParts);
   d.register('wo.returnPart', wo.returnPart);
+  d.register('wo.timerStart', wo.timerStart);
+  d.register('wo.timerStop', wo.timerStop);
   d.register('stock.transfer', inv.stockTransfer);
   d.register('warehouse.create', inv.warehouseCreate);
   d.register('warehouse.update', inv.warehouseUpdate);
@@ -73,6 +75,7 @@ export function registerCoreActions(d) {
   d.register('department.create', emp.deptCreate);
   d.register('department.update', emp.deptUpdate);
   d.register('role.setCap', emp.roleSetCap);
+  d.register('role.setField', emp.roleSetField);
   d.register('plant.create', plant.create);
   d.register('plant.update', plant.update);
   d.register('equipment.update', equipment.updateUnit);

@@ -248,7 +248,7 @@ test('migration v8 grants importData to stored maintenance-manager and warehouse
   for (const r of Object.values(roles)) r.caps = r.caps.filter((c) => c !== 'importData');
   repo.put('orgs', { ...org, settings: { ...org.settings, roles } });
   repo.put('meta', { id: 'schemaVersion', value: 7 });
-  assert.deepEqual(migrate(repo), [8, 9, 10, 11, 12]);
+  assert.deepEqual(migrate(repo), [8, 9, 10, 11, 12, 13]);
   const after = repo.all('orgs')[0].settings.roles;
   assert.ok(after.maintenance_manager.caps.includes('importData') && after.warehouse_manager.caps.includes('importData'));
   assert.ok(!after.technician.caps.includes('importData'));

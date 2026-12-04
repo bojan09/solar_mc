@@ -1,4 +1,5 @@
 import { ACTIVE, PERMIT_ITEMS, isActive, needsPermit, permitComplete, completionGaps, buildWorkOrder, suggestPriority, reservedQty } from '../workorders.js';
+import { runningTimer } from '../workbench.js';
 import { PRIORITIES, SLA_DAYS } from '../priority.js';
 import { WARRANTY_REMEDIES } from '../taxonomy.js';
 import { currentEquipment, currentPosition } from '../hierarchy.js';
@@ -145,6 +146,7 @@ export const transition = {
     const result = {};
     if (to === 'in_progress') { if (!wo.startedAt) next.startedAt = ctx.now; next.waitReason = null; next.waitPartId = null; }
     if (to === 'waiting_parts' || to === 'paused') { next.waitReason = String(reason).trim(); next.waitPartId = to === 'waiting_parts' ? partId || null : null; }
+    if (to === 'completed' || to === 'cancelled') next.timers = {};
     if (to === 'cancelled') {
       next.cancelReason = String(reason).trim();
       for (const f of repo.where('faults', (x) => x.woId === wo.id && x.status === 'wo_created')) writes.push({ collection: 'faults', record: stamp(ctx, { ...f, status: 'triaged', woId: null }) });
@@ -288,6 +290,60 @@ export const addLabour = {
     return {
       writes: [{ collection: 'costLines', record: line }],
       ...woAudit(wo, 'audit.wo.labour', { hours: h, name: ctx.repo.get('users', userId).name }), after: { amount: line.amount },
+    };
+  },
+};
+
+// ---- Work timer (V2.11): one running timer per person; stopping proposes labour hours ----
+const mayTime = (ctx, wo) => wo.assigneeId === ctx.actor.id || ctx.can('assignWO');
+export const timerStart = {
+  cap: 'updateWO',
+  validate(ctx, { woId }) {
+    const wo = ctx.repo.get('workOrders', woId);
+    if (!wo) return 'not_found';
+    if (wo.status !== 'in_progress') return 'invalid_transition';
+    if (!mayTime(ctx, wo)) return 'forbidden';
+    if (wo.timers?.[ctx.actor.id]) return 'no_change';
+    const other = runningTimer(ctx.repo, ctx.actor.id);
+    return other ? { code: 'timer_running', details: other.wo.id } : null;
+  },
+  apply(ctx, { woId }) {
+    const wo = ctx.repo.get('workOrders', woId);
+    return {
+      writes: [{ collection: 'workOrders', record: stamp(ctx, { ...wo, timers: { ...(wo.timers || {}), [ctx.actor.id]: ctx.now } }) }],
+      ...woAudit(wo, 'audit.wo.timerStart'), after: { startedAt: ctx.now },
+    };
+  },
+};
+
+export const timerStop = {
+  cap: 'updateWO',
+  validate(ctx, { woId, hours, save }) {
+    const wo = ctx.repo.get('workOrders', woId);
+    if (!wo) return 'not_found';
+    if (!wo.timers?.[ctx.actor.id]) return 'no_timer';
+    if (save) {
+      if (!isActive(wo)) return 'wo_locked';
+      const h = Number(hours);
+      if (!(h > 0 && h <= 24)) return 'invalid_hours';
+    }
+    return null;
+  },
+  apply(ctx, { woId, hours, save, note }) {
+    const wo = ctx.repo.get('workOrders', woId);
+    const timers = { ...wo.timers };
+    const startedAt = timers[ctx.actor.id];
+    delete timers[ctx.actor.id];
+    const writes = [{ collection: 'workOrders', record: stamp(ctx, { ...wo, timers }) }];
+    let h = 0;
+    if (save) {
+      h = Math.round(Number(hours) * 4) / 4;
+      const rate = ctx.settings.labourRate;
+      writes.push({ collection: 'costLines', record: costLine(ctx, wo, { kind: 'labour', userId: ctx.actor.id, hours: h, quantity: h, unitCost: rate, amount: Math.round(h * rate), date: ctx.today, note: String(note || '').trim() }) });
+    }
+    return {
+      writes, ...woAudit(wo, save ? 'audit.wo.timerSaved' : 'audit.wo.timerDiscarded', { hours: h, name: ctx.actor.name }),
+      before: { startedAt }, after: { hours: h }, result: { hours: h },
     };
   },
 };

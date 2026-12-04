@@ -171,7 +171,7 @@ test('seed v15 plans and migration v12', async () => {
   repo.put('pmTemplates', { id: 'p1', name: 'Old', targetKind: 'inverter', interval: { n: 12, unit: 'month' }, tasks: ['a'], estHours: 1, active: true });
   repo.put('pmOccurrences', { id: 'o1', scheduleId: 's', dueDate: '2020-01-01', status: 'wo_created' });
   repo.put('pmOccurrences', { id: 'o2', scheduleId: 's', dueDate: '2019-01-01', status: 'done' });
-  assert.deepEqual(migrate(repo), [12]);
+  assert.deepEqual(migrate(repo), [12, 13]);
   assert.equal(repo.get('pmTemplates', 'p1').planType, 'preventive');
   assert.ok(repo.get('pmOccurrences', 'o1').overdueNotifiedAt);
   assert.equal(repo.get('pmOccurrences', 'o2').overdueNotifiedAt, null);

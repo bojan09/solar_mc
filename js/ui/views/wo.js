@@ -1,4 +1,6 @@
 import { html, raw } from '../html.js';
+import { timerButton, timerActions, stopTimer } from '../woTimer.js';
+import { docsOf } from '../../domain/documents.js';
 import { person } from '../components/person.js';
 import { icon } from '../icons.js';
 import { card } from '../components/cards.js';
@@ -37,13 +39,44 @@ export function render(app, { id }) {
         <span class="wo-head-asset">${icon('map-pin', 14)}<a class="mono" href="${hrefFor(pos)}">${pos.code}</a>${eq ? html` · <a class="mono" href="#/units/${eq.id}">${eq.assetCode || eq.serial}</a>` : ''}</span>
         <span class="muted small">${t('wo.due')}: ${i18n.date(wo.dueDate)}</span></div></div>
     <div class="page-actions">${actionButtons(app, wo)}</div></header>`;
-  const main = html`${banner(app, wo)}${stepper(app, wo)}
+  const main = html`${eqStrip(app, wo, eq)}${banner(app, wo)}${stepper(app, wo)}
     ${descriptionCard(app, wo)}
     ${permitNeeded ? permitCard(app, wo, active) : ''}${workCard(app, wo, active)}
     ${partsCard(app, wo, active)}${costsCard(app, wo, active)}
     ${['completed', 'closed'].includes(wo.status) ? completionCard(app, wo) : ''}${wo.status === 'closed' ? verificationCard(app, wo) : ''}`;
   const side = html`${planningCard(app, wo)}${assetCard(app, wo, pos, site, eq)}${wo.type === 'preventive' ? '' : warrantyCard(app, wo, eq)}${photosCard(app, wo)}`;
-  return html`${head}<div class="wo-layout"><div class="wo-main">${main}</div><aside class="wo-side" aria-label="${t('wo.sidebar')}">${side}</aside></div>${activityCard(app, wo)}`;
+  return html`${head}<div class="wo-layout"><div class="wo-main">${main}</div><aside class="wo-side" aria-label="${t('wo.sidebar')}">${side}</aside></div>${activityCard(app, wo)}${stickyBar(app, wo)}`;
+}
+
+// The next step for this user (sticky bar on phones; same rules as the header buttons).
+export function primaryAction(app, wo) {
+  const { t } = app;
+  const s = wo.status, me = app.user.id;
+  if (s === 'assigned' && wo.assigneeId === me) return ['accept', t('wo.actions.accept'), 'check'];
+  if (s === 'open' && app.can('assignWO')) return ['assign', t('wo.actions.assign'), 'user-check'];
+  if (s === 'accepted' && app.can('updateWO')) return ['start', t('wo.actions.start'), 'play'];
+  if (['waiting_parts', 'paused'].includes(s) && app.can('updateWO')) return ['start', t('wo.actions.resume'), 'play'];
+  if (s === 'in_progress' && app.can('completeWO')) return ['complete', t('wo.actions.complete'), 'check'];
+  if (s === 'completed' && app.can('verifyWO') && wo.assigneeId !== me) return ['verify', t('wo.actions.verify'), 'clipboard-check'];
+  return null;
+}
+
+function stickyBar(app, wo) {
+  const p = primaryAction(app, wo);
+  const timer = timerButton(app, wo, { cls: 'btn btn-lg' });
+  if (!p && !timer) return '';
+  return html`<div class="wo-sticky" role="toolbar" aria-label="${app.t('wb.nextStep')}">${timer}${p ? html`<button class="btn btn-primary btn-lg" type="button" data-action="${p[0]}" data-id="${wo.id}">${icon(p[2], 18)}${p[1]}</button>` : ''}</div>`;
+}
+
+// Phones: what is being worked on, before scrolling (V2.11).
+function eqStrip(app, wo, eq) {
+  if (!eq) return '';
+  const { t, repo } = app;
+  const m = repo.get('models', eq.modelId);
+  const w = warrantyState(eq, app.clock.todayIso());
+  const docs = docsOf(repo, 'equipment', eq.id).length + (m ? docsOf(repo, 'model', m.id).length : 0);
+  return html`<a class="wo-eq-strip" href="#/units/${eq.id}">${icon('cpu', 18)}<span><strong>${m ? `${m.manufacturer} ${m.model}` : ''}</strong><br><span class="mono small">${eq.assetCode || eq.serial}</span></span>
+    <span class="wo-eq-badges">${statusBadge(app, eq.status)}${pill(t(`life.warranty.${w}`), w === 'active' ? 'ok' : w === 'expiring' ? 'warn' : 'neutral')}${docs ? pill(t('wb.docsN', { n: docs }), 'info') : ''}</span></a>`;
 }
 
 function actionButtons(app, wo) {
@@ -58,6 +91,7 @@ function actionButtons(app, wo) {
   if (s === 'accepted' && app.can('updateWO')) out.push(b('start', t('wo.actions.start'), 'play', true));
   if (['waiting_parts', 'paused'].includes(s) && app.can('updateWO')) out.push(b('start', t('wo.actions.resume'), 'play', true));
   if (s === 'in_progress' && app.can('updateWO')) { out.push(b('waitParts', t('wo.actions.waitParts'), 'package')); out.push(b('pause', t('wo.actions.pause'), 'pause')); }
+  out.push(timerButton(app, wo));
   if (s === 'in_progress' && wo.equipmentId && (app.can('directEquipment') || app.can('createWO'))) out.push(b('replaceFromWo', app.can('directEquipment') ? t('replace.title') : t('wo.actions.requestReplace'), 'arrow-right-left'));
   if (s === 'in_progress' && app.can('completeWO')) out.push(b('complete', t('wo.actions.complete'), 'check', true));
   if (s === 'completed' && app.can('verifyWO') && wo.assigneeId !== me) { out.push(b('rework', t('wo.actions.rework'), 'rotate-ccw')); out.push(b('verify', t('wo.actions.verify'), 'clipboard-check', true)); }
@@ -119,7 +153,17 @@ function assetCard(app, wo, pos, site, eq) {
     <dt>${t('common.site')}</dt><dd><a href="#/sites/${site.id}">${site.code} · ${site.name}</a></dd>
     ${eq ? html`<dt>${t('qr.assetId')}</dt><dd><a class="mono" href="#/units/${eq.id}">${eq.assetCode || eq.serial}</a> ${statusBadge(app, eq.status)}</dd>
     <dt>${t('common.model')}</dt><dd>${m ? `${m.manufacturer} ${m.model}` : '—'}</dd><dt>${t('common.serial')}</dt><dd class="mono small">${eq.serial}</dd>
-    <dt>${t('wo.warranty')}</dt><dd>${eq.warrantyEnd ? i18n.date(eq.warrantyEnd) : '—'} ${w ? pill(t(`life.warranty.${w}`), w === 'active' ? 'ok' : w === 'expiring' ? 'warn' : 'neutral') : ''}</dd>` : html`<dt>${t('profile.unit')}</dt><dd class="muted">—</dd>`}</dl>` });
+    <dt>${t('wo.warranty')}</dt><dd>${eq.warrantyEnd ? i18n.date(eq.warrantyEnd) : '—'} ${w ? pill(t(`life.warranty.${w}`), w === 'active' ? 'ok' : w === 'expiring' ? 'warn' : 'neutral') : ''}</dd>` : html`<dt>${t('profile.unit')}</dt><dd class="muted">—</dd>`}</dl>
+    ${eq ? unitHistory(app, wo, eq) : ''}` });
+}
+
+// Last 3 other WOs on this unit and its documents (V2.11).
+function unitHistory(app, wo, eq) {
+  const { t, repo, i18n } = app;
+  const prev = repo.where('workOrders', (w) => w.equipmentId === eq.id && w.id !== wo.id).sort((a, b) => b.reportedAt.localeCompare(a.reportedAt)).slice(0, 3);
+  const docs = docsOf(repo, 'equipment', eq.id).length;
+  return html`<h3 class="sub-h">${t('wb.unitHistory')}</h3>${prev.length ? html`<ul class="mini-list">${prev.map((w) => html`<li><a class="mono" href="#/work-orders/${w.id}">${w.number}</a><span class="muted small">${w.title}</span><span class="small nowrap">${i18n.date(w.reportedAt)}</span></li>`)}</ul>` : html`<p class="muted small">${t('wb.noHistory')}</p>`}
+    <a class="small" href="#/units/${eq.id}?tab=documents">${icon('file-text', 14)} ${t('wb.unitDocs', { n: docs })}</a>`;
 }
 
 function partsCard(app, wo, active) {
@@ -268,6 +312,7 @@ function partOptions(app, wo, label) {
 }
 
 export const actions = {
+  ...timerActions,
   async assign(app, el) {
     const { t, repo } = app;
     const wo = get(app, el);
@@ -341,7 +386,12 @@ export const actions = {
   },
   async complete(app, el) {
     const { t, repo } = app;
-    const wo = get(app, el);
+    let wo = get(app, el);
+    if (wo.timers?.[app.user.id]) {
+      app.toast(t('wb.stopFirst'));
+      if (!(await stopTimer(app, wo.id))) return;
+      wo = repo.get('workOrders', wo.id);
+    }
     const eq = wo.equipmentId && repo.get('equipment', wo.equipmentId);
     const fields = [{ name: 'completionNote', label: t('wo.completionNote'), type: 'textarea', required: true, help: t('wo.completionHelp') }];
     if (eq && eq.status !== 'operational') fields.push({ name: 'restore', label: t('wo.restore'), type: 'select', value: 'yes', options: [{ value: 'yes', label: t('common.yes') }, { value: 'no', label: t('common.no') }] });

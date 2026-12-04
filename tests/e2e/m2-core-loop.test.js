@@ -51,7 +51,7 @@ test('scenarios 1–3 and 7: report → assign → permit → diagnose → parts
   // 1. Employee scans the inverter label and reports the fault.
   await asUser(page, 'usr_e1', 'Марија Трајковска');
   await go(page, `#/q/${inv.id}`, `h1:text-is("${inv.code}")`);
-  await page.click('a:has-text("Report fault")');
+  await page.click('#main a:has-text("Report fault")');
   await page.waitForSelector('#fault-form');
   assert.equal(await page.inputValue('#fr-inv'), inv.id);
   assert.equal(await page.isVisible('#fr-assignee'), false, 'employees cannot create the WO at report time');

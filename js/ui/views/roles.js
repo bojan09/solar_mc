@@ -16,12 +16,22 @@ export function render(app) {
     const locked = !edit || roles[r]?.locked;
     return html`<td class="cell-check"><input type="checkbox" id="rc-${r}-${c}" data-change="roleCap" data-role="${r}" data-cap="${c}" ${on ? 'checked' : ''} ${locked ? 'disabled' : ''} aria-label="${t(`role.${r}`)}: ${t(`perm.caps.${c}`)}"></td>`;
   })}</tr>`)}`);
+  // V2.11: field mode row — simplified menu and My work as home.
+  const fieldRow = html`<tr class="group"><th colspan="${ROLE_IDS.length + 1}" scope="colgroup">${t('wb.fieldMode')}</th></tr><tr><th scope="row">${t('wb.fieldModeRow')}<br><span class="muted small">${t('wb.fieldModeHelp')}</span></th>${ROLE_IDS.map((r) => {
+    const locked = !edit || roles[r]?.locked;
+    return html`<td class="cell-check"><input type="checkbox" id="rf-${r}" data-change="roleField" data-role="${r}" ${roles[r]?.field ? 'checked' : ''} ${locked ? 'disabled' : ''} aria-label="${t(`role.${r}`)}: ${t('wb.fieldModeRow')}"></td>`;
+  })}</tr>`;
   return html`<nav class="crumbs" aria-label="${t('common.breadcrumb')}"><a href="#/employees">${t('nav.employees')}</a>${icon('chevron-right', 12)}<span aria-current="page">${t('nav.roles')}</span></nav>
   <div class="page-head"><div><h1>${t('nav.roles')}</h1><div class="sub">${t(edit ? 'perm.sub' : 'perm.subReadOnly')}</div></div></div>
-  <section class="card flush"><div class="table-wrap"><table class="dt perm matrix"><thead>${head}</thead><tbody>${body}</tbody></table></div></section>`;
+  <section class="card flush"><div class="table-wrap"><table class="dt perm matrix"><thead>${head}</thead><tbody>${fieldRow}${body}</tbody></table></div></section>`;
 }
 
 export const actions = {
+  roleField(app, el) {
+    const r = app.run('role.setField', { roleId: el.dataset.role, field: el.checked });
+    if (r.ok) app.toast(app.t('perm.saved'));
+    else app.renderMain();
+  },
   roleCap(app, el) {
     const r = app.run('role.setCap', { roleId: el.dataset.role, cap: el.dataset.cap, granted: el.checked });
     if (r.ok) app.toast(app.t('perm.saved'));

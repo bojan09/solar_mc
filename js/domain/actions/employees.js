@@ -191,4 +191,24 @@ export const roleSetCap = {
   },
 };
 
+// Field mode (V2.11): the role's users get the simplified menu and My work as home. Admin is locked.
+export const roleSetField = {
+  cap: 'manageRoles',
+  validate(ctx, { roleId, field }) {
+    const role = ctx.settings.roles?.[roleId];
+    if (!role) return 'invalid_role';
+    if (role.locked) return 'role_locked';
+    return !!role.field === !!field ? 'no_change' : null;
+  },
+  apply(ctx, { roleId, field }) {
+    const roles = structuredClone(ctx.settings.roles);
+    roles[roleId].field = !!field;
+    const org = { ...ctx.org, settings: { ...ctx.settings, roles }, updatedAt: ctx.now, updatedBy: ctx.actor.id };
+    return {
+      writes: [{ collection: 'orgs', record: org }], entityType: 'role', entityId: roleId, before: { field: !field }, after: { field: !!field },
+      summary: { key: field ? 'audit.role.fieldOn' : 'audit.role.fieldOff', params: { role: { t: `role.${roleId}` } } },
+    };
+  },
+};
+
 export { can };

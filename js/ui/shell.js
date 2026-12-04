@@ -5,7 +5,8 @@ import { loginHtml } from './login.js';
 import { session } from './session.js';
 import { PIN_RE } from '../domain/auth.js';
 import { rules } from '../core/validate.js';
-import { ROUTES, NAV, BOTTOM } from './routes.js';
+import { ROUTES, NAV, BOTTOM, BOTTOM_FIELD, FIELD_NAV } from './routes.js';
+import { isFieldRole } from '../domain/workbench.js';
 import { toast, formDialog, confirmDialog } from './overlay.js';
 import { prefs } from './prefs.js';
 
@@ -204,16 +205,23 @@ export function startShell(app) {
   renderShell();
 }
 
+// Field roles (V2.11): one short group in work order, My work first.
+function fieldNav(app) {
+  const all = NAV.flatMap((g) => g.items);
+  return [{ group: 'field', items: FIELD_NAV.map((k) => all.find((it) => it.key === k)).filter((it) => it && (!it.cap || app.can(it.cap))) }];
+}
+
 function shellHtml(app) {
   const { t } = app;
   const u = app.user;
+  const field = isFieldRole(app.settings(), u.role);
   const initials = u.name.split(' ').map((s) => s[0]).join('').slice(0, 2);
   const theme = document.documentElement.dataset.theme;
   return html`<div class="app" data-nav-open="false">
   <button class="skip-link" type="button" data-action="skip">${t('nav.skip')}</button>
   <aside class="sidebar" aria-label="${t('nav.main')}">
     <a class="brand" href="#/" aria-label="SolarOps — ${t('nav.dashboard')}">${icon('sun', 26, 'logo')}<span>SolarOps</span></a>
-    <nav>${NAV.map((g) => ({ ...g, items: g.items.filter((it) => !it.cap || app.can(it.cap)) })).filter((g) => g.items.length).map((g) => html`<div class="nav-group"><div class="nav-group-label">${t(`nav.group.${g.group}`)}</div>${g.items.map((it) =>
+    <nav>${(field ? fieldNav(app) : NAV.map((g) => ({ ...g, items: g.items.filter((it) => (!it.cap || app.can(it.cap)) && !it.fieldOnly) }))).filter((g) => g.items.length).map((g) => html`<div class="nav-group"><div class="nav-group-label">${t(`nav.group.${g.group}`)}</div>${g.items.map((it) =>
       html`<a class="nav-item" href="${it.href}" data-nav="${it.key}">${icon(it.icon, 18)}<span>${t(`nav.${it.key}`)}</span></a>`)}</div>`)}</nav>
     <div class="sidebar-foot">SolarOps V2 · ${t('app.prototype')}</div>
   </aside>
@@ -252,7 +260,7 @@ function shellHtml(app) {
     </header>
     <main id="main" class="main" tabindex="-1"></main>
   </div>
-  <nav class="bottomnav" aria-label="${t('nav.mobile')}">${BOTTOM.map((b) => (b.action
+  <nav class="bottomnav" aria-label="${t('nav.mobile')}">${(field ? BOTTOM_FIELD : BOTTOM).filter((b) => !b.cap || app.can(b.cap)).map((b) => (b.action
     ? html`<button type="button" data-action="${b.action}">${icon(b.icon, 22)}<span>${t(`nav.${b.key}`)}</span></button>`
     : html`<a href="${b.href}" data-nav="${b.nav || b.key}">${icon(b.icon, 22)}<span>${t(`nav.${b.key}`)}</span></a>`))}</nav>
 </div>`;

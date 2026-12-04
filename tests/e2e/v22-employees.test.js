@@ -36,7 +36,9 @@ test('module access: technician menu hides purchasing, employees and activity; U
   const { page, ctx, errors } = await open('usr_e1');
   const keys = await navKeys(page);
   for (const k of ['suppliers', 'purchaseOrders', 'employees', 'roles', 'activity']) assert.equal(keys.includes(k), false, k);
-  for (const k of ['workOrders', 'pm', 'inspections', 'inventory']) assert.ok(keys.includes(k), k);
+  // V2.11: technicians are a field role — a short menu (other pages stay reachable by link).
+  for (const k of ['myWork', 'workOrders', 'inspections', 'equipment', 'scan', 'report']) assert.ok(keys.includes(k), k);
+  for (const k of ['pm', 'inventory']) assert.equal(keys.includes(k), false, k);
   for (const h of ['#/suppliers', '#/purchase-orders', '#/employees', '#/roles', '#/activity']) {
     await go(page, h, '.empty-state[role="alert"]');
     assert.match(await page.textContent('main'), /No access/, h);
@@ -102,6 +104,8 @@ test('role matrix change applies at once: granting "View activity log" to techni
   assert.equal(await page.isDisabled('#rc-admin-viewAudit'), true, 'admin column locked');
   await page.check('#rc-technician-viewAudit');
   await toast(page, 'Permission updated');
+  await page.uncheck('#rf-technician'); // full menu (field mode shows a fixed short list)
+  await page.waitForFunction(() => window.__app.repo.all('orgs')[0].settings.roles.technician.field === false);
   await switchUser(page, 'usr_e1', 'Марија Трајковска');
   assert.ok((await navKeys(page)).includes('activity'));
   await go(page, '#/activity', 'select');

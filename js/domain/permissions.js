@@ -16,7 +16,7 @@ export const DEFAULT_ROLES = {
   management: { caps: ['view', 'reportFault', 'approveEquipment', 'viewPurchasing', 'viewEmployees', 'viewAudit'] },
   maintenance_manager: { caps: [...TECH, 'manageCatalog', 'importData', 'directEquipment', 'approveEquipment', 'assignWO', 'cancelWO', 'verifyWO', 'managePlans', 'uploadDocs', 'replaceAttachments', 'viewPurchasing', 'viewEmployees', 'viewAudit'] },
   maintenance_coordinator: { caps: [...TECH, 'assignWO', 'verifyWO', 'managePlans', 'uploadDocs', 'viewPurchasing', 'viewEmployees'] },
-  technician: { caps: TECH },
+  technician: { caps: TECH, field: true },
   warehouse_manager: { caps: ['view', 'reportFault', 'importData', 'manageInventory', 'viewPurchasing', 'managePOs', 'uploadDocs', 'uploadPhotos'] },
   viewer: { caps: ['view'] },
 };

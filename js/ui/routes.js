@@ -39,10 +39,12 @@ import * as warehouse from './views/warehouse.js';
 import * as faults from './views/faults.js';
 import * as faultNew from './views/faultNew.js';
 import * as fault from './views/fault.js';
+import * as my from './views/my.js';
 import * as notfound from './views/notfound.js';
 
 export const ROUTES = [
   { path: '/', view: dashboard, nav: 'dashboard' },
+  { path: '/my', view: my, nav: 'myWork' },
   { path: '/sites', view: sites, nav: 'sites' },
   { path: '/sites/:id', view: site, nav: 'sites' },
   { path: '/blocks/:id', view: block, nav: 'sites' },
@@ -90,16 +92,27 @@ export const ROUTES = [
 export const NAV = [
   { group: 'overview', items: [{ key: 'dashboard', href: '#/', icon: 'layout-dashboard' }] },
   { group: 'assets', items: [{ key: 'sites', href: '#/sites', icon: 'map-pin' }, { key: 'equipment', href: '#/equipment', icon: 'cpu' }, { key: 'scan', href: '#/scan', icon: 'qr-code' }, { key: 'qrLabels', href: '#/qr', icon: 'printer', cap: 'editRecords' }, { key: 'imports', href: '#/imports', icon: 'upload', cap: 'importData' }] },
-  { group: 'maintenance', items: [{ key: 'workOrders', href: '#/work-orders', icon: 'wrench' }, { key: 'faults', href: '#/faults', icon: 'alert-triangle' }, { key: 'pm', href: '#/maintenance', icon: 'calendar-check' }, { key: 'inspections', href: '#/inspections', icon: 'clipboard-list' }, { key: 'approvals', href: '#/approvals', icon: 'user-check' }] },
+  { group: 'maintenance', items: [{ key: 'myWork', href: '#/my', icon: 'clipboard-check', cap: 'updateWO' }, { key: 'workOrders', href: '#/work-orders', icon: 'wrench' }, { key: 'faults', href: '#/faults', icon: 'alert-triangle' }, { key: 'report', href: '#/faults/new', icon: 'plus-circle', cap: 'reportFault', fieldOnly: true }, { key: 'pm', href: '#/maintenance', icon: 'calendar-check' }, { key: 'inspections', href: '#/inspections', icon: 'clipboard-list' }, { key: 'approvals', href: '#/approvals', icon: 'user-check' }] },
   { group: 'supply', items: [{ key: 'inventory', href: '#/inventory', icon: 'package' }, { key: 'suppliers', href: '#/suppliers', icon: 'truck', cap: 'viewPurchasing' }, { key: 'purchaseOrders', href: '#/purchase-orders', icon: 'shopping-cart', cap: 'viewPurchasing' }] },
   { group: 'insights', items: [{ key: 'activity', href: '#/activity', icon: 'activity', cap: 'viewAudit' }] },
   { group: 'administration', items: [{ key: 'employees', href: '#/employees', icon: 'user', cap: 'viewEmployees' }, { key: 'roles', href: '#/roles', icon: 'shield-check', cap: 'viewEmployees' }] },
 ];
 
+// Field roles (V2.11) see only these menu entries; other pages stay reachable by link.
+export const FIELD_NAV = ['myWork', 'workOrders', 'inspections', 'equipment', 'scan', 'report'];
+
+export const BOTTOM_FIELD = [
+  { key: 'myWork', href: '#/my', icon: 'clipboard-check', nav: 'myWork' },
+  { key: 'workOrders', href: '#/work-orders?filter=mine', icon: 'wrench', nav: 'workOrders' },
+  { key: 'scan', href: '#/scan', icon: 'qr-code' },
+  { key: 'report', href: '#/faults/new', icon: 'plus-circle', cap: 'reportFault' },
+  { key: 'more', action: 'openNav', icon: 'more-horizontal' },
+];
+
 export const BOTTOM = [
   { key: 'dashboard', href: '#/', icon: 'home' },
-  { key: 'myWork', href: '#/work-orders?filter=mine', icon: 'wrench', nav: 'workOrders' },
+  { key: 'myWork', href: '#/my', icon: 'clipboard-check', nav: 'myWork' },
   { key: 'scan', href: '#/scan', icon: 'qr-code' },
-  { key: 'report', href: '#/faults/new', icon: 'plus-circle' },
+  { key: 'report', href: '#/faults/new', icon: 'plus-circle', cap: 'reportFault' },
   { key: 'more', action: 'openNav', icon: 'more-horizontal' },
 ];

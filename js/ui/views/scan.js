@@ -3,6 +3,7 @@ import { icon } from '../icons.js';
 import { card } from '../components/cards.js';
 import { extractId, qrHash, resolveQr } from '../../domain/qr.js';
 import * as H from '../../domain/hierarchy.js';
+import { myActiveWoAt } from '../../domain/workbench.js';
 
 let stream = null;
 let raf = null;
@@ -16,8 +17,12 @@ if (typeof window !== 'undefined') window.addEventListener('hashchange', stop);
 
 function go(app, raw) {
   const id = extractId(raw);
-  if (!resolveQr(app.repo, id)) { app.toast(app.t('scan.notFound'), 'err'); return; }
+  const r = resolveQr(app.repo, id);
+  if (!r) { app.toast(app.t('scan.notFound'), 'err'); return; }
   stop();
+  // V2.11: a unit or position with my active WO opens that WO.
+  const wo = myActiveWoAt(app.repo, app.user?.id, r);
+  if (wo) { app.toast(app.t('wb.openedYourWo', { number: wo.number })); app.navigate(`#/work-orders/${wo.id}`); return; }
   app.navigate(qrHash(id));
 }
 

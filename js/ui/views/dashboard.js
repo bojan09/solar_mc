@@ -13,12 +13,16 @@ import { isOccOverdue, isOccDueSoon } from '../../domain/pm.js';
 import { FAULT_OPEN } from '../../domain/faults.js';
 import { warrantyState } from '../../domain/lifecycle.js';
 import { addDays, isoDate } from '../../core/dates.js';
+import { isFieldRole } from '../../domain/workbench.js';
+import * as my from './my.js';
 
 let siteFilter = '';
 const SEVERITY = { not_working: 0, out_of_service: 1, in_maintenance: 2 };
 const WEEK_MAX = 8;
 
-export const title = (app) => app.t('nav.dashboard');
+// Field roles (V2.11) land on My work instead of the company dashboard.
+const field = (app) => isFieldRole(app.settings(), app.user.role);
+export const title = (app) => (field(app) ? my.title(app) : app.t('nav.dashboard'));
 
 // Compact stat: keeps the .kpi / .kpi-value hooks, without the card weight of a tile.
 const stat = ({ label, value, href, tone, sub }) => {
@@ -32,6 +36,7 @@ const stat = ({ label, value, href, tone, sub }) => {
 // 2. Fleet health (totals + inverter status) beside This week (who does what in the next 7 days).
 // 3. Work orders and plants; recent activity last.
 export function render(app) {
+  if (field(app)) return my.render(app);
   const { repo, t, i18n } = app;
   const sites = H.childrenOf(repo, null);
   const root = sites.some((s) => s.id === siteFilter) ? siteFilter : null;
@@ -131,5 +136,6 @@ export function render(app) {
 }
 
 export const actions = {
+  ...my.actions,
   site(app, el) { siteFilter = el.value; app.renderMain(); },
 };
