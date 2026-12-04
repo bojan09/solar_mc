@@ -53,6 +53,8 @@ export function registerCoreActions(d) {
   d.register('doc.remove', docs.remove);
   d.register('doc.newVersion', docs.newVersion);
   d.register('doc.update', docs.update);
+  d.register('doc.link', docs.link);
+  d.register('doc.unlink', docs.unlink);
   d.register('wo.task', wo.task);
   d.register('wo.accept', wo.accept);
   d.register('wo.decline', wo.decline);

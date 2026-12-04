@@ -45,7 +45,12 @@ export function render(app, { id }) {
     : html`<dl class="dl"><dt>${t('docs.number')}</dt><dd>${d.number || '—'}</dd><dt>${t('docs.revision')}</dt><dd>${d.revision || '—'}</dd>
       <dt>${t('docs.validUntil')}</dt><dd>${d.validUntil ? i18n.date(d.validUntil) : '—'}</dd><dt>${t('docs.tags')}</dt><dd>${tags || '—'}</dd><dt>${t('docs.note')}</dt><dd>${d.note || '—'}</dd>
       <dt>${t('docs.access')}</dt><dd>${(d.roles || []).length ? d.roles.map((r) => t(`role.${r}`)).join(', ') : t('docs.everyone')}</dd></dl>`;
-  const owner = card({ title: t('docs.attachedTo'), icon: 'link', body: html`<p>${o.href ? html`<a href="${o.href}">${o.label}</a>` : o.label}</p><p class="muted small">${t(`docs.owners.${d.ownerType}`)}</p>` });
+  const links = d.links || [];
+  const owner = card({ title: t('docs.attachedTo'), icon: 'link', body: html`<p>${o.href ? html`<a href="${o.href}">${o.label}</a>` : o.label}</p><p class="muted small">${t(`docs.owners.${d.ownerType}`)}</p>
+    <h3 class="sub-h">${t('docs.linkedTo')}</h3>
+    ${links.length ? html`<ul class="plain-list">${links.map((l) => { const li = ownerInfo(app, l.type, l.id); return html`<li>${li.href ? html`<a href="${li.href}">${li.label}</a>` : li.label}
+      ${canEdit ? html` <button class="btn btn-sm btn-ghost btn-icon" type="button" data-action="docUnlink" data-id="${d.id}" data-type="${l.type}" data-target="${l.id}" aria-label="${t('docs.unlink')}: ${li.label}">${icon('x', 14)}</button>` : ''}</li>`; })}</ul>` : html`<p class="muted small">${t('docs.linkNone')}</p>`}
+    ${canEdit ? html`<button class="btn btn-sm" type="button" data-action="docLink" data-id="${d.id}">${icon('plus', 14)}${t('docs.linkAdd')}</button>` : ''}` });
   const canDel = app.can('delete');
   const versions = card({ title: t('docs.versions'), icon: 'history', flush: true, body: html`<div class="table-wrap"><table class="dt"><thead><tr><th>${t('docs.version')}</th><th>${t('docs.file')}</th><th>${t('docs.revision')}</th><th>${t('docs.uploaded')}</th><th class="num">${t('docs.size')}</th><th><span class="sr-only">${t('common.actions')}</span></th></tr></thead><tbody>
     ${series.map((v) => html`<tr class="${v.current !== false ? 'row-current' : ''}"><td>v${v.version || 1}${v.current !== false ? html` ${pill(t('docs.current'), 'ok')}` : ''}</td><td>${v.name}${v.versionNote ? html`<br><span class="muted small">${v.versionNote}</span>` : ''}</td><td>${v.revision || '—'}</td>
@@ -55,6 +60,22 @@ export function render(app, { id }) {
 }
 
 export const actions = {
+  async docLink(app, el) {
+    const { t, repo } = app;
+    const v = await app.form({ title: t('docs.linkAdd'), submitLabel: t('docs.linkAdd'), fields: [
+      { name: 'type', label: t('docs.linkType'), type: 'select', value: 'position', options: ['position', 'equipment'].map((x) => ({ value: x, label: t(`docs.linkTypes.${x}`) })) },
+      { name: 'code', label: t('docs.linkCode'), required: true }] });
+    if (!v) return;
+    const code = String(v.code).trim().toLowerCase();
+    const target = v.type === 'equipment' ? repo.all('equipment').find((e) => String(e.assetCode || '').toLowerCase() === code) : repo.all('positions').find((p) => String(p.code).toLowerCase() === code);
+    if (!target) { app.toast(t('docs.linkNotFound'), 'err'); return; }
+    const r = app.run('doc.link', { docId: el.dataset.id, ownerType: v.type, ownerId: target.id });
+    if (r.ok) app.toast(t('docs.linkAdded'));
+  },
+  docUnlink(app, el) {
+    const r = app.run('doc.unlink', { docId: el.dataset.id, ownerType: el.dataset.type, ownerId: el.dataset.target });
+    if (r.ok) app.toast(app.t('docs.linkRemoved'));
+  },
   async docVersionFile(app, el) {
     const { t } = app;
     const file = el.files?.[0];

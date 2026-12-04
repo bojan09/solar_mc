@@ -24,7 +24,9 @@ export const validDocFile = (dataUrl, name) => DOC_MIME.test(String(dataUrl)) ||
 export const canSee = (doc, user) => !!user && (user.role === 'admin' || !(doc.roles || []).length || doc.roles.includes(user.role));
 export const isCurrent = (d) => d.current !== false;
 
-export const docsOf = (repo, ownerType, ownerId) => repo.where('documents', (d) => d.ownerType === ownerType && d.ownerId === ownerId && isCurrent(d))
+// A document belongs to one owner and may be linked to more assets (V2.18); lists of any of them show it.
+export const isLinkedTo = (d, type, id) => (d.links || []).some((l) => l.type === type && l.id === id);
+export const docsOf = (repo, ownerType, ownerId) => repo.where('documents', (d) => ((d.ownerType === ownerType && d.ownerId === ownerId) || isLinkedTo(d, ownerType, ownerId)) && isCurrent(d))
   .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 export const visibleDocs = (docs, user) => docs.filter((d) => canSee(d, user));
 export const currentDocs = (repo, user) => repo.where('documents', (d) => isCurrent(d) && canSee(d, user));
@@ -48,6 +50,6 @@ export function normaliseDoc(d) {
     roles: d.roles ?? (RESTRICTED_DEFAULT[LEGACY_KINDS[d.kind] || d.kind] || []),
     seriesId: d.seriesId ?? d.id, version: d.version ?? 1, current: d.current ?? true,
     mime: d.mime || mimeOf(dataUrl), size: d.size ?? (dataUrl ? dataUrlBytes(dataUrl) : 0),
-    siteId: d.siteId ?? null,
+    siteId: d.siteId ?? null, links: d.links ?? [],
   };
 }

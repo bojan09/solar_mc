@@ -136,3 +136,43 @@ export const remove = {
     };
   },
 };
+
+// V2.18: link a document (the whole series) to further assets without moving it; versions keep the links.
+const label = (o, id) => (o && (o.assetCode || o.code || o.name || o.number)) || id;
+const sameLink = (a, b) => a.type === b.type && a.id === b.id;
+export const link = {
+  cap: 'uploadDocs',
+  validate(ctx, { docId, ownerType, ownerId }) {
+    const d = visible(ctx, docId);
+    if (!d) return 'not_found';
+    if (!owner(ctx.repo, ownerType, ownerId)) return 'not_found';
+    if ((d.ownerType === ownerType && d.ownerId === ownerId) || (d.links || []).some((l) => sameLink(l, { type: ownerType, id: ownerId }))) return 'already_linked';
+    return null;
+  },
+  apply(ctx, { docId, ownerType, ownerId }) {
+    const d = ctx.repo.get('documents', docId);
+    const links = [...(d.links || []), { type: ownerType, id: ownerId }];
+    return {
+      writes: seriesOf(ctx.repo, d).map((x) => ({ collection: 'documents', record: { ...x, links, updatedAt: ctx.now, updatedBy: ctx.actor.id } })),
+      ...docAudit(d, 'audit.doc.link', { target: label(owner(ctx.repo, ownerType, ownerId), ownerId) }),
+      ...where(ctx.repo, d.ownerType, d.ownerId), after: { links },
+    };
+  },
+};
+
+export const unlink = {
+  cap: 'uploadDocs',
+  validate(ctx, { docId, ownerType, ownerId }) {
+    const d = visible(ctx, docId);
+    if (!d) return 'not_found';
+    return (d.links || []).some((l) => sameLink(l, { type: ownerType, id: ownerId })) ? null : 'not_found';
+  },
+  apply(ctx, { docId, ownerType, ownerId }) {
+    const d = ctx.repo.get('documents', docId);
+    const links = (d.links || []).filter((l) => !sameLink(l, { type: ownerType, id: ownerId }));
+    return {
+      writes: seriesOf(ctx.repo, d).map((x) => ({ collection: 'documents', record: { ...x, links, updatedAt: ctx.now, updatedBy: ctx.actor.id } })),
+      ...docAudit(d, 'audit.doc.unlink', { target: label(owner(ctx.repo, ownerType, ownerId), ownerId) }), ...where(ctx.repo, d.ownerType, d.ownerId), after: { links },
+    };
+  },
+};

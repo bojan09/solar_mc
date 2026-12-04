@@ -1,0 +1,204 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { fixture, readyToComplete } from './fixture.js';
+import * as H from '../../js/domain/hierarchy.js';
+import { checkIntegrity, critical } from '../../js/domain/integrity.js';
+import { plantSummary } from '../../js/domain/plants.js';
+import { upstreamPath } from '../../js/domain/topology.js';
+import { lifecycleEvents } from '../../js/domain/lifecycle.js';
+import { partQty } from '../../js/domain/inventory.js';
+import { woCost } from '../../js/domain/workorders.js';
+import { docsOf, seriesOf } from '../../js/domain/documents.js';
+import { SYSTEM_ACTOR } from '../../js/domain/pm.js';
+
+const PDF = `data:application/pdf;base64,${Buffer.from('%PDF-1.4 test').toString('base64')}`;
+const ok = (r, msg) => assert.equal(r.ok, true, `${msg || ''} ${r.error || ''} ${JSON.stringify(r.details || '')}`.trim());
+const clean = (f, where) => assert.deepEqual(critical(checkIntegrity(f.repo)).slice(0, 3), [], `integrity after ${where}`);
+const audited = (f, action) => f.repo.all('audit').some((a) => a.action === action);
+const note = (f, event, userId) => f.repo.all('notifications').some((n) => n.event === event && n.userId === userId && n.id.startsWith('ntf_t'));
+
+test('integrity: the seed is clean', async () => {
+  const f = await fixture();
+  assert.deepEqual(checkIntegrity(f.repo), []);
+});
+
+test('workflow 1 · equipment registration: plant → block → inverter → MPPT → strings → panels', async () => {
+  const f = await fixture();
+  const { d, repo, admin, emp } = f;
+  assert.equal(d.dispatch('plant.create', { code: 'zz01', name: 'Test Plant', city: 'Скопје', lat: 42, lng: 21.4, commissionedAt: '2027-03-01', status: 'commissioning' }, emp).error, 'forbidden');
+  const site = d.dispatch('plant.create', { code: 'zz01', name: 'Test Plant', city: 'Скопје', lat: 42, lng: 21.4, commissionedAt: '2027-03-01', status: 'commissioning' }, admin).result.id;
+  assert.equal(repo.get('positions', site).code, 'ZZ01');
+  const blk = d.dispatch('position.create', { parentId: site, kind: 'block', name: 'Block A' }, admin).result.id;
+  const inv = d.dispatch('position.create', { parentId: blk, kind: 'inverter', name: 'Inverter 01', ratedKw: 110 }, admin).result.id;
+  assert.equal(d.dispatch('position.create', { parentId: site, kind: 'inverter', name: 'x' }, admin).error, 'invalid_child_kind', 'kinds are validated');
+  ok(d.dispatch('position.bulkDc', { inverterId: inv, mppts: 2, stringsPerMppt: 2, modulesPerString: 3 }, admin), 'DC structure');
+  assert.equal(plantSummary(repo, site).kinds.module, 12);
+  // Register and install the inverter, then a panel.
+  const unit = d.dispatch('equipment.register', { modelId: 'mdl_hua100', serial: 'ZZ-INV-001' }, admin).result.equipmentId;
+  ok(d.dispatch('equipment.install', { equipmentId: unit, positionId: inv, reason: 'Initial installation' }, admin), 'install inverter');
+  const panelPos = H.subtree(repo, inv).find((p) => p.kind === 'module');
+  const panel = d.dispatch('equipment.register', { modelId: 'mdl_ja550', serial: 'ZZ-MOD-001' }, admin).result.equipmentId;
+  ok(d.dispatch('equipment.install', { equipmentId: panel, positionId: panelPos.id, reason: 'Initial installation' }, admin), 'install panel');
+  assert.equal(H.currentEquipment(repo, inv).id, unit);
+  assert.equal(H.siteOf(repo, panelPos.id).id, site, 'every asset belongs to its plant');
+  assert.equal(upstreamPath(repo, panelPos.id).at(-1).position.id, inv, 'electrical path from panel reaches the inverter');
+  assert.ok(repo.get('equipment', unit).assetCode && repo.get('equipment', unit).assetCode !== repo.get('equipment', panel).assetCode, 'permanent unique asset IDs');
+  assert.ok(audited(f, 'plant.create') && audited(f, 'equipment.install'));
+  clean(f, 'registration');
+});
+
+test('workflow 2 · corrective maintenance: fault → work order → assignment → repair → parts → verification → closure', async () => {
+  const f = await fixture({ settings: { requirePermit: true } });
+  const { d, repo, admin, emp } = f;
+  const q0 = partQty(repo, 'part_test_fan');
+  const fr = d.dispatch('fault.report', { positionId: f.inv.id, title: 'Fan failure', description: 'Loud noise, derating', severity: 'major', category: 'mechanical' }, emp);
+  ok(fr, 'report fault');
+  assert.ok(note(f, 'fault.reported', 'usr_admin'), 'dispatchers hear about the fault');
+  const wo = d.dispatch('fault.createWo', { faultIds: [fr.result.id], assigneeId: emp.id }, admin);
+  ok(wo, 'work order from fault');
+  const woId = wo.result.id;
+  assert.ok(note(f, 'wo.assigned', emp.id), 'technician is told');
+  ok(d.dispatch('wo.accept', { woId }, emp), 'accept');
+  for (const item of ['ppe', 'isolation_ac', 'isolation_dc', 'loto', 'voltage_absent', 'area_secured']) ok(d.dispatch('wo.permit', { woId, item, done: true }, emp), item);
+  ok(d.dispatch('wo.transition', { woId, to: 'in_progress' }, emp), 'start');
+  ok(d.dispatch('wo.update', { woId, changes: { problemCode: 'P11', causeCode: 'C01', remedyCode: 'R01', findings: 'Fan bearing worn; fan replaced.' } }, emp), 'codes');
+  ok(d.dispatch('wo.addLabour', { woId, userId: emp.id, hours: 2 }, emp), 'labour');
+  ok(d.dispatch('wo.issuePart', { woId, partId: 'part_test_fan', qty: 1 }, emp), 'part');
+  assert.equal(partQty(repo, 'part_test_fan'), q0 - 1, 'inventory consumption updates stock');
+  ok(d.dispatch('wo.transition', { woId, to: 'completed', completionNote: 'Fan replaced; ran 30 min test, temperatures normal.' }, emp), 'complete');
+  assert.ok(note(f, 'wo.completed', 'usr_admin'));
+  ok(d.dispatch('wo.verify', { woId, note: 'Checked on site.' }, admin), 'verify');
+  const w = repo.get('workOrders', woId);
+  assert.deepEqual([w.status, w.verifiedBy], ['closed', admin.id]);
+  assert.ok(note(f, 'wo.closed', emp.id));
+  assert.equal(repo.get('faults', fr.result.id).status, 'resolved', 'the fault closes with its work order');
+  const c = woCost(repo, woId);
+  assert.ok(c.labour > 0 && c.part > 0 && c.total === c.labour + c.part);
+  const trail = repo.all('audit').filter((a) => a.entityId === woId).map((a) => a.action);
+  assert.ok(['wo.create', 'wo.accept', 'wo.transition', 'wo.issuePart', 'wo.addLabour', 'wo.verify'].every((a) => trail.includes(a)), trail.join(','));
+  assert.equal(w.equipmentId, H.currentEquipment(repo, f.inv.id).id, 'work order references its asset');
+  clean(f, 'corrective maintenance');
+});
+
+test('workflow 3 · preventive maintenance: plan → schedule → notification → work order → inspection → completion → history', async () => {
+  const f = await fixture();
+  const { d, repo, admin, emp } = f;
+  const tpl = d.dispatch('pmTemplate.create', { name: 'Thermography', targetKind: 'inverter', interval: { n: 6, unit: 'month' }, tasks: ['Thermal image of AC terminals', 'Check torque marks'], estHours: 1.5 }, admin);
+  ok(tpl, 'plan');
+  ok(d.dispatch('pm.apply', { templateId: tpl.result.id, positionIds: [f.inv.id], anchorDate: '2026-12-05' }, admin), 'schedule');
+  ok(d.dispatch('pm.evaluate', {}, SYSTEM_ACTOR(admin.orgId)), 'evaluate');
+  const occ = repo.where('pmOccurrences', (o) => o.templateId === tpl.result.id)[0];
+  assert.ok(occ.workOrderId, 'a work order is issued inside the lead window');
+  assert.ok(note(f, 'pm.woCreated', 'usr_admin'), 'dispatchers are notified');
+  const woId = occ.workOrderId;
+  ok(d.dispatch('wo.assign', { woId, assigneeId: emp.id }, admin), 'assign');
+  ok(d.dispatch('wo.accept', { woId }, emp), 'accept');
+  for (const item of ['ppe', 'isolation_ac', 'isolation_dc', 'loto', 'voltage_absent', 'area_secured']) d.dispatch('wo.permit', { woId, item, done: true }, emp);
+  ok(d.dispatch('wo.transition', { woId, to: 'in_progress' }, emp), 'start');
+  for (const t of repo.get('workOrders', woId).tasks) ok(d.dispatch('wo.task', { woId, taskId: t.id, done: true }, emp), 'task');
+  ok(d.dispatch('wo.addLabour', { woId, userId: emp.id, hours: 1.5 }, emp), 'labour');
+  ok(d.dispatch('wo.transition', { woId, to: 'completed', completionNote: 'Thermography done on all terminals, no hot spots found.' }, emp), 'complete');
+  assert.equal(repo.get('pmOccurrences', occ.id).status, 'done', 'history: the occurrence is settled');
+  // An inspection on the same position follows the usual cycle and notifies the reviewer.
+  const insTpl = repo.all('inspectionTemplates').find((x) => x.targetKind === 'inverter' && x.active);
+  const ins = d.dispatch('inspection.create', { templateId: insTpl.id, positionId: f.inv.id, assigneeId: emp.id, dueDate: '2026-12-10' }, admin);
+  ok(ins, 'inspection');
+  assert.ok(note(f, 'inspection.assigned', emp.id));
+  for (const it of repo.get('inspections', ins.result.id).items) d.dispatch('inspection.answer', { inspectionId: ins.result.id, itemId: it.id, result: 'pass' }, emp);
+  ok(d.dispatch('inspection.submit', { inspectionId: ins.result.id }, emp), 'submit');
+  assert.ok(note(f, 'inspection.submitted', 'usr_admin'));
+  ok(d.dispatch('inspection.review', { inspectionId: ins.result.id, note: 'OK' }, admin), 'review');
+  assert.ok(audited(f, 'pm.evaluate') && audited(f, 'inspection.review'));
+  clean(f, 'preventive maintenance');
+});
+
+test('workflow 4 · replacement: failure → replacement record → new unit → connections intact → history preserved', async () => {
+  const f = await fixture();
+  const { d, repo, admin, emp } = f;
+  const old = H.currentEquipment(repo, f.inv.id);
+  const connections = repo.where('connections', (c) => !c.to && (c.fromId === f.inv.id || c.toId === f.inv.id)).map((c) => c.id).sort();
+  const woId = d.dispatch('wo.create', { positionId: f.inv.id, title: 'Inverter IGBT failure', description: 'Offline' }, emp).result.id;
+  const r = d.dispatch('equipment.replace', { positionId: f.inv.id, modelId: old.modelId, serial: 'ZZ-REPL-001', disposition: 'rma', reason: 'IGBT failure', woId, cost: 310000 }, admin);
+  ok(r, 'replace');
+  const fresh = H.currentEquipment(repo, f.inv.id);
+  assert.notEqual(fresh.id, old.id);
+  assert.ok(repo.get('equipment', old.id), 'the old unit is kept');
+  assert.equal(repo.get('equipment', old.id).lifecycle, 'rma');
+  assert.equal(H.currentPosition(repo, old.id), null, 'the old unit no longer sits in the position');
+  assert.deepEqual(repo.where('connections', (c) => !c.to && (c.fromId === f.inv.id || c.toId === f.inv.id)).map((c) => c.id).sort(), connections, 'electrical connections stay with the position');
+  assert.equal(repo.where('installations', (i) => i.equipmentId === old.id && i.to).length >= 1, true, 'the old installation is closed, not deleted');
+  assert.ok(lifecycleEvents(repo, old.id).length && lifecycleEvents(repo, fresh.id).length, 'both units have a history');
+  assert.ok(woCost(repo, woId).replacement === 310000, 'replacement cost lands on the work order');
+  assert.ok(audited(f, 'equipment.replace'));
+  clean(f, 'replacement');
+});
+
+test('workflow 5 · inventory: part → receipt → reservation → consumption → stock and alerts', async () => {
+  const f = await fixture();
+  const { d, repo, admin, emp } = f;
+  const part = d.dispatch('part.create', { partNumber: 'ZZ-FAN-1', name: 'Workflow fan', category: 'fans', unitCost: 5000, minQty: 2, supplierId: 'sup_sts' }, admin);
+  ok(part, 'part');
+  const pid = part.result.id;
+  const po = d.dispatch('po.create', { supplierId: 'sup_sts', expectedDate: '2026-12-20' }, admin).result.id;
+  ok(d.dispatch('po.update', { poId: po, changes: { lines: [{ partId: pid, qty: 4, unitPrice: 4800 }] } }, admin), 'lines');
+  ok(d.dispatch('po.order', { poId: po }, admin), 'order');
+  assert.equal(partQty(repo, pid), 0);
+  ok(d.dispatch('po.receive', { poId: po, lines: [{ partId: pid, qty: 4 }] }, admin), 'receipt');
+  assert.equal(partQty(repo, pid), 4, 'receipt updates stock');
+  const wo = d.dispatch('wo.create', { positionId: f.inv.id, title: 'Fan swap', description: 'x' }, emp).result.id;
+  d.dispatch('wo.assign', { woId: wo, assigneeId: emp.id }, admin);
+  d.dispatch('wo.accept', { woId: wo }, emp);
+  assert.equal(d.dispatch('wo.requireParts', { woId: wo, parts: [{ partId: pid, qty: 2 }] }, admin).ok, true, 'reservation');
+  for (const item of ['ppe', 'isolation_ac', 'isolation_dc', 'loto', 'voltage_absent', 'area_secured']) d.dispatch('wo.permit', { woId: wo, item, done: true }, emp);
+  d.dispatch('wo.transition', { woId: wo, to: 'in_progress' }, emp);
+  ok(d.dispatch('wo.issuePart', { woId: wo, partId: pid, qty: 3 }, emp), 'consume');
+  assert.equal(partQty(repo, pid), 1);
+  assert.ok(note(f, 'stock.low', 'usr_admin'), 'falling to the minimum raises one low-stock alert');
+  assert.equal(d.dispatch('wo.issuePart', { woId: wo, partId: pid, qty: 5 }, emp).error, 'insufficient_stock');
+  assert.equal(partQty(repo, pid), 1, 'a refused issue changes nothing');
+  assert.ok(woCost(repo, wo).part === 3 * 5000);
+  clean(f, 'inventory');
+});
+
+test('workflow 6 · plant overview: plant → block → inverter → MPPT → string → panel', async () => {
+  const f = await fixture();
+  const { repo } = f;
+  const site = repo.all('positions').find((p) => p.kind === 'site' && p.code === 'SK01');
+  const block = H.childrenOf(repo, site.id).find((p) => p.kind === 'block');
+  const inv = H.childrenOf(repo, block.id).find((p) => p.kind === 'inverter');
+  const mppt = H.childrenOf(repo, inv.id).find((p) => p.kind === 'mppt');
+  const str = H.childrenOf(repo, mppt.id).find((p) => p.kind === 'string');
+  const mod = H.childrenOf(repo, str.id).find((p) => p.kind === 'module');
+  assert.ok(mppt && str && mod, 'each level has children');
+  assert.deepEqual(H.positionPath(repo, mod.id).map((p) => p.kind), ['site', 'block', 'inverter', 'mppt', 'string', 'module']);
+  const eq = H.currentEquipment(repo, mod.id);
+  assert.ok(eq?.assetCode, 'the panel has its own profile');
+  assert.ok(upstreamPath(repo, mod.id).some((s) => s.position.id === inv.id), 'the electrical path passes through the inverter');
+});
+
+test('workflow 7 · visual documents: upload → link to several assets → replace keeps links and history', async () => {
+  const f = await fixture();
+  const { d, repo, admin, emp } = f;
+  const site = repo.all('positions').find((p) => p.kind === 'site' && p.code === 'SK01');
+  const unit = H.currentEquipment(repo, f.inv.id);
+  const connections = repo.all('connections').length;
+  const up = d.dispatch('doc.upload', { ownerType: 'position', ownerId: site.id, kind: 'layout', name: 'Plant layout.pdf', dataUrl: PDF, revision: 'A' }, admin);
+  ok(up, 'upload');
+  const id = up.result.id;
+  ok(d.dispatch('doc.link', { docId: id, ownerType: 'position', ownerId: f.inv.id }, admin), 'link position');
+  ok(d.dispatch('doc.link', { docId: id, ownerType: 'equipment', ownerId: unit.id }, admin), 'link unit');
+  assert.equal(d.dispatch('doc.link', { docId: id, ownerType: 'equipment', ownerId: unit.id }, admin).error, 'already_linked');
+  assert.equal(d.dispatch('doc.link', { docId: id, ownerType: 'position', ownerId: 'nope' }, admin).error, 'not_found');
+  assert.equal(d.dispatch('doc.link', { docId: id, ownerType: 'position', ownerId: f.inv.id }, emp).error, 'forbidden');
+  for (const [t, o] of [['position', site.id], ['position', f.inv.id], ['equipment', unit.id]]) assert.ok(docsOf(repo, t, o).some((x) => x.seriesId === id), `listed under ${t}`);
+  const v2 = d.dispatch('doc.newVersion', { docId: id, name: 'Plant layout B.pdf', dataUrl: PDF, revision: 'B', note: 'Updated' }, admin);
+  ok(v2, 'replace');
+  assert.equal(seriesOf(repo, repo.get('documents', id)).length, 2, 'history kept');
+  assert.equal(docsOf(repo, 'equipment', unit.id).find((x) => x.seriesId === id).id, v2.result.id, 'the unit now lists the new version');
+  assert.equal(repo.get('documents', v2.result.id).links.length, 2, 'links survive the replacement');
+  assert.equal(repo.all('connections').length, connections, 'visuals never touch the electrical topology');
+  ok(d.dispatch('doc.unlink', { docId: id, ownerType: 'equipment', ownerId: unit.id }, admin), 'unlink');
+  assert.ok(!docsOf(repo, 'equipment', unit.id).some((x) => x.seriesId === id));
+  assert.ok(audited(f, 'doc.link') && audited(f, 'doc.unlink'));
+  clean(f, 'documents');
+});
