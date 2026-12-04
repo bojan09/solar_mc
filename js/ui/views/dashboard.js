@@ -1,20 +1,36 @@
 import { html } from '../html.js';
+import { icon } from '../icons.js';
 import * as H from '../../domain/hierarchy.js';
-import { kpiTile, card } from '../components/cards.js';
-import { statusBadge, statusBar, orderedCounts } from '../components/badge.js';
-import { statusPanel } from '../components/statusPanel.js';
+import { card } from '../components/cards.js';
+import { statusBadge, statusBar, orderedCounts, statusInfo } from '../components/badge.js';
 import { woStatusBadge, priorityBadge } from '../components/woBadges.js';
+import { person } from '../components/person.js';
 import { auditTimeline, hrefFor, byAtDesc } from './common.js';
+import { calendarItems } from './pmCalendar.js';
 import { ACTIVE, isOverdue } from '../../domain/workorders.js';
 import { isLowStock } from '../../domain/inventory.js';
 import { isOccOverdue, isOccDueSoon } from '../../domain/pm.js';
+import { FAULT_OPEN } from '../../domain/faults.js';
 import { warrantyState } from '../../domain/lifecycle.js';
+import { addDays, isoDate } from '../../core/dates.js';
 
 let siteFilter = '';
 const SEVERITY = { not_working: 0, out_of_service: 1, in_maintenance: 2 };
+const WEEK_MAX = 8;
 
 export const title = (app) => app.t('nav.dashboard');
 
+// Compact stat: keeps the .kpi / .kpi-value hooks, without the card weight of a tile.
+const stat = ({ label, value, href, tone, sub }) => {
+  const body = html`<span class="kpi-label">${label}</span><span class="kpi-value">${value}</span>${sub ? html`<span class="kpi-sub">${sub}</span>` : ''}`;
+  const cls = `kpi kpi-compact${tone ? ` tone-${tone}` : ''}`;
+  return href ? html`<a class="${cls}" href="${href}">${body}</a>` : html`<div class="${cls}">${body}</div>`;
+};
+
+// Dashboard in three tiers (UI review after V2.8):
+// 1. Needs attention now — only non-zero action items, most severe first.
+// 2. Fleet health (totals + inverter status) beside This week (who does what in the next 7 days).
+// 3. Work orders and plants; recent activity last.
 export function render(app) {
   const { repo, t, i18n } = app;
   const sites = H.childrenOf(repo, null);
@@ -26,81 +42,92 @@ export function render(app) {
   const sq = root ? `&site=${root}` : '';
   const n = (v) => i18n.num(v);
   const today = app.clock.todayIso();
-  const wos = repo.where('workOrders', (w) => !root || w.siteId === root);
-  const active = wos.filter((w) => ACTIVE.includes(w.status));
-  const newFaults = repo.where('faults', (f) => f.status === 'new' && (!root || f.siteId === root)).length;
-  const overdue = active.filter((w) => isOverdue(w, today));
-  const unassigned = active.filter((w) => w.status === 'open');
-  const pending = repo.where('approvals', (a) => a.status === 'pending' && (!root || a.siteId === root));
-  const low = repo.all('parts').filter((p) => isLowStock(repo, p));
-  const occs = repo.where('pmOccurrences', (o) => !root || o.siteId === root);
-  const pmDue = occs.filter((o) => isOccDueSoon(o, today, app.settings().pmLeadDays)).length;
-  const pmOver = occs.filter((o) => isOccOverdue(o, today)).length;
-  const warrantySoon = repo.where('equipment', (e) => e.lifecycle === 'installed' && warrantyState(e, today) === 'expiring' && (!root || H.siteOf(repo, H.currentPosition(repo, e.id)?.id)?.id === root)).length;
-  const toReview = repo.where('inspections', (i) => i.status === 'submitted' && (!root || i.siteId === root)).length;
-  const attention = H.subtree(repo, root).filter((p) => p.kind === 'inverter')
+  const inSite = (x) => !root || x.siteId === root;
+  const active = repo.where('workOrders', (w) => inSite(w) && ACTIVE.includes(w.status));
+  const faults = repo.where('faults', (f) => inSite(f) && FAULT_OPEN.includes(f.status));
+  const occs = repo.where('pmOccurrences', inSite);
+  const lead = app.settings().pmLeadDays;
+
+  // ---- Tier 1: needs attention ----
+  const items = [
+    { n: get('not_working'), label: t('dash.attn.notWorking'), icon: 'circle-x', tone: 'danger', href: `#/equipment?type=inverter&status=not_working${sq}` },
+    { n: faults.filter((f) => f.severity === 'critical' && f.status !== 'wo_created').length, label: t('dash.attn.criticalFaults'), icon: 'alert-triangle', tone: 'danger', href: '#/faults?severity=critical' },
+    { n: active.filter((w) => isOverdue(w, today)).length, label: t('dash.attn.overdueWos'), icon: 'clock', tone: 'danger', href: '#/work-orders?filter=overdue' },
+    { n: occs.filter((o) => isOccOverdue(o, today)).length, label: t('dash.pmOverdue'), icon: 'calendar', tone: 'danger', href: '#/maintenance?filter=overdue' },
+    { n: faults.filter((f) => f.status === 'new').length, label: t('flt.toTriage'), icon: 'alert-triangle', tone: 'warn', href: '#/faults?status=new' },
+    { n: active.filter((w) => w.status === 'open').length, label: t('dash.attn.unassigned'), icon: 'user-x', tone: 'warn', href: '#/work-orders?filter=unassigned' },
+    { n: active.filter((w) => w.status === 'completed').length, label: t('dash.attn.toVerify'), icon: 'circle-check', tone: 'info', href: '#/work-orders?filter=toVerify' },
+    { n: repo.where('approvals', (a) => a.status === 'pending' && inSite(a)).length, label: t('dash.pendingApprovals'), icon: 'clipboard-check', tone: 'info', href: '#/approvals' },
+    { n: repo.where('inspections', (i) => i.status === 'submitted' && inSite(i)).length, label: t('dash.toReview'), icon: 'clipboard-list', tone: 'info', href: '#/inspections?filter=review' },
+    { n: occs.filter((o) => isOccDueSoon(o, today, lead)).length, label: t('dash.pmDue'), icon: 'calendar-check', tone: 'info', href: '#/maintenance?filter=due' },
+    { n: repo.all('parts').filter((p) => isLowStock(repo, p)).length, label: t('dash.lowStock'), icon: 'package', tone: 'warn', href: '#/inventory?filter=low' },
+    { n: repo.where('equipment', (e) => e.lifecycle === 'installed' && warrantyState(e, today) === 'expiring' && (!root || H.siteOf(repo, H.currentPosition(repo, e.id)?.id)?.id === root)).length,
+      label: t('life.warrantySoon'), icon: 'shield-check', tone: 'neutral', href: '#/equipment?tab=register&warranty=expiring' },
+  ].filter((x) => x.n > 0);
+  const attention = html`<section class="card attn-card" aria-labelledby="attn-h"><div class="card-head"><h2 id="attn-h">${icon('alert-triangle', 18)}${t('dash.attn.title')}</h2>
+    ${items.length ? html`<span class="muted small">${t('dash.attn.sub', { n: items.length })}</span>` : ''}</div>
+    ${items.length ? html`<ul class="attn-list">${items.map((x) => html`<li><a class="attn tone-${x.tone}" href="${x.href}">
+      <span class="attn-icon">${icon(x.icon, 18)}</span><span class="attn-n">${n(x.n)}</span><span class="attn-label">${x.label}</span>${icon('chevron-right', 16)}</a></li>`)}</ul>`
+    : html`<div class="attn-clear">${icon('circle-check', 20)}<span>${t('dash.attn.clear')}</span></div>`}</section>`;
+
+  // ---- Tier 2: fleet health + this week ----
+  const stats = html`<div class="stat-row" aria-label="${t('dash.assets')}">
+    ${root ? '' : stat({ label: t('dash.sites'), value: n(counts.site), href: '#/sites' })}
+    ${stat({ label: t('dash.blocks'), value: n(counts.block), href: root ? `#/sites/${root}?tab=blocks` : '#/sites' })}
+    ${stat({ label: t('dash.inverters'), value: n(counts.inverter), href: `#/equipment?type=inverter${sq}` })}
+    ${stat({ label: t('dash.modules'), value: n(counts.module), href: `#/equipment?type=module${sq}` })}
+    ${stat({ label: t('dash.capacity'), value: `${i18n.num(capacity / 1000, { maximumFractionDigits: 2 })} MWp` })}</div>`;
+  const statusLinks = html`<section aria-label="${t('dash.statusTitle')}"><h3 class="sub-h">${t('dash.statusTitle')}</h3>${statusBar(app, inv)}
+    <div class="stat-row stat-row-status">${inv.map(([k, v]) => stat({ label: html`<span class="sw" style="background:var(--${statusInfo(app, k).tone})"></span>${statusInfo(app, k).label}`, value: n(v),
+      tone: v && k === 'not_working' ? 'danger' : v && (k === 'warning' || k === 'in_maintenance') ? 'warn' : undefined, href: `#/equipment?type=inverter&status=${k}${sq}` }))}</div></section>`;
+  const attnInv = H.subtree(repo, root).filter((p) => p.kind === 'inverter')
     .map((p) => ({ p, e: H.currentEquipment(repo, p.id) }))
     .filter((x) => x.e && x.e.status !== 'operational')
     .sort((a, b) => (SEVERITY[a.e.status] ?? 9) - (SEVERITY[b.e.status] ?? 9) || a.p.code.localeCompare(b.p.code, undefined, { numeric: true }));
-  const recent = repo.all('audit').filter((a) => !root || a.siteId === root).sort(byAtDesc).slice(0, 8);
-  const recentWos = [...active].sort((a, b) => b.reportedAt.localeCompare(a.reportedAt)).slice(0, 6);
+  const invList = attnInv.length
+    ? html`<ul class="mini-list">${attnInv.slice(0, 5).map(({ p, e }) => html`<li><a class="mono" href="${hrefFor(p)}">${p.code}</a><span class="muted small">${repo.get('models', e.modelId)?.model || ''}</span>${statusBadge(app, e.status)}</li>`)}</ul>
+      ${attnInv.length > 5 ? html`<a class="small" href="#/equipment?type=inverter&status=attention${sq}">${t('common.viewAll')} (${n(attnInv.length)})</a>` : ''}`
+    : html`<p class="muted">${t('dash.allOk')}</p>`;
+  const fleet = card({ title: t('dash.fleet'), icon: 'zap', body: html`${stats}${statusLinks}<h3 class="sub-h">${t('dash.attention')}</h3>${invList}` });
 
-  const attentionBody = attention.length
-    ? html`<div class="table-wrap"><table class="dt"><thead><tr><th>${t('common.position')}</th><th>${t('common.model')}</th><th>${t('common.status')}</th></tr></thead><tbody>${attention.slice(0, 8).map(({ p, e }) =>
-      html`<tr><td><a class="mono" href="${hrefFor(p)}">${p.code}</a></td><td>${repo.get('models', e.modelId)?.model}</td><td>${statusBadge(app, e.status)}</td></tr>`)}</tbody></table></div>
-      ${attention.length > 8 ? html`<p><a href="#/equipment?type=inverter&status=attention${sq}">${t('common.viewAll')} (${n(attention.length)})</a></p>` : ''}`
-    : html`<div class="empty-state">${t('dash.allOk')}</div>`;
+  const weekEnd = isoDate(addDays(new Date(`${today}T00:00:00Z`), 6));
+  const week = calendarItems(app, today, weekEnd, { site: root || '' }).filter((x) => x.status !== 'done' && x.status !== 'skipped');
+  const weekBody = week.length
+    ? html`<ul class="week-list">${week.slice(0, WEEK_MAX).map((x) => html`<li><a href="${x.href}" class="week-item cal-k-${x.kind}">
+        <span class="week-date">${x.date === today ? t('dash.today') : i18n.date(x.date)}</span>
+        <span class="week-title">${x.label}</span>
+        <span class="week-meta"><span class="mono">${x.code}</span>${person(app, x.assigneeId)}</span></a></li>`)}</ul>
+      ${week.length > WEEK_MAX ? html`<p class="small muted">${t('dash.weekMore', { n: week.length - WEEK_MAX })}</p>` : ''}`
+    : html`<div class="empty-state">${t('pm.calEmpty')}</div>`;
+  const weekCard = card({ title: t('dash.week'), icon: 'calendar', actions: html`<a href="#/maintenance?tab=calendar${root ? `&site=${root}` : ''}">${t('pm.tabs.calendar')}</a>`, body: weekBody });
+
+  // ---- Tier 3: work and plants ----
+  const recentWos = [...active].sort((a, b) => b.reportedAt.localeCompare(a.reportedAt)).slice(0, 6);
+  const woHead = html`<div class="stat-row">${stat({ label: t('dash.openWos'), value: n(active.length), href: '#/work-orders?filter=open' })}
+    ${stat({ label: t('dash.overdueWos'), value: n(active.filter((w) => isOverdue(w, today)).length), href: '#/work-orders?filter=overdue', tone: active.some((w) => isOverdue(w, today)) ? 'danger' : undefined })}
+    ${stat({ label: t('dash.unassignedWos'), value: n(active.filter((w) => w.status === 'open').length), href: '#/work-orders?filter=unassigned' })}</div>`;
   const wosBody = recentWos.length
-    ? html`<div class="table-wrap"><table class="dt"><thead><tr><th>${t('wo.number')}</th><th>${t('wo.title')}</th><th>${t('wo.priority')}</th><th>${t('common.status')}</th></tr></thead><tbody>${recentWos.map((w) =>
-      html`<tr><td><a class="mono" href="#/work-orders/${w.id}">${w.number}</a></td><td>${w.title}<br><span class="muted small mono">${repo.get('positions', w.positionId)?.code}</span></td><td>${priorityBadge(app, w.priority)}</td><td>${woStatusBadge(app, w.status)}</td></tr>`)}</tbody></table></div>`
-    : html`<div class="empty-state">${t('wo.none')}</div>`;
-  const sitesBody = html`<div class="table-wrap"><table class="dt"><thead><tr><th>${t('common.code')}</th><th>${t('common.city')}</th><th class="num">kWp</th><th class="num">${t('dash.inverters')}</th><th>${t('common.status')}</th></tr></thead><tbody>${sites.map((s) =>
-    html`<tr><td><a class="mono" href="#/sites/${s.id}">${s.code}</a></td><td>${s.city}</td><td class="num">${i18n.num(H.kwp(repo, s.id), { maximumFractionDigits: 0 })}</td><td class="num">${n(H.countByKind(repo, s.id).inverter)}</td><td>${statusBar(app, orderedCounts(app, H.statusCounts(repo, s.id, 'inverter')))}</td></tr>`)}</tbody></table></div>`;
+    ? html`${woHead}<div class="table-wrap"><table class="dt"><thead><tr><th>${t('wo.number')}</th><th>${t('wo.title')}</th><th>${t('wo.assignee')}</th><th>${t('common.status')}</th></tr></thead><tbody>${recentWos.map((w) =>
+      html`<tr><td><a class="mono" href="#/work-orders/${w.id}">${w.number}</a><br>${priorityBadge(app, w.priority)}</td><td>${w.title}<br><span class="muted small mono">${repo.get('positions', w.positionId)?.code}</span></td><td>${person(app, w.assigneeId)}</td><td>${woStatusBadge(app, w.status)}</td></tr>`)}</tbody></table></div>`
+    : html`${woHead}<div class="empty-state">${t('wo.none')}</div>`;
+  const sitesBody = html`<div class="table-wrap"><table class="dt"><thead><tr><th>${t('common.code')}</th><th>${t('common.city')}</th><th class="num">kWp</th><th>${t('dash.inverters')}</th></tr></thead><tbody>${sites.map((s) =>
+    html`<tr><td><a class="mono" href="#/sites/${s.id}">${s.code}</a></td><td>${s.city}</td><td class="num">${i18n.num(H.kwp(repo, s.id), { maximumFractionDigits: 0 })}</td><td>${statusBar(app, orderedCounts(app, H.statusCounts(repo, s.id, 'inverter')))}<span class="muted small">${n(H.countByKind(repo, s.id).inverter)}</span></td></tr>`)}</tbody></table></div>`;
+  const recent = repo.all('audit').filter((a) => !root || a.siteId === root).sort(byAtDesc).slice(0, 5);
 
   return html`
   <div class="page-head">
-    <div><h1>${t('nav.dashboard')}</h1><div class="sub">${root ? repo.get('positions', root).name : t('dash.company', { name: app.org().name })}</div></div>
+    <div><h1>${t('nav.dashboard')}</h1><div class="sub">${root ? repo.get('positions', root).name : t('dash.company', { name: app.org().name })} · ${i18n.date(today)}</div></div>
     <div class="page-actions"><label class="sr-only" for="dash-site">${t('common.site')}</label>
       <select class="select" id="dash-site" data-change="site"><option value="">${t('dash.allSites')}</option>${sites.map((s) =>
         html`<option value="${s.id}" ${s.id === root ? 'selected' : ''}>${s.code} · ${s.name}</option>`)}</select></div>
   </div>
-  <section class="kpi-grid" aria-label="${t('dash.assets')}">
-    ${root ? '' : kpiTile({ label: t('dash.sites'), value: n(counts.site), icon: 'map-pin', href: '#/sites' })}
-    ${kpiTile({ label: t('dash.blocks'), value: n(counts.block), icon: 'layers', href: root ? `#/sites/${root}?tab=blocks` : '#/sites' })}
-    ${kpiTile({ label: t('dash.inverters'), value: n(counts.inverter), icon: 'zap', href: `#/equipment?type=inverter${sq}` })}
-    ${kpiTile({ label: t('dash.modules'), value: n(counts.module), icon: 'grid', href: `#/equipment?type=module${sq}`, sub: t('dash.modulesSub') })}
-    ${kpiTile({ label: t('dash.capacity'), value: `${i18n.num(capacity / 1000, { maximumFractionDigits: 2 })} MWp`, icon: 'sun' })}
-  </section>
-  <section class="kpi-grid" aria-label="${t('dash.statusTitle')}">
-    ${kpiTile({ label: t('status.operational'), value: n(get('operational')), icon: 'circle-check', tone: 'ok', href: `#/equipment?type=inverter&status=operational${sq}` })}
-    ${kpiTile({ label: t('status.warning'), value: n(get('warning')), icon: 'alert-triangle', tone: get('warning') ? 'warn' : undefined, href: `#/equipment?type=inverter&status=warning${sq}` })}
-    ${kpiTile({ label: t('status.in_maintenance'), value: n(get('in_maintenance')), icon: 'wrench', tone: 'warn', href: `#/equipment?type=inverter&status=in_maintenance${sq}` })}
-    ${kpiTile({ label: t('status.not_working'), value: n(get('not_working')), icon: 'circle-x', tone: 'danger', href: `#/equipment?type=inverter&status=not_working${sq}` })}
-    ${kpiTile({ label: t('status.out_of_service'), value: n(get('out_of_service')), icon: 'circle-pause', href: `#/equipment?type=inverter&status=out_of_service${sq}` })}
-  </section>
-  <section class="kpi-grid" aria-label="${t('dash.maintenance')}">
-    ${kpiTile({ label: t('dash.openWos'), value: n(active.length), icon: 'wrench', href: '#/work-orders?filter=open' })}
-    ${kpiTile({ label: t('dash.overdueWos'), value: n(overdue.length), icon: 'clock', tone: overdue.length ? 'danger' : undefined, href: '#/work-orders?filter=overdue' })}
-    ${kpiTile({ label: t('dash.unassignedWos'), value: n(unassigned.length), icon: 'user-check', tone: unassigned.length ? 'warn' : undefined, href: '#/work-orders?filter=unassigned' })}
-    ${kpiTile({ label: t('dash.pendingApprovals'), value: n(pending.length), icon: 'clipboard-check', href: '#/approvals' })}
-    ${kpiTile({ label: t('flt.toTriage'), value: n(newFaults), icon: 'alert-triangle', tone: newFaults ? 'warn' : undefined, href: '#/faults?status=new' })}
-  </section>
-  <section class="kpi-grid" aria-label="${t('dash.planned')}">
-    ${kpiTile({ label: t('dash.pmDue'), value: n(pmDue), icon: 'calendar-check', tone: pmDue ? 'warn' : undefined, href: '#/maintenance?filter=due' })}
-    ${kpiTile({ label: t('dash.pmOverdue'), value: n(pmOver), icon: 'calendar', tone: pmOver ? 'danger' : undefined, href: '#/maintenance?filter=overdue' })}
-    ${kpiTile({ label: t('dash.toReview'), value: n(toReview), icon: 'clipboard-list', tone: toReview ? 'warn' : undefined, href: '#/inspections?filter=review' })}
-    ${kpiTile({ label: t('life.warrantySoon'), value: n(warrantySoon), icon: 'shield-check', tone: warrantySoon ? 'warn' : undefined, href: '#/equipment?tab=register&warranty=expiring' })}
-    ${kpiTile({ label: t('dash.lowStock'), value: n(low.length), icon: 'package', tone: low.length ? 'warn' : undefined, href: '#/inventory?filter=low' })}
-  </section>
-  <div class="grid-3">
+  ${attention}
+  <div class="dash-tier2">${fleet}${weekCard}</div>
+  <div class="grid-2">
     ${card({ title: t('dash.recentWos'), icon: 'wrench', actions: html`<a href="#/work-orders">${t('common.viewAll')}</a>`, body: wosBody })}
-    ${card({ title: t('dash.statusTitle'), icon: 'zap', body: statusPanel(app, inv, t('dash.inverters')) })}
+    ${root ? card({ title: t('dash.recent'), icon: 'activity', actions: html`<a href="#/activity">${t('common.viewAll')}</a>`, body: auditTimeline(app, recent) }) : card({ title: t('dash.bySite'), icon: 'map-pin', body: sitesBody, flush: true })}
   </div>
-  <div class="grid-3">
-    ${card({ title: t('dash.attention'), icon: 'alert-triangle', body: attentionBody })}
-    ${card({ title: t('dash.recent'), icon: 'activity', actions: html`<a href="#/activity">${t('common.viewAll')}</a>`, body: auditTimeline(app, recent) })}
-  </div>
-  ${root ? '' : card({ title: t('dash.bySite'), icon: 'map-pin', body: sitesBody })}`;
+  ${root ? '' : card({ title: t('dash.recent'), icon: 'activity', actions: html`<a href="#/activity">${t('common.viewAll')}</a>`, body: auditTimeline(app, recent) })}`;
 }
 
 export const actions = {

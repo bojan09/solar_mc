@@ -1,4 +1,5 @@
 import { html } from '../html.js';
+import { person } from '../components/person.js';
 import { icon } from '../icons.js';
 import { card, kpiTile } from '../components/cards.js';
 import { dataTable } from '../components/table.js';
@@ -65,7 +66,7 @@ export function render(app, { id }) {
     { key: 'site', label: t('common.site') },
     { key: 'anchorDate', label: t('pm.firstDue'), searchable: false, render: (r) => i18n.date(r.anchorDate) },
     { key: 'next', label: t('pm.nextDue'), searchable: false, render: (r) => (r.next ? i18n.date(r.next) : '—') },
-    { key: 'tech', label: t('pm.technician'), render: (r) => r.tech || html`<span class="muted">${t('wo.unassigned')}</span>` },
+    { key: 'tech', label: t('pm.technician'), render: (r) => person(app, r.assigneeId) },
     { key: 'active', label: t('common.status'), text: (r) => t(r.active ? 'pm.active' : 'pm.inactive'), render: (r) => pill(t(r.active ? 'pm.active' : 'pm.inactive'), r.active ? 'ok' : 'neutral') },
   ];
 

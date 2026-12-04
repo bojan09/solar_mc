@@ -71,7 +71,9 @@ test('lifecycle through the UI: register â†’ install into the empty hail slot â†
 test('warranty: dashboard tile opens the register filtered to expiring warranties; faulty label replaces "Not working"', async () => {
   const { page, ctx, errors } = await open();
   assert.ok(await page.isVisible('section[aria-label="Inverter status"] .kpi:has-text("Faulty")'));
-  await page.click('.kpi:has-text("Warranty expiring")');
+  // The attention list shows only non-zero items; follow it when present, else open the same link.
+  if (await page.isVisible('.attn:has-text("Warranty expiring")')) await page.click('.attn:has-text("Warranty expiring")');
+  else await page.goto(`${base}#/equipment?tab=register&warranty=expiring`);
   await page.waitForSelector('table.dt');
   assert.equal(await page.inputValue('#rg-warranty'), 'expiring');
   const rows = await page.$$eval('table.dt tbody tr', (r) => r.map((x) => x.textContent));

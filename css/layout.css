@@ -2,6 +2,9 @@
 .sidebar { background: var(--nav-bg); color: var(--nav-text); position: sticky; top: 0; height: 100dvh; overflow-y: auto; display: flex; flex-direction: column; padding: var(--sp-4) var(--sp-3); }
 .brand { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3) var(--sp-5); color: #fff; font-weight: 700; font-size: var(--fs-xl); }
 .brand .logo { color: var(--brand); }
+a.brand { text-decoration: none; border-radius: var(--r-md); }
+a.brand:hover { color: #fff; text-decoration: none; }
+a.brand:focus-visible { outline: none; box-shadow: var(--focus); }
 .nav-group { margin-bottom: var(--sp-4); }
 .nav-group-label { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .06em; color: var(--nav-muted); padding: 0 var(--sp-3) var(--sp-1); }
 .nav-item { display: flex; align-items: center; gap: var(--sp-3); padding: 8px var(--sp-3); border-radius: var(--r-sm); color: var(--nav-text); font-size: var(--fs-md); min-height: 40px; transition: background var(--dur) var(--ease); }

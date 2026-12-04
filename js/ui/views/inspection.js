@@ -1,4 +1,5 @@
 import { severityBadge, faultStatusBadge } from './faultCommon.js';
+import { person } from '../components/person.js';
 import { html, raw } from '../html.js';
 import { icon } from '../icons.js';
 import { card } from '../components/cards.js';
@@ -29,7 +30,7 @@ export function render(app, { id }) {
   const details = card({ title: t('wo.details'), icon: 'file-text', body: html`<dl class="dl">
     <dt>${t('ins.template')}</dt><dd>${ins.templateName}</dd>${planRow(app, ins)}
     <dt>${t('common.position')}</dt><dd><a class="mono" href="${hrefFor(pos)}">${pos.code}</a> · ${pos.name}</dd>
-    <dt>${t('wo.assignee')}</dt><dd>${userName(app, ins.assigneeId)}</dd>
+    <dt>${t('wo.assignee')}</dt><dd>${person(app, ins.assigneeId)}</dd>
     <dt>${t('wo.due')}</dt><dd>${i18n.date(ins.dueDate)}</dd>
     <dt>${t('ins.started')}</dt><dd>${i18n.dateTime(ins.startedAt)}</dd>
     <dt>${t('ins.submitted')}</dt><dd>${ins.submittedAt ? `${i18n.dateTime(ins.submittedAt)} · ${userName(app, ins.submittedBy)}` : '—'}</dd>

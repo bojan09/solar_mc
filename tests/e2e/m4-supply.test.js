@@ -83,7 +83,7 @@ test('draft PO: create, add and edit lines, place order', async () => {
 
 test('low stock: inventory filter, one-click draft POs, no duplicates; adjust writes ledger', async () => {
   const { page, ctx, errors } = await open();
-  await page.click('.kpi:has-text("Low-stock parts")');
+  await page.click('.attn:has-text("Low-stock parts")');
   await page.waitForSelector('.chips button[aria-pressed="true"]:has-text("Low stock")');
   const lowRows = await page.$$eval('table.dt tbody tr', (r) => r.length);
   assert.ok(lowRows >= 3);

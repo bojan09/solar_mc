@@ -1,4 +1,9 @@
 export default {
+  dash: {
+    fleet: 'Состојба на флотата', week: 'Оваа недела', today: 'Денес', weekMore: '+{n} повеќе во календарот',
+    attn: { title: 'Бара внимание', sub: '{n} области бараат акција', clear: 'Сè е во ред — ништо не бара акција во моментов.', notWorking: 'Инвертори што не работат', criticalFaults: 'Отворени критични дефекти',
+      overdueWos: 'Задоцнети работни налози', unassigned: 'Недоделени работни налози', toVerify: 'Налози за верификација' },
+  },
   err: {
     invalid_type_ref: 'Изберете постоечка категорија опрема.', invalid_model: 'Изберете постоечки модел.',
     invalid_inspection_template: 'Изберете активен шаблон за инспекција.',
@@ -6,6 +11,7 @@ export default {
   notify: { pmOverdue: '{count} планирани одржувања се задоцнети', pmOverdueOne: 'Задоцнето: {template} на {code}' },
   audit: { pm: { ins: '{number} издадена од планот {template}' } },
   pm: {
+    mine: 'Мои', showAll: 'Прикажи ги сите {n}',
     title: 'Планови за одржување', apply: 'Примени план', applyTitle: 'Примени план', pickTemplate: 'Изберете план за да ги видите позициите на кои се однесува.', noTargets: 'Нема соодветни позиции',
     every1: { day: 'Дневно', week: 'Неделно', month: 'Месечно', year: 'Годишно' },
     tabs: { plan: 'За извршување', calendar: 'Календар', schedules: 'Распореди', templates: 'Планови' },

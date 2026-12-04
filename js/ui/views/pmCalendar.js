@@ -1,6 +1,6 @@
 import { html } from '../html.js';
 import { icon } from '../icons.js';
-import { userName } from './common.js';
+import { avatar, person } from '../components/person.js';
 import { projectDues, occOwner, isOccOpen, PLAN_TYPES } from '../../domain/pm.js';
 import { INS_OPEN } from '../../domain/inspections.js';
 import { isDone } from '../../domain/workorders.js';
@@ -55,7 +55,17 @@ export function calendarItems(app, from, to, f = {}) {
     .sort((a, b) => a.date.localeCompare(b.date) || a.label.localeCompare(b.label) || a.code.localeCompare(b.code, undefined, { numeric: true }));
 }
 
-const chip = (app, x) => html`<a class="cal-item cal-k-${x.kind} cal-s-${x.status}" href="${x.href}" title="${x.label} · ${x.code} · ${app.t(`pm.calStatus.${x.status}`)}">${x.code || x.label}</a>`;
+const who = (app, x) => (x.assigneeId && app.repo.get('users', x.assigneeId)?.name) || app.t('wo.unassigned');
+// Grid item: code + assignee initials (amber mark when unassigned); full text in the tooltip.
+const chip = (app, x) => html`<a class="cal-item cal-k-${x.kind} cal-s-${x.status}" href="${x.href}" title="${x.label} · ${x.code} · ${who(app, x)} · ${app.t(`pm.calStatus.${x.status}`)}">
+  <span class="cal-text">${x.code || x.label}</span>${x.assigneeId ? avatar(app, x.assigneeId) : html`<span class="cal-unassigned" role="img" aria-label="${app.t('wo.unassigned')}">${icon('user-x', 12)}</span>`}</a>`;
+// List row (phone agenda and day detail): job, position, person, state — readable without hovering.
+const row = (app, x) => html`<li><a class="cal-row cal-k-${x.kind} cal-s-${x.status}" href="${x.href}">
+  <span class="cal-row-title">${x.label}</span>
+  <span class="cal-row-meta"><span class="mono">${x.code}</span>${person(app, x.assigneeId)}${x.status === 'overdue' ? html`<span class="badge badge-danger">${icon('clock', 12)}${app.t('pm.calStatus.overdue')}</span>`
+    : x.status === 'planned' ? html`<span class="badge badge-neutral">${app.t('pm.calStatus.planned')}</span>` : x.status === 'done' ? html`<span class="badge badge-ok">${app.t('pm.calStatus.done')}</span>` : ''}
+    <span class="cal-row-kind">${app.t(`pm.calKinds.${x.kind}`)}</span></span></a></li>`;
+const AGENDA_MAX = 5;
 
 export function renderCalendar(app, query) {
   const { t, repo, i18n } = app;
@@ -63,11 +73,13 @@ export function renderCalendar(app, query) {
   const month = /^\d{4}-\d{2}$/.test(query.month || '') ? query.month : today.slice(0, 7);
   const first = `${month}-01`;
   const last = isoDate(addDays(addMonths(D(first), 1), -1));
-  const f = { site: query.site || '', tech: query.tech || '', type: KINDS.includes(query.type) ? query.type : '' };
+  // "Mine": technicians start on their own items; dispatchers on everything.
+  const mine = query.mine ? query.mine === '1' : !app.can('assignWO');
+  const f = { site: query.site || '', tech: mine ? app.user.id : query.tech || '', type: KINDS.includes(query.type) ? query.type : '' };
   const items = calendarItems(app, first, last, f);
   const byDay = new Map();
   for (const x of items) { if (!byDay.has(x.date)) byDay.set(x.date, []); byDay.get(x.date).push(x); }
-  const keep = { month, ...f };
+  const keep = { month, site: f.site, tech: mine ? '' : f.tech, type: f.type, mine: mine ? '1' : '0' };
   const prev = isoDate(addMonths(D(first), -1)).slice(0, 7), next = isoDate(addMonths(D(first), 1)).slice(0, 7);
   const names = t('pm.monthNames').split(',');
   const title = `${names[Number(month.slice(5)) - 1]} ${month.slice(0, 4)}`;
@@ -79,8 +91,9 @@ export function renderCalendar(app, query) {
       <a class="btn btn-sm btn-icon" href="${qs({ ...keep, month: next })}" aria-label="${t('pm.nextMonth')}">${icon('chevron-right', 16)}</a>
       ${month !== today.slice(0, 7) ? html`<a class="btn btn-sm" href="${qs({ ...keep, month: today.slice(0, 7) })}">${t('pm.thisMonth')}</a>` : ''}</div>
     <div class="cal-filters">
+      <a class="btn btn-sm${mine ? ' btn-primary' : ''}" href="${qs({ ...keep, mine: mine ? '0' : '1', day: query.day })}" aria-pressed="${mine}" data-role="mine">${icon('user', 14)}${t('pm.mine')}</a>
       ${sel('site', t('common.site'), [['', t('dash.allSites')], ...childrenOf(repo, null).map((s) => [s.id, s.code])], f.site)}
-      ${sel('tech', t('pm.technician'), [['', t('pm.allTechs')], ...techs.map((u) => [u.id, u.name])], f.tech)}
+      ${mine ? '' : sel('tech', t('pm.technician'), [['', t('pm.allTechs')], ...techs.map((u) => [u.id, u.name])], f.tech)}
       ${sel('type', t('pm.planType'), [['', t('pm.allTypes')], ...KINDS.map((k) => [k, t(`pm.calKinds.${k}`)])], f.type)}
     </div></div>`;
   const legend = html`<div class="cal-legend">${KINDS.map((k) => html`<span class="cal-item cal-k-${k}">${t(`pm.calKinds.${k}`)}</span>`)}<span class="cal-item cal-s-planned">${t('pm.calStatus.planned')}</span><span class="cal-item cal-s-overdue">${t('pm.calStatus.overdue')}</span><span class="cal-item cal-s-done">${t('pm.calStatus.done')}</span></div>`;
@@ -98,10 +111,12 @@ export function renderCalendar(app, query) {
   }
   const wd = t('pm.weekdays').split(',');
   const grid = html`<div class="cal-grid" role="grid" aria-label="${title}">${wd.map((w) => html`<div class="cal-wd" role="columnheader">${w}</div>`)}${cells}</div>`;
-  // Phone: a day list instead of the grid.
-  const agenda = html`<ol class="cal-agenda">${[...byDay.entries()].map(([d, list]) => html`<li${d === today ? ' class="cal-today"' : ''}><a class="cal-agenda-day" href="${qs({ ...keep, day: d })}">${i18n.date(d)}<span class="n">${i18n.num(list.length)}</span></a>
-    <div class="chips-inline">${list.slice(0, 4).map((x) => chip(app, x))}${list.length > 4 ? html`<a class="cal-more" href="${qs({ ...keep, day: d })}">+${list.length - 4}</a>` : ''}</div></li>`)}</ol>
-    ${byDay.size ? '' : html`<div class="empty-state">${t('pm.calEmpty')}</div>`}`;
+  // Phone: a day list of readable rows instead of the grid.
+  const agenda = html`<div class="cal-agenda">${[...byDay.entries()].map(([d, list]) => html`<section class="cal-agenda-day${d === today ? ' cal-today-day' : ''}">
+    <h3><a href="${qs({ ...keep, day: d })}">${i18n.date(d)}</a><span class="n">${t('pm.nItems', { n: list.length })}</span></h3>
+    <ul class="cal-rows">${list.slice(0, AGENDA_MAX).map((x) => row(app, x))}</ul>
+    ${list.length > AGENDA_MAX ? html`<a class="btn btn-sm btn-block" href="${qs({ ...keep, day: d })}#cal-day">${t('pm.showAll', { n: list.length })}</a>` : ''}</section>`)}
+    ${byDay.size ? '' : html`<div class="empty-state">${t('pm.calEmpty')}</div>`}</div>`;
   const day = /^\d{4}-\d{2}-\d{2}$/.test(query.day || '') ? query.day : null;
   const dayList = day ? dayDetail(app, day, day.slice(0, 7) === month ? byDay.get(day) || [] : calendarItems(app, day, day, f), keep) : '';
   return html`<section class="card">${toolbar}${legend}${grid}${agenda}</section>${dayList}`;
@@ -109,17 +124,15 @@ export function renderCalendar(app, query) {
 
 function dayDetail(app, day, list, keep) {
   const { t, i18n } = app;
-  return html`<section class="card flush" id="cal-day" aria-live="polite"><div class="card-head"><h2>${icon('calendar', 18)}${i18n.date(day)}</h2><a class="btn btn-sm btn-ghost" href="${qs(keep)}">${t('pm.closeDay')}</a></div>
-    ${list.length ? html`<div class="table-wrap"><table class="dt"><thead><tr><th>${t('pm.planType')}</th><th>${t('common.name')}</th><th>${t('common.position')}</th><th>${t('pm.technician')}</th><th>${t('common.status')}</th></tr></thead>
-    <tbody>${list.map((x) => html`<tr><td><span class="cal-item cal-k-${x.kind}">${t(`pm.calKinds.${x.kind}`)}</span></td><td><a href="${x.href}">${x.label}</a></td><td class="mono">${x.code}</td>
-      <td>${x.assigneeId ? userName(app, x.assigneeId) : html`<span class="muted">${t('wo.unassigned')}</span>`}</td><td>${t(`pm.calStatus.${x.status}`)}</td></tr>`)}</tbody></table></div>`
-    : html`<div class="empty-state">${t('pm.calDayEmpty')}</div>`}</section>`;
+  return html`<section class="card" id="cal-day" aria-live="polite"><div class="card-head"><h2>${icon('calendar', 18)}${i18n.date(day)} · ${t('pm.nItems', { n: list.length })}</h2><a class="btn btn-sm btn-ghost" href="${qs(keep)}">${t('pm.closeDay')}</a></div>
+    ${list.length ? html`<ul class="cal-rows">${list.map((x) => row(app, x))}</ul>` : html`<div class="empty-state">${t('pm.calDayEmpty')}</div>`}</section>`;
 }
 
 export const calendarActions = {
   calFilter(app, el) {
     const q = Object.fromEntries(new URLSearchParams(location.hash.split('?')[1] || ''));
     q[el.dataset.key] = el.value;
+    if (el.dataset.key === 'tech' && el.value) q.mine = '0';
     delete q.day;
     app.navigate(qs({ ...q, tab: 'calendar' }));
   },

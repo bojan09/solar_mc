@@ -84,7 +84,7 @@ test('calendar: month grid with planned dates, filters, day list; inspection pla
   // Day list for the first SK01 inverter inspection due date.
   const due = await ev(page, () => window.__app.repo.where('pmOccurrences', (o) => o.templateId === 'pmt_ins_inv_q').map((o) => o.dueDate).sort()[0]);
   await go(page, `#/maintenance?tab=calendar&month=${due.slice(0, 7)}&day=${due}`, '#cal-day');
-  assert.ok(await page.isVisible('#cal-day td:has-text("Inspection")'));
+  assert.ok(await page.isVisible('#cal-day .cal-row-kind:has-text("Inspection")'));
   // Issue the inspection from the plan page.
   await go(page, '#/maintenance/plans/pmt_ins_inv_q');
   assert.ok(await page.isVisible('.sub .badge:has-text("Inspection")'));

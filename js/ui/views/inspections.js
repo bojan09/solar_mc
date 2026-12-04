@@ -1,4 +1,5 @@
 import { html } from '../html.js';
+import { person } from '../components/person.js';
 import { icon } from '../icons.js';
 import { dataTable } from '../components/table.js';
 import { tabsNav } from '../components/tabs.js';
@@ -29,7 +30,7 @@ export function inspectionColumns(app) {
     { key: 'number', label: t('ins.number'), render: (r) => html`<a class="mono" href="#/inspections/${r.id}">${r.number}</a>` },
     { key: 'templateName', label: t('ins.template') },
     { key: 'code', label: t('common.position'), render: (r) => html`<a class="mono" href="${hrefFor(r.pos)}">${r.code}</a>` },
-    { key: 'assignee', label: t('wo.assignee') },
+    { key: 'assignee', label: t('wo.assignee'), render: (r) => person(app, r.assigneeId) },
     { key: 'dueDate', label: t('wo.due'), searchable: false, render: (r) => html`<span class="nowrap">${i18n.date(r.dueDate)}</span>` },
     { key: 'status', label: t('common.status'), text: (r) => t(`ins.status.${r.status}`), render: (r) => html`<span class="nowrap">${insStatusBadge(app, r.status)}${r.overdue ? html` <span class="badge badge-danger">${t('wo.overdue')}</span>` : ''}</span>` },
     { key: 'result', label: t('ins.result'), searchable: false, sortValue: (r) => r.sum.fail, render: (r) => (r.sum.answered

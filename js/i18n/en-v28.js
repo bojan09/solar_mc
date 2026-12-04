@@ -1,4 +1,9 @@
 export default {
+  dash: {
+    fleet: 'Fleet health', week: 'This week', today: 'Today', weekMore: '+{n} more in the calendar',
+    attn: { title: 'Needs attention', sub: '{n} area(s) need action', clear: 'All clear — nothing needs action right now.', notWorking: 'Inverters not working', criticalFaults: 'Critical faults open',
+      overdueWos: 'Overdue work orders', unassigned: 'Unassigned work orders', toVerify: 'Work orders to verify' },
+  },
   err: {
     invalid_type_ref: 'Choose an existing equipment category.', invalid_model: 'Choose an existing model.',
     invalid_inspection_template: 'Choose an active inspection template.',
@@ -6,6 +11,7 @@ export default {
   notify: { pmOverdue: '{count} planned maintenance item(s) overdue', pmOverdueOne: 'Overdue: {template} on {code}' },
   audit: { pm: { ins: '{number} issued by plan {template}' } },
   pm: {
+    mine: 'Mine', showAll: 'Show all {n}',
     title: 'Maintenance plans', apply: 'Apply plan', applyTitle: 'Apply plan', pickTemplate: 'Choose a plan to see the positions it applies to.', noTargets: 'No matching positions',
     every1: { day: 'Daily', week: 'Weekly', month: 'Monthly', year: 'Annually' },
     every: { day: 'Every {n} days', week: 'Every {n} weeks', month: 'Every {n} months', year: 'Every {n} years' },

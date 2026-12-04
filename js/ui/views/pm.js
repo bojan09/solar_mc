@@ -1,4 +1,5 @@
 import { html } from '../html.js';
+import { person } from '../components/person.js';
 import { icon } from '../icons.js';
 import { kpiTile } from '../components/cards.js';
 import { dataTable } from '../components/table.js';
@@ -6,7 +7,7 @@ import { tabsNav } from '../components/tabs.js';
 import { pill } from '../components/badge.js';
 import { occBadge } from '../components/pmBadges.js';
 import { hrefFor, userName } from './common.js';
-import { isOccOpen, isOccOverdue, isOccDueSoon, pmCompliance, PM_TARGET_KINDS, PLAN_TYPES, INTERVAL_UNITS, intervalText, openOccurrence } from '../../domain/pm.js';
+import { occOwner, isOccOpen, isOccOverdue, isOccDueSoon, pmCompliance, PM_TARGET_KINDS, PLAN_TYPES, INTERVAL_UNITS, intervalText, openOccurrence } from '../../domain/pm.js';
 import { PRIORITIES } from '../../domain/priority.js';
 import { renderCalendar, calendarActions } from './pmCalendar.js';
 import { planTypeBadge, planTarget, occWorkLink, perSiteCompliance } from './pmCommon.js';
@@ -61,7 +62,8 @@ function plan(app) {
   const rows = all.filter(F[chip]).map((o) => {
     const p = repo.get('positions', o.positionId);
     const tpl = tpls.get(o.templateId);
-    return { ...o, tpl, template: tpl?.name || '', code: p?.code || '', pos: p, site: repo.get('positions', o.siteId)?.code || '', overdue: isOccOverdue(o, today) };
+    const owner = occOwner(repo, o);
+    return { ...o, tpl, owner, tech: owner ? userName(app, owner) : '', template: tpl?.name || '', code: p?.code || '', pos: p, site: repo.get('positions', o.siteId)?.code || '', overdue: isOccOverdue(o, today) };
   });
   const act = (r) => {
     if (r.workOrderId || r.inspectionId) return occWorkLink(app, r);
@@ -77,6 +79,7 @@ function plan(app) {
     { key: 'template', label: t('pm.template'), render: (r) => html`<a href="#/maintenance/plans/${r.templateId}">${r.template}</a>` },
     { key: 'code', label: t('common.position'), render: (r) => html`<a class="mono" href="${hrefFor(r.pos)}">${r.code}</a>` },
     { key: 'site', label: t('common.site') },
+    { key: 'tech', label: t('pm.technician'), render: (r) => person(app, r.owner) },
     { key: 'status', label: t('common.status'), text: (r) => t(`pm.status.${r.status}`), render: (r) => html`<span class="nowrap">${occBadge(app, r.status)}${r.overdue ? html` <span class="badge badge-danger">${t('wo.overdue')}</span>` : ''}</span>` },
     { key: 'wo', label: t('pm.workOrder'), sortable: false, searchable: false, render: act },
   ];
@@ -108,7 +111,7 @@ function schedules(app) {
     { key: 'site', label: t('common.site') },
     { key: 'interval', label: t('pm.interval') },
     { key: 'next', label: t('pm.nextDue'), searchable: false, render: (r) => (r.next ? html`<span class="nowrap">${i18n.date(r.next)}</span>` : '—') },
-    { key: 'tech', label: t('pm.technician'), render: (r) => html`${r.tech || html`<span class="muted">${t('wo.unassigned')}</span>`}${canCfg ? html` <button class="btn btn-sm btn-ghost btn-icon" type="button" data-action="assignSchedule" data-id="${r.id}" aria-label="${t('pm.changeTech')}: ${r.code}" title="${t('pm.changeTech')}">${icon('pencil', 14)}</button>` : ''}` },
+    { key: 'tech', label: t('pm.technician'), render: (r) => html`${person(app, r.assigneeId)}${canCfg ? html` <button class="btn btn-sm btn-ghost btn-icon" type="button" data-action="assignSchedule" data-id="${r.id}" aria-label="${t('pm.changeTech')}: ${r.code}" title="${t('pm.changeTech')}">${icon('pencil', 14)}</button>` : ''}` },
     { key: 'active', label: t('common.status'), text: (r) => t(r.active ? 'pm.active' : 'pm.inactive'), render: (r) => html`${pill(t(r.active ? 'pm.active' : 'pm.inactive'), r.active ? 'ok' : 'neutral')}${canCfg ? html` <button class="btn btn-sm btn-ghost" type="button" data-action="toggleSchedule" data-id="${r.id}" data-active="${!r.active}">${t(r.active ? 'pm.deactivate' : 'pm.activate')}</button>` : ''}` },
   ];
   return html`<section class="card flush">${dataTable(app, { id: 'pm-schedules', columns: cols, rows, state: app.tableState('pm-schedules', { sort: 'template' }), empty: t('pm.noSchedules') })}</section>`;

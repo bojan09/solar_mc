@@ -1,4 +1,5 @@
 import { html, raw } from '../html.js';
+import { person } from '../components/person.js';
 import { icon } from '../icons.js';
 import { card } from '../components/cards.js';
 import { woStatusBadge, priorityBadge } from '../components/woBadges.js';
@@ -31,7 +32,7 @@ export function render(app, { id }) {
   const head = html`<nav class="crumbs" aria-label="${t('common.breadcrumb')}"><a href="#/work-orders">${t('nav.workOrders')}</a>${icon('chevron-right', 12)}<span aria-current="page">${wo.number}</span></nav>
   <header class="wo-head">
     <div class="wo-head-main"><div class="wo-head-num mono">${wo.number}</div><h1>${wo.title}</h1>
-      <div class="wo-head-meta">${woStatusBadge(app, wo.status)}${priorityBadge(app, wo.priority)}${isOverdue(wo, app.clock.todayIso()) ? pill(t('wo.overdue'), 'danger') : ''}
+      <div class="wo-head-meta">${woStatusBadge(app, wo.status)}${priorityBadge(app, wo.priority)}${isOverdue(wo, app.clock.todayIso()) ? pill(t('wo.overdue'), 'danger') : ''}${person(app, wo.assigneeId)}
         ${cat ? pill(t(`wo.categories.${cat}`), 'neutral') : ''}${(wo.reworkCount || 0) > 0 ? pill(t('wo.reworkN', { n: wo.reworkCount }), 'warn') : ''}
         <span class="wo-head-asset">${icon('map-pin', 14)}<a class="mono" href="${hrefFor(pos)}">${pos.code}</a>${eq ? html` · <a class="mono" href="#/units/${eq.id}">${eq.assetCode || eq.serial}</a>` : ''}</span>
         <span class="muted small">${t('wo.due')}: ${i18n.date(wo.dueDate)}</span></div></div>
@@ -98,7 +99,7 @@ function planningCard(app, wo) {
   const d = (v, f = 'date') => (v ? i18n[f](v) : html`<span class="muted">—</span>`);
   const edit = isActive(wo) && app.can('assignWO') ? html`<button class="btn btn-sm" type="button" data-action="schedule" data-id="${wo.id}">${icon('calendar', 14)}${t('wo.editDates')}</button>` : '';
   return card({ title: t('wo.planning'), icon: 'calendar', actions: edit, body: html`<dl class="dl">
-    <dt>${t('wo.assignee')}</dt><dd>${wo.assigneeId ? userName(app, wo.assigneeId) : html`<span class="muted">${t('wo.unassigned')}</span>`}</dd>
+    <dt>${t('wo.assignee')}</dt><dd>${person(app, wo.assigneeId)}</dd>
     <dt>${t('wo.acceptedAt')}</dt><dd>${d(wo.acceptedAt, 'dateTime')}</dd>
     <dt>${t('wo.plannedStart')}</dt><dd>${d(wo.plannedStart)}</dd>
     <dt>${t('wo.due')}</dt><dd>${d(wo.dueDate)}</dd>

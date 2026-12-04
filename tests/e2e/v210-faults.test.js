@@ -82,7 +82,7 @@ test('condition report on a unit raises a fault; the history tab and dashboard t
   await page.waitForSelector('.feed li:has-text("Condition report")');
   assert.ok(await page.isVisible('.page-head .sub .badge:has-text("Poor")'));
   await go(page, '#/', '.kpi');
-  await page.click('.kpi:has-text("Faults to triage")');
+  await page.click('.attn:has-text("Faults to triage")');
   await page.waitForSelector('#faults');
   assert.deepEqual(errors, []);
   await ctx.close();

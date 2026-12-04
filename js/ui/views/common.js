@@ -1,4 +1,5 @@
 import { html } from '../html.js';
+import { person } from '../components/person.js';
 import { occWorkLink } from './pmCommon.js';
 import { icon } from '../icons.js';
 import * as H from '../../domain/hierarchy.js';
@@ -143,7 +144,7 @@ export function woColumns(app) {
     { key: 'code', label: t('common.position'), render: (r) => html`<span class="mono">${r.code}</span>` },
     { key: 'priority', label: t('wo.priority'), text: (r) => t(`priority.${r.priority}`), sortValue: (r) => PRIORITIES.indexOf(r.priority), render: (r) => priorityBadge(app, r.priority) },
     { key: 'status', label: t('common.status'), text: (r) => t(`wo.status.${r.status}`), render: (r) => html`${woStatusBadge(app, r.status)}${r.overdue ? html` <span class="badge badge-danger">${t('wo.overdue')}</span>` : ''}` },
-    { key: 'assignee', label: t('wo.assignee'), render: (r) => r.assignee || html`<span class="muted">${t('wo.unassigned')}</span>` },
+    { key: 'assignee', label: t('wo.assignee'), render: (r) => person(app, r.assigneeId) },
     { key: 'reportedAt', label: t('wo.reported'), searchable: false, render: (r) => i18n.date(r.reportedAt) },
     { key: 'dueDate', label: t('wo.due'), searchable: false, render: (r) => i18n.date(r.dueDate) },
     { key: 'total', label: t('wo.cost'), num: true, searchable: false, render: (r) => i18n.money(r.total) },

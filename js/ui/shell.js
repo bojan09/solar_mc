@@ -212,7 +212,7 @@ function shellHtml(app) {
   return html`<div class="app" data-nav-open="false">
   <button class="skip-link" type="button" data-action="skip">${t('nav.skip')}</button>
   <aside class="sidebar" aria-label="${t('nav.main')}">
-    <div class="brand">${icon('sun', 26, 'logo')}<span>SolarOps</span></div>
+    <a class="brand" href="#/" aria-label="SolarOps — ${t('nav.dashboard')}">${icon('sun', 26, 'logo')}<span>SolarOps</span></a>
     <nav>${NAV.map((g) => ({ ...g, items: g.items.filter((it) => !it.cap || app.can(it.cap)) })).filter((g) => g.items.length).map((g) => html`<div class="nav-group"><div class="nav-group-label">${t(`nav.group.${g.group}`)}</div>${g.items.map((it) =>
       html`<a class="nav-item" href="${it.href}" data-nav="${it.key}">${icon(it.icon, 18)}<span>${t(`nav.${it.key}`)}</span></a>`)}</div>`)}</nav>
     <div class="sidebar-foot">SolarOps V2 · ${t('app.prototype')}</div>
