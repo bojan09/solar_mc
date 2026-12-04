@@ -1,4 +1,4 @@
-import { html } from '../html.js';
+import { html, raw } from '../html.js';
 import { icon } from '../icons.js';
 import { card } from '../components/cards.js';
 import { statusBadge, pill } from '../components/badge.js';
@@ -8,7 +8,7 @@ import { typeName } from '../../domain/catalog.js';
 import { hrefFor, userName } from './common.js';
 
 const open = new Set();          // expanded nodes in the hierarchy / electrical views (per session)
-const SEV = { not_working: 0, out_of_service: 1, in_maintenance: 2, operational: 3 };
+const SEV = { not_working: 0, out_of_service: 1, in_maintenance: 2, warning: 3, operational: 4 };
 const KIND_ICON = { site: 'map-pin', block: 'layers', inverter: 'zap', mppt: 'sliders', string: 'grid', module: 'grid', device: 'cpu' };
 
 function worst(repo, ids) {
@@ -45,8 +45,15 @@ function physical(app, site, query) {
   };
   const roots = locs.filter((l) => !l.parentId).sort((a, b) => a.code.localeCompare(b.code));
   const sel = repo.get('locations', query.loc);
+  const located = locs.filter((l) => Array.isArray(l.shape) && l.shape.length >= 3);
+  const mode = located.length && query.plan !== '0' ? 'plan' : 'schematic';
+  const base = `#/sites/${site.id}?tab=topology&view=physical`;
+  const toggle = located.length ? html`<div class="chips" role="group" aria-label="${t('topo.planMode')}">
+    <a class="chip-link" href="${base}" aria-current="${mode === 'plan' ? 'page' : 'false'}">${icon('map-pin', 14)}${t('topo.plan')}</a>
+    <a class="chip-link" href="${base}&plan=0" aria-current="${mode === 'schematic' ? 'page' : 'false'}">${icon('grid', 14)}${t('topo.schematic')}</a></div>` : '';
   const selBody = sel ? card({ title: `${sel.name} · ${sel.code}`, icon: 'map-pin', body: html`<ul class="plain-list">${(at.get(sel.id) || []).map((id) => { const p = repo.get('positions', id); const l = locationLink(repo, id); const e = H.currentEquipment(repo, id); return html`<li>${l?.slot ? html`<span class="mono muted">${l.slot}</span> ` : ''}<a class="mono" href="${hrefFor(p)}">${p.code}</a> ${e ? statusBadge(app, e.status) : pill(t('status.empty'), 'neutral')}</li>`; })}</ul>` }) : '';
-  return html`<p class="warn-note">${icon('alert-triangle', 14)}${t('topo.schematicNote')}</p>
+  if (mode === 'plan') return html`${toggle}<p class="muted small">${t('topo.planNote', { n: i18n.num(located.length) })}</p>${planSvg(app, site, located, at, sel)}${selBody}`;
+  return html`${toggle}<p class="warn-note">${icon('alert-triangle', 14)}${t('topo.schematicNote')}</p>
   <div class="loc-zones">${roots.map((z) => {
     const ids = at.get(z.id) || [];
     const tables = kids(z.id);
@@ -54,6 +61,36 @@ function physical(app, site, query) {
       ${ids.length ? html`<div class="loc-items">${ids.map((id) => { const p = repo.get('positions', id); const e = H.currentEquipment(repo, id); return html`<a class="loc-chip s-${e?.status || 'none'}" href="${hrefFor(p)}">${p.code.replace(`${site.code}-`, '')}</a>`; })}</div>` : ''}
       ${tables.length ? html`<div class="loc-grid">${tables.map(cell)}</div>` : ''}</section>`;
   })}</div>${selBody}`;
+}
+
+// ---- Plan: real outlines from an imported DXF layout (drawing units, y axis flipped) ----
+function planSvg(app, site, located, at, sel) {
+  const { repo, t } = app;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const l of located) for (const [x, y] of l.shape) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  const w = Math.max(x1 - x0, 1e-6), h = Math.max(y1 - y0, 1e-6), pad = Math.max(w, h) * 0.02;
+  const f = (v) => Math.round(v * 100) / 100;
+  const pts = (shape) => shape.map(([x, y]) => `${f(x - x0 + pad)},${f(y1 - y + pad)}`).join(' ');
+  const tables = located.filter((l) => l.kind !== 'zone');
+  const sizes = tables.map((l) => { const xs = l.shape.map((p) => p[0]), ys = l.shape.map((p) => p[1]); return Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)); }).sort((a, b) => a - b);
+  const fs = f(Math.max((sizes[Math.floor(sizes.length / 2)] || 1) * 0.35, 1e-3));
+  const showLabels = tables.length <= 600;
+  const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const parts = [];
+  for (const z of located.filter((l) => l.kind === 'zone')) {
+    parts.push(`<polygon class="pz" points="${pts(z.shape)}"/>`);
+    const top = Math.max(...z.shape.map((p) => p[1]));
+    const zfs = f(Math.max(fs * 1.6, Math.max(w, h) * 0.018));
+    parts.push(`<text class="pzl" x="${f(Math.min(...z.shape.map((p) => p[0])) - x0 + pad + zfs * 0.4)}" y="${f(y1 - top + pad + zfs * 1.2)}" font-size="${zfs}">${esc(z.name)}</text>`);
+  }
+  for (const l of tables) {
+    const ids = at.get(l.id) || [];
+    const st = worst(repo, ids) || 'none';
+    const label = l.code.replace(`${site.code}-`, '');
+    parts.push(`<a href="#/sites/${esc(site.id)}?tab=topology&amp;view=physical&amp;loc=${esc(l.id)}" aria-label="${esc(`${l.name} · ${label}`)}"><title>${esc(`${label} · ${ids.length}`)}</title><polygon class="pt s-${esc(st)}${sel?.id === l.id ? ' sel' : ''}" points="${pts(l.shape)}"/>`
+      + (showLabels ? `<text x="${f(l.x - x0 + pad)}" y="${f(y1 - l.y + pad)}" font-size="${fs}" text-anchor="middle" dominant-baseline="middle">${esc(label)}</text>` : '') + '</a>');
+  }
+  return html`<figure class="plan" aria-label="${t('topo.plan')}">${raw(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${f(w + 2 * pad)} ${f(h + 2 * pad)}" role="img">${parts.join('')}</svg>`)}</figure>`;
 }
 
 // ---- Electrical: grid point ← meter ← transformer ← inverters ← MPPT ← strings ----

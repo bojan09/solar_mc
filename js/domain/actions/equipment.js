@@ -19,7 +19,7 @@ const serialTaken = (repo, serial) => {
 const meta = (ctx) => ({ orgId: ctx.actor.orgId, createdAt: ctx.now, createdBy: ctx.actor.id, updatedAt: ctx.now, updatedBy: ctx.actor.id });
 
 // New serialised unit with its permanent asset ID (allocates from ctx.org counters; callers write ctx.org).
-function newUnit(ctx, { modelId, serial, cost, date, specs }) {
+export function newUnit(ctx, { modelId, serial, cost, date, specs }) {
   const m = ctx.repo.get('models', modelId);
   const type = ctx.repo.get('equipmentTypes', m.typeId);
   const at = date ? `${date}T09:00:00Z` : ctx.now;
@@ -31,7 +31,7 @@ function newUnit(ctx, { modelId, serial, cost, date, specs }) {
     ...unitSpecs.core, specs: unitSpecs.specs, ...meta(ctx),
   };
 }
-const installation = (ctx, equipmentId, positionId, reason) => ({
+export const installation = (ctx, equipmentId, positionId, reason) => ({
   id: ctx.newId('ins'), equipmentId, positionId, from: ctx.now, to: null, reason, endReason: null, ...meta(ctx),
 });
 

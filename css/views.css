@@ -118,3 +118,42 @@ details > summary { cursor: pointer; }
 .s-in_maintenance { background: var(--warn-soft); border-color: var(--warn); }
 .s-not_working { background: var(--danger-soft); border-color: var(--danger); }
 .s-out_of_service { background: var(--neutral-soft); border-color: var(--neutral); }
+
+/* V2.6 imports */
+.s-warning { background: var(--warn-soft); border-color: var(--warn); }
+.imp-kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--sp-3); margin-bottom: var(--sp-4); }
+.imp-kind { display: block; color: var(--text); }
+.imp-kind:hover { text-decoration: none; border-color: var(--primary); }
+.imp-kind h2 { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-md, 15px); margin: 0 0 var(--sp-2); }
+.imp-kind p { margin: 0; }
+.steps { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); list-style: none; padding: 0; margin: 0 0 var(--sp-4); font-size: var(--fs-sm); color: var(--text-2); }
+.steps li { display: inline-flex; align-items: center; gap: 6px; }
+.steps span { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--border-strong); font-size: 12px; }
+.steps li.cur { color: var(--text); font-weight: 600; }
+.steps li.cur span { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); }
+.steps li.done span { background: var(--ok-soft); border-color: var(--ok); }
+.imp-sum { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+.imp-table td { vertical-align: top; }
+.imp-table .input-sm { height: 30px; min-width: 120px; padding: 0 8px; font-size: var(--fs-sm); }
+.imp-table .cell-err .input-sm { border-color: var(--danger); }
+.imp-table tr.row-err td:first-child { box-shadow: inset 3px 0 0 var(--danger); }
+.imp-table tr.row-excluded td { color: var(--text-2); text-decoration: line-through; }
+.imp-table tr.row-excluded td:first-child { text-decoration: none; }
+.imp-confirm { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); position: sticky; bottom: var(--sp-2); z-index: 2; }
+.imp-confirm .btn-row { margin: 0; }
+.pager { justify-content: center; align-items: center; margin-top: var(--sp-3); }
+.file-btn.disabled { opacity: .5; pointer-events: none; }
+.dxf-preview { margin: var(--sp-3) 0; border: 1px solid var(--border); border-radius: var(--r-md, 6px); background: #fff; overflow: hidden; }
+.dxf-preview svg { display: block; width: 100%; height: auto; max-height: 60vh; }
+.plan { border: 1px solid var(--border); border-radius: var(--r-md, 6px); background: var(--surface); overflow: hidden; margin-bottom: var(--sp-4); }
+.plan svg { display: block; width: 100%; height: auto; max-height: 70vh; }
+.plan .pz { fill: none; stroke: var(--text-2); stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+.plan .pt { stroke-width: 1px; vector-effect: non-scaling-stroke; fill: var(--surface-2); stroke: var(--border-strong); }
+.plan a:hover .pt, .plan a:focus .pt { stroke: var(--primary); stroke-width: 2px; }
+.plan .pt.s-operational { fill: var(--ok-soft); stroke: var(--ok); }
+.plan .pt.s-warning, .plan .pt.s-in_maintenance { fill: var(--warn-soft); stroke: var(--warn); }
+.plan .pt.s-not_working { fill: var(--danger-soft); stroke: var(--danger); }
+.plan .pt.s-out_of_service { fill: var(--neutral-soft); stroke: var(--neutral); }
+.plan .pt.sel { stroke: var(--primary); stroke-width: 3px; }
+.plan text { fill: var(--text); font-family: var(--font-mono); pointer-events: none; }
+.plan .pzl { fill: var(--text-2); font-family: inherit; }

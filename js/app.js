@@ -63,7 +63,7 @@ export async function boot() {
       const r = dispatcher.dispatch(action, payload, this.user);
       if (!r.ok) {
         const base = app.t(`err.${r.error}`);
-        const details = (r.details || []).map((d) => app.t(`err.${d}`)).join(', ');
+        const details = (r.details || []).filter((d) => typeof d === 'string').map((d) => app.t(`err.${d}`)).join(', ');
         app.toast(details ? `${base}: ${details}` : base, 'err');
       }
       return r;

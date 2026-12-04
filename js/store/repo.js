@@ -26,6 +26,14 @@ export function createRepo(adapter = null, { onError = (e) => console.error(e) }
       if (adapter) Promise.resolve(adapter.put(c, rec)).catch(onError);
       return rec;
     },
+    // Many records in one persistence transaction (bulk imports). Memory is updated synchronously.
+    putMany(c, recs) {
+      if (!recs.length) return;
+      const m = col(c);
+      for (const r of recs) m.set(r.id, r);
+      repo.version++;
+      if (adapter) Promise.resolve(adapter.bulkPut(c, recs)).catch(onError);
+    },
     remove(c, id) {
       col(c).delete(id);
       repo.version++;

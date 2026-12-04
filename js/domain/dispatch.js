@@ -36,11 +36,14 @@ export function createDispatcher({ repo, clock, newId, bus }) {
       }
       if (err) return typeof err === 'string' ? { ok: false, error: err } : { ok: false, error: err.code, details: err.details || [] };
       if (out.noop) return { ok: true, result: out.result, noop: true };
-      for (const w of out.writes) repo.put(w.collection, w.record);
+      // Grouped per collection: one persistence transaction each (imports write thousands of records).
+      const groups = new Map();
+      for (const w of out.writes) { if (!groups.has(w.collection)) groups.set(w.collection, []); groups.get(w.collection).push(w.record); }
+      for (const [c, recs] of groups) if (recs.length === 1 || !repo.putMany) for (const r of recs) repo.put(c, r); else repo.putMany(c, recs);
       for (const x of out.deletes || []) repo.remove(x.collection, x.id);
       const main = audit(ctx, name, out);
-      repo.put('audit', main);
-      for (const x of out.extraAudits || []) repo.put('audit', audit(ctx, name, x));
+      const audits = [main, ...(out.extraAudits || []).map((x) => audit(ctx, name, x))];
+      if (audits.length > 1 && repo.putMany) repo.putMany('audit', audits); else repo.put('audit', main);
       for (const n of out.notify || []) {
         if (n.userId === actor.id) continue;
         repo.put('notifications', {

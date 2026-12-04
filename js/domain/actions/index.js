@@ -12,6 +12,7 @@ import * as emp from './employees.js';
 import * as plant from './plants.js';
 import * as cat from './catalog.js';
 import * as topo from './topology.js';
+import * as imp from './imports.js';
 
 export function registerCoreActions(d) {
   d.register('equipment.setStatus', equipment.setStatus);
@@ -80,6 +81,9 @@ export function registerCoreActions(d) {
   d.register('location.create', topo.locationCreate);
   d.register('connection.create', topo.connect);
   d.register('connection.end', topo.disconnect);
+  d.register('import.units', imp.units);
+  d.register('import.structure', imp.structure);
+  d.register('import.dxf', imp.dxf);
   d.register('pmTemplate.create', pm.templateCreate);
   d.register('pmTemplate.update', pm.templateUpdate);
   d.register('pm.apply', pm.apply);
