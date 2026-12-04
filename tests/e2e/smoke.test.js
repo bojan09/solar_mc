@@ -37,7 +37,7 @@ test('dashboard shows counts derived from records, no console errors', async () 
   assert.equal((await kpi(page, 'Inverters').textContent()).trim(), '94');
   assert.equal((await kpi(page, 'Sites').textContent()).trim(), '5');
   assert.equal((await kpi(page, 'Modules').textContent()).trim(), '4,400');
-  const statusTotal = (await Promise.all(['Operational', 'In maintenance', 'Not working', 'Out of service']
+  const statusTotal = (await Promise.all(['Operational', 'Warning', 'In maintenance', 'Faulty', 'Out of service']
     .map(async (l) => Number((await page.locator('section[aria-label="Inverter status"] .kpi', { hasText: l }).locator('.kpi-value').textContent()).replace(/,/g, '')))))
     .reduce((a, b) => a + b, 0);
   assert.equal(statusTotal, 94);

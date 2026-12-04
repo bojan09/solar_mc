@@ -5,6 +5,9 @@ import { statusBadge, statusInfo, pill } from '../components/badge.js';
 import { tabsNav } from '../components/tabs.js';
 import { icon } from '../icons.js';
 import { CATEGORIES, typeName } from '../../domain/catalog.js';
+import { LIFECYCLE_STATES, warrantyState } from '../../domain/lifecycle.js';
+import { warrantyBadge } from './lifecycleBadges.js';
+import { registerDialog } from './lifecycleActions.js';
 
 const DEF = { type: 'inverter', site: '', block: '', status: '', manufacturer: '', model: '' };
 let f = { ...DEF };
@@ -36,7 +39,7 @@ function buildRows(app) {
   return out;
 }
 
-const RDEF = { category: '', typeId: '', site: '', lifecycle: '', status: '' };
+const RDEF = { category: '', typeId: '', site: '', lifecycle: '', status: '', warranty: '' };
 let rf = { ...RDEF };
 let lastReg = null;
 
@@ -45,6 +48,7 @@ function register(app) {
   const { repo, t, i18n } = app;
   const types = new Map(repo.all('equipmentTypes').map((x) => [x.id, x]));
   const sites = H.childrenOf(repo, null);
+  const today = app.clock.todayIso();
   const rows = [];
   for (const e of repo.all('equipment')) {
     const m = repo.get('models', e.modelId);
@@ -53,18 +57,21 @@ function register(app) {
     if (rf.category && type?.category !== rf.category) continue;
     if (rf.lifecycle && e.lifecycle !== rf.lifecycle) continue;
     if (rf.status && e.status !== rf.status) continue;
+    const ws = warrantyState(e, today);
+    if (rf.warranty && ws !== rf.warranty) continue;
     const pos = H.currentPosition(repo, e.id);
     const site = pos ? H.siteOf(repo, pos.id) : null;
     if (rf.site && site?.id !== rf.site) continue;
     rows.push({ id: e.id, assetCode: e.assetCode || '', type: typeName(type, i18n.lang), model: m ? `${m.manufacturer} ${m.model}` : '', serial: e.serial,
-      site: site?.code || '', pos, code: pos?.code || '', status: e.status, lifecycle: e.lifecycle, commissionedAt: e.commissionedAt || '', warrantyEnd: e.warrantyEnd || '' });
+      site: site?.code || '', pos, code: pos?.code || '', status: e.status, lifecycle: e.lifecycle, ws, commissionedAt: e.commissionedAt || '', warrantyEnd: e.warrantyEnd || '' });
   }
   const sel = (key, label, opts) => html`<label><span class="sr-only">${label}</span><select class="select" id="rg-${key}" data-change="rfilter" data-key="${key}"><option value="">${label}</option>${opts.map(([v, l]) =>
     html`<option value="${v}" ${rf[key] === v ? 'selected' : ''}>${l}</option>`)}</select></label>`;
   const toolbar = html`${sel('category', t('catalog.allCategories'), CATEGORIES.map((c) => [c, t(`catalog.categories.${c}`)]))}
     ${sel('typeId', t('catalog.allTypes'), [...types.values()].filter((x) => !rf.category || x.category === rf.category).map((x) => [x.id, typeName(x, i18n.lang)]))}
     ${sel('site', t('dash.allSites'), sites.map((s) => [s.id, s.code]))}
-    ${sel('lifecycle', t('catalog.allLifecycle'), ['installed', 'in_stock', 'removed', 'rma', 'scrapped', 'retired'].map((l) => [l, t(`lifecycle.${l}`)]))}
+    ${sel('lifecycle', t('catalog.allLifecycle'), LIFECYCLE_STATES.map((l) => [l, t(`lifecycle.${l}`)]))}
+    ${sel('warranty', t('life.allWarranty'), ['active', 'expiring', 'expired', 'unknown'].map((w) => [w, t(`life.warranty.${w}`)]))}
     ${sel('status', t('equipment.allStatuses'), app.settings().statuses.map((s) => [s.id, statusInfo(app, s.id).label]))}`;
   const cols = [
     { key: 'assetCode', label: t('catalog.assetId'), render: (r) => html`<a class="mono" href="#/units/${r.id}">${r.assetCode || '—'}</a>` },
@@ -75,7 +82,7 @@ function register(app) {
     { key: 'status', label: t('common.status'), text: (r) => statusInfo(app, r.status).label, render: (r) => statusBadge(app, r.status) },
     { key: 'lifecycle', label: t('common.lifecycle'), text: (r) => t(`lifecycle.${r.lifecycle}`), render: (r) => pill(t(`lifecycle.${r.lifecycle}`), r.lifecycle === 'installed' ? 'ok' : 'neutral') },
     { key: 'commissionedAt', label: t('catalog.commissioned'), searchable: false, render: (r) => html`<span class="nowrap">${i18n.date(r.commissionedAt)}</span>` },
-    { key: 'warrantyEnd', label: t('common.warrantyUntil'), searchable: false, render: (r) => html`<span class="nowrap">${i18n.date(r.warrantyEnd)}</span>` },
+    { key: 'warrantyEnd', label: t('common.warrantyUntil'), searchable: false, render: (r) => html`<span class="nowrap">${i18n.date(r.warrantyEnd)} ${r.ws === 'expiring' ? warrantyBadge(app, r.ws) : ''}</span>` },
   ];
   return html`<section class="card flush">${dataTable(app, { id: 'register', columns: cols, rows, toolbar, state: app.tableState('register', { sort: 'assetCode' }) })}</section>`;
 }
@@ -85,10 +92,10 @@ export function render(app, params, query) {
   const tabs = [['positions', t('catalog.tabPositions')], ['register', t('catalog.tabRegister')]];
   const tab = query.tab === 'register' ? 'register' : 'positions';
   const head = html`<div class="page-head"><div><h1>${t('nav.equipment')}</h1><div class="sub">${t(tab === 'register' ? 'catalog.registerSub' : 'equipment.sub')}</div></div>
-    <div class="page-actions">${app.can('view') ? html`<a class="btn" href="#/catalog">${icon('sliders', 16)}${t('nav.catalog')}</a>` : ''}</div></div>${tabsNav(tabs, tab, '#/equipment')}`;
+    <div class="page-actions">${app.can('view') ? html`<a class="btn" href="#/catalog">${icon('sliders', 16)}${t('nav.catalog')}</a>` : ''}${app.can('directEquipment') ? html`<button class="btn btn-primary" type="button" data-action="registerUnit">${icon('plus', 16)}${t('life.register')}</button>` : ''}</div></div>${tabsNav(tabs, tab, '#/equipment')}`;
   if (tab === 'register') {
     const rk = JSON.stringify(query);
-    if (rk !== lastReg) { lastReg = rk; rf = { ...RDEF, site: query.site || '' }; }
+    if (rk !== lastReg) { lastReg = rk; rf = { ...RDEF, site: query.site || '', warranty: query.warranty || '', lifecycle: query.lifecycle || '' }; }
     return html`${head}${register(app)}`;
   }
   const qk = JSON.stringify(query);
@@ -127,6 +134,7 @@ export function render(app, params, query) {
 }
 
 export const actions = {
+  registerUnit: (app) => registerDialog(app),
   rfilter(app, el) { rf = { ...rf, [el.dataset.key]: el.value }; if (el.dataset.key === 'category') rf.typeId = ''; app.tableState('register').page = 1; app.renderMain(); },
   filter(app, el) {
     const k = el.dataset.key;

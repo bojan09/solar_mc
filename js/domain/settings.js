@@ -2,6 +2,7 @@ import { DEFAULT_ROLES } from './permissions.js';
 
 export const DEFAULT_STATUSES = [
   { id: 'operational', tone: 'ok' },
+  { id: 'warning', tone: 'warn' },
   { id: 'in_maintenance', tone: 'warn' },
   { id: 'not_working', tone: 'danger' },
   { id: 'out_of_service', tone: 'neutral' },

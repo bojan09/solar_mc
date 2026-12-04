@@ -11,7 +11,7 @@ test('seed: every unit has a unique permanent asset ID matching its type prefix;
   for (const e of units) {
     const type = repo.get('equipmentTypes', repo.get('models', e.modelId).typeId);
     assert.ok(e.assetCode.startsWith(`${type.prefix}-`), e.id);
-    assert.ok(e.commissionedAt, e.id);
+    assert.ok(e.lifecycle === 'registered' ? e.commissionedAt === null : e.commissionedAt, e.id);
   }
   for (const s of repo.where('positions', (p) => p.kind === 'site')) assert.ok(plantSummary(repo, s.id).kinds.device >= 3, s.code);
   const trf = repo.get('equipment', 'eq_dev_sk01_tr1');
@@ -100,7 +100,7 @@ test('migration v5 adds types, model links and asset IDs to an older store', asy
   for (const m of repo.all('models').filter((x) => x.type !== 'device')) { const { typeId, specs, ...rest } = m; repo.put('models', rest); }
   for (const e of repo.all('equipment').slice(0, 50)) { const { assetCode, commissionedAt, ...rest } = e; repo.put('equipment', rest); }
   repo.put('meta', { id: 'schemaVersion', value: 4 });
-  assert.deepEqual(migrate(repo), [5, 6]);
+  assert.deepEqual(migrate(repo), [5, 6, 7]);
   assert.equal(repo.count('equipmentTypes'), DEFAULT_TYPES.length);
   assert.ok(repo.all('models').every((m) => m.typeId));
   const codes = repo.all('equipment').map((e) => e.assetCode);

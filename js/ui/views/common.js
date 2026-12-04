@@ -181,6 +181,11 @@ function lifecycleText(app, e) {
     case 'inspected': return html`${t('lifecycle.ev.inspected')} —${woLink}`;
     case 'status': return html`${t('lifecycle.ev.status', { from: t(`status.${e.from}`), to: t(`status.${e.to}`) })}${e.reason ? html` · “${e.reason}”` : ''}`;
     case 'warranty': return t('lifecycle.ev.warranty', { status: t(`warranty.status.${e.status}`) });
+    case 'registered': return t('life.ev.registered');
+    case 'commissioned': return t('life.ev.commissioned', { date: app.i18n.date(e.date) });
+    case 'disposition': return html`${t('life.ev.disposition', { state: t(`lifecycle.${e.disposition}`) })}${e.reason ? html` · “${e.reason}”` : ''}`;
+    case 'retired': return html`${t('life.ev.retired')}${e.reason ? html` · “${e.reason}”` : ''}`;
+    case 'serial': return html`${t('life.ev.serial')} <span class="mono">${e.from}</span> → <span class="mono">${e.to}</span>`;
     default: return e.kind;
   }
 }

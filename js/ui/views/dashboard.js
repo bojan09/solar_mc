@@ -8,6 +8,7 @@ import { auditTimeline, hrefFor, byAtDesc } from './common.js';
 import { ACTIVE, isOverdue } from '../../domain/workorders.js';
 import { isLowStock } from '../../domain/inventory.js';
 import { isOccOverdue, isOccDueSoon } from '../../domain/pm.js';
+import { warrantyState } from '../../domain/lifecycle.js';
 
 let siteFilter = '';
 const SEVERITY = { not_working: 0, out_of_service: 1, in_maintenance: 2 };
@@ -34,6 +35,7 @@ export function render(app) {
   const occs = repo.where('pmOccurrences', (o) => !root || o.siteId === root);
   const pmDue = occs.filter((o) => isOccDueSoon(o, today, app.settings().pmLeadDays)).length;
   const pmOver = occs.filter((o) => isOccOverdue(o, today)).length;
+  const warrantySoon = repo.where('equipment', (e) => e.lifecycle === 'installed' && warrantyState(e, today) === 'expiring' && (!root || H.siteOf(repo, H.currentPosition(repo, e.id)?.id)?.id === root)).length;
   const toReview = repo.where('inspections', (i) => i.status === 'submitted' && (!root || i.siteId === root)).length;
   const attention = H.subtree(repo, root).filter((p) => p.kind === 'inverter')
     .map((p) => ({ p, e: H.currentEquipment(repo, p.id) }))
@@ -70,6 +72,7 @@ export function render(app) {
   </section>
   <section class="kpi-grid" aria-label="${t('dash.statusTitle')}">
     ${kpiTile({ label: t('status.operational'), value: n(get('operational')), icon: 'circle-check', tone: 'ok', href: `#/equipment?type=inverter&status=operational${sq}` })}
+    ${kpiTile({ label: t('status.warning'), value: n(get('warning')), icon: 'alert-triangle', tone: get('warning') ? 'warn' : undefined, href: `#/equipment?type=inverter&status=warning${sq}` })}
     ${kpiTile({ label: t('status.in_maintenance'), value: n(get('in_maintenance')), icon: 'wrench', tone: 'warn', href: `#/equipment?type=inverter&status=in_maintenance${sq}` })}
     ${kpiTile({ label: t('status.not_working'), value: n(get('not_working')), icon: 'circle-x', tone: 'danger', href: `#/equipment?type=inverter&status=not_working${sq}` })}
     ${kpiTile({ label: t('status.out_of_service'), value: n(get('out_of_service')), icon: 'circle-pause', href: `#/equipment?type=inverter&status=out_of_service${sq}` })}
@@ -84,6 +87,7 @@ export function render(app) {
     ${kpiTile({ label: t('dash.pmDue'), value: n(pmDue), icon: 'calendar-check', tone: pmDue ? 'warn' : undefined, href: '#/maintenance?filter=due' })}
     ${kpiTile({ label: t('dash.pmOverdue'), value: n(pmOver), icon: 'calendar', tone: pmOver ? 'danger' : undefined, href: '#/maintenance?filter=overdue' })}
     ${kpiTile({ label: t('dash.toReview'), value: n(toReview), icon: 'clipboard-list', tone: toReview ? 'warn' : undefined, href: '#/inspections?filter=review' })}
+    ${kpiTile({ label: t('life.warrantySoon'), value: n(warrantySoon), icon: 'shield-check', tone: warrantySoon ? 'warn' : undefined, href: '#/equipment?tab=register&warranty=expiring' })}
     ${kpiTile({ label: t('dash.lowStock'), value: n(low.length), icon: 'package', tone: low.length ? 'warn' : undefined, href: '#/inventory?filter=low' })}
   </section>
   <div class="grid-3">

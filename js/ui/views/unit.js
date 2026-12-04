@@ -9,6 +9,9 @@ import { auditTimeline, hrefFor, notFound, installationTable, byAtDesc, woTable,
 import { documentsPanel } from './documents.js';
 import { specsCard, unitEditDialog, typeOfModel } from './catalogCommon.js';
 import { typeName } from '../../domain/catalog.js';
+import { INSTALLABLE_FROM, warrantyState } from '../../domain/lifecycle.js';
+import { installDialog, removeDialog, commissionDialog, retireDialog } from './lifecycleActions.js';
+import { warrantyBadge } from './lifecycleBadges.js';
 import { transferDialog } from './equipmentActions.js';
 
 export const title = (app, { id }) => app.repo.get('equipment', id)?.serial || app.t('notfound.title');
@@ -25,9 +28,14 @@ export function render(app, { id }, query) {
   if (pos) btns.push(html`<a class="btn" href="${hrefFor(pos)}">${t('profile.openPosition')}</a>`);
   btns.push(qrButton(app, `#/units/${e.id}`));
   if (app.can('editRecords')) btns.push(html`<button class="btn" type="button" data-action="editUnit" data-id="${e.id}">${icon('pencil', 16)}${t('common.edit')}</button>`);
-  if (e.lifecycle !== 'scrapped' && app.can('editRecords')) btns.push(html`<button class="btn" type="button" data-action="transfer" data-id="${e.id}">${icon('arrow-right-left', 16)}${t('profile.transfer')}</button>`);
+  const direct = app.can('directEquipment');
+  const lb = (action, ic, label, cls = '') => html`<button class="btn ${cls}" type="button" data-action="${action}" data-id="${e.id}">${icon(ic, 16)}${label}</button>`;
+  if (pos && !['scrapped', 'retired'].includes(e.lifecycle) && app.can('editRecords')) btns.push(lb('transfer', 'arrow-right-left', t('life.relocate')));
+  if (direct && pos) btns.push(lb('commission', 'circle-check', t('life.commission')), lb('removeUnit', 'arrow-down-to-line', t('life.remove')));
+  if (direct && !pos && INSTALLABLE_FROM.includes(e.lifecycle)) btns.push(lb('installUnit', 'plus', t('life.install'), 'btn-primary'));
+  if (direct && !pos && e.lifecycle !== 'retired') btns.push(lb('retire', 'ban', t('life.retire'), 'btn-danger'));
   const head = html`<nav class="crumbs" aria-label="${t('common.breadcrumb')}"><a href="#/equipment">${t('nav.equipment')}</a>${icon('chevron-right', 12)}<span aria-current="page">${e.serial}</span></nav>
-  <div class="page-head"><div><h1 class="mono">${e.assetCode || e.serial}</h1><div class="sub">${pill(typeName(typeOfModel(app, m), app.i18n.lang) || t('profile.unit'), 'info')}<span class="mono">${e.serial}</span><span>${m.manufacturer} ${m.model}</span>${statusBadge(app, e.status)}${pill(t(`lifecycle.${e.lifecycle}`), 'neutral')}</div></div>
+  <div class="page-head"><div><h1 class="mono">${e.assetCode || e.serial}</h1><div class="sub">${pill(typeName(typeOfModel(app, m), app.i18n.lang) || t('profile.unit'), 'info')}<span class="mono">${e.serial}</span><span>${m.manufacturer} ${m.model}</span>${statusBadge(app, e.status)}${pill(t(`lifecycle.${e.lifecycle}`), e.lifecycle === 'installed' ? 'ok' : 'neutral')}${warrantyBadge(app, warrantyState(e, app.clock.todayIso()))}</div></div>
     <div class="page-actions">${btns}</div></div>${tabsNav(tabs, tab, `#/units/${e.id}`)}`;
   if (tab === 'lifecycle') return html`${head}${card({ title: t('lifecycle.title'), icon: 'history', body: lifecycleList(app, lifecycleEvents(repo, e.id)) })}`;
   if (tab === 'workorders') return html`${head}${woTable(app, repo.where('workOrders', (w) => w.equipmentId === e.id), `unit-wo-${e.id}`)}`;
@@ -52,7 +60,20 @@ export function render(app, { id }, query) {
       ${e.replacedById ? html`<dt>${t('profile.replacedBy')}</dt><dd>${link(e.replacedById)}</dd>` : ''}</dl>` })}
     ${specsCard(app, m, e)}
   </div>
-  ${card({ title: t('profile.installHistory'), icon: 'layers', body: installationTable(app, ins, 'position') })}`;
+  ${card({ title: t('profile.installHistory'), icon: 'layers', body: installationTable(app, ins, 'position') })}
+  ${serialHistory(app, e)}`;
 }
 
-export const actions = { transfer: (app, el) => transferDialog(app, el.dataset.id), editUnit: (app, el) => unitEditDialog(app, el.dataset.id) };
+export const actions = {
+  transfer: (app, el) => transferDialog(app, el.dataset.id), editUnit: (app, el) => unitEditDialog(app, el.dataset.id),
+  installUnit: (app, el) => installDialog(app, el.dataset.id), removeUnit: (app, el) => removeDialog(app, el.dataset.id),
+  commission: (app, el) => commissionDialog(app, el.dataset.id), retire: (app, el) => retireDialog(app, el.dataset.id),
+};
+
+// Historical serial numbers: every correction keeps the previous value in the audit log.
+function serialHistory(app, e) {
+  const { repo, t, i18n } = app;
+  const rows = repo.where('audit', (a) => a.entityId === e.id && a.action === 'equipment.update' && a.after && 'serial' in a.after).sort((a, b) => b.at.localeCompare(a.at));
+  if (!rows.length) return '';
+  return card({ title: t('life.serialHistory'), icon: 'history', body: html`<ul class="plain-list">${rows.map((a) => html`<li><span class="mono">${a.before?.serial}</span> → <span class="mono">${a.after.serial}</span> <span class="muted small">· ${i18n.dateTime(a.at)}</span></li>`)}</ul>` });
+}

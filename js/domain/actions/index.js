@@ -63,6 +63,11 @@ export function registerCoreActions(d) {
   d.register('plant.create', plant.create);
   d.register('plant.update', plant.update);
   d.register('equipment.update', equipment.updateUnit);
+  d.register('equipment.register', equipment.register);
+  d.register('equipment.install', equipment.install);
+  d.register('equipment.commission', equipment.commission);
+  d.register('equipment.remove', equipment.remove);
+  d.register('equipment.retire', equipment.retire);
   d.register('type.create', cat.typeCreate);
   d.register('type.update', cat.typeUpdate);
   d.register('type.addField', cat.addField);

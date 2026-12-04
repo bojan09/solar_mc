@@ -1,6 +1,7 @@
 import { currentPosition, currentEquipment, currentInstallation, siteOf } from '../hierarchy.js';
 import { buildWorkOrder, isActive } from '../workorders.js';
 import { UNIT_POSITION_KINDS, fitsPosition, nextAssetCode, validateSpecs, splitSpecs } from '../catalog.js';
+import { INSTALLABLE_FROM, REMOVE_DISPOSITIONS, FINAL } from '../lifecycle.js';
 
 const DISPOSITIONS = ['removed', 'rma', 'scrapped'];
 const UNIT_KINDS = UNIT_POSITION_KINDS;
@@ -108,7 +109,7 @@ export const replace = {
     const writes = [
       { collection: 'orgs', record: ctx.org },
       { collection: 'installations', record: stamp(ctx, { ...ins, to: ctx.now, endReason: 'replaced' }) },
-      { collection: 'equipment', record: stamp(ctx, { ...old, lifecycle: p.disposition, status: 'out_of_service', replacedById: unit.id }) },
+      { collection: 'equipment', record: stamp(ctx, { ...old, lifecycle: p.disposition === 'removed' ? 'replaced' : p.disposition, status: 'out_of_service', replacedById: unit.id }) },
       { collection: 'equipment', record: unit },
       { collection: 'installations', record: installation(ctx, unit.id, pos.id, 'replacement') },
     ];
@@ -137,7 +138,7 @@ export const transfer = {
     const eq = repo.get('equipment', equipmentId);
     const target = repo.get('positions', toPositionId);
     if (!eq || !target) return 'not_found';
-    if (eq.lifecycle === 'scrapped') return 'unit_scrapped';
+    if (FINAL.includes(eq.lifecycle)) return 'unit_scrapped';
     if (!fitsPosition(repo, repo.get('models', eq.modelId), target)) return 'model_mismatch';
     if (currentPosition(repo, eq.id)?.id === target.id) return 'same_position';
     if (currentEquipment(repo, target.id)) return 'position_occupied';
@@ -231,5 +232,111 @@ export const updateUnit = {
       entityType: 'equipment', entityId: eq.id, siteId: pos ? siteOf(ctx.repo, pos.id)?.id ?? null : null, positionId: pos?.id ?? null, before, after,
       summary: { key: 'audit.equipment.update', params: { asset: eq.assetCode || eq.serial, fields: Object.keys(after).join(', ') } },
     };
+  },
+};
+
+// ---------- V2.7 lifecycle ----------
+const unitAudit = (ctx, eq, action, key, extra = {}) => {
+  const pos = currentPosition(ctx.repo, eq.id);
+  return { action, entityType: 'equipment', entityId: eq.id, siteId: pos ? siteOf(ctx.repo, pos.id)?.id ?? null : null, positionId: pos?.id ?? null,
+    summary: { key, params: { asset: eq.assetCode || eq.serial, ...(extra.params || {}) } }, ...extra.fields };
+};
+const reasonOk = (r) => String(r || '').trim().length > 0;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+// New unit into stock (no position): lifecycle 'registered'.
+export const register = {
+  cap: 'directEquipment',
+  validate(ctx, { modelId, serial, cost, specs }) {
+    const m = ctx.repo.get('models', modelId);
+    if (!m) return 'not_found';
+    if (!String(serial || '').trim()) return 'serial_required';
+    if (serialTaken(ctx.repo, serial)) return 'serial_taken';
+    if (cost !== undefined && cost !== null && cost !== '' && !(Number(cost) >= 0)) return 'invalid_amount';
+    const type = ctx.repo.get('equipmentTypes', m.typeId);
+    return type ? validateSpecs(type, 'unit', specs || {}) : null;
+  },
+  apply(ctx, p) {
+    const unit = { ...newUnit(ctx, p), lifecycle: 'registered', commissionedAt: null };
+    return { writes: [{ collection: 'orgs', record: ctx.org }, { collection: 'equipment', record: unit }], ...unitAudit(ctx, unit, 'equipment.register', 'audit.equipment.register'), after: { lifecycle: 'registered' }, result: { equipmentId: unit.id } };
+  },
+};
+
+// Existing unit (stock, removed, RMA return) into an empty fitting position.
+export const install = {
+  cap: 'directEquipment',
+  validate(ctx, { equipmentId, positionId, reason }) {
+    const eq = ctx.repo.get('equipment', equipmentId);
+    const pos = ctx.repo.get('positions', positionId);
+    if (!eq || !pos) return 'not_found';
+    if (FINAL.includes(eq.lifecycle)) return 'unit_scrapped';
+    if (currentPosition(ctx.repo, eq.id)) return 'already_installed';
+    if (!INSTALLABLE_FROM.includes(eq.lifecycle)) return 'invalid_transition';
+    if (!fitsPosition(ctx.repo, ctx.repo.get('models', eq.modelId), pos)) return 'model_mismatch';
+    if (currentEquipment(ctx.repo, pos.id)) return 'position_occupied';
+    return reasonOk(reason) ? null : 'reason_required';
+  },
+  apply(ctx, { equipmentId, positionId, reason }) {
+    const eq = ctx.repo.get('equipment', equipmentId);
+    const pos = ctx.repo.get('positions', positionId);
+    return {
+      writes: [{ collection: 'installations', record: installation(ctx, eq.id, pos.id, 'new') }, { collection: 'equipment', record: stamp(ctx, { ...eq, lifecycle: 'installed' }) }],
+      entityType: 'equipment', entityId: eq.id, siteId: siteOf(ctx.repo, pos.id)?.id ?? null, positionId: pos.id, before: { lifecycle: eq.lifecycle }, after: { lifecycle: 'installed', positionId: pos.id },
+      reason: String(reason).trim(), summary: { key: 'audit.equipment.install', params: { asset: eq.assetCode || eq.serial, code: pos.code } },
+    };
+  },
+};
+
+export const commission = {
+  cap: 'directEquipment',
+  validate(ctx, { equipmentId, date }) {
+    const eq = ctx.repo.get('equipment', equipmentId);
+    if (!eq) return 'not_found';
+    if (!currentPosition(ctx.repo, eq.id)) return 'not_installed';
+    if (!DATE_RE.test(String(date || ''))) return 'invalid_date';
+    return date > ctx.today ? 'date_in_future' : null;
+  },
+  apply(ctx, { equipmentId, date }) {
+    const eq = ctx.repo.get('equipment', equipmentId);
+    return { writes: [{ collection: 'equipment', record: stamp(ctx, { ...eq, commissionedAt: date }) }], ...unitAudit(ctx, eq, 'equipment.commission', 'audit.equipment.commission', { params: { date } }),
+      before: { commissionedAt: eq.commissionedAt || null }, after: { commissionedAt: date } };
+  },
+};
+
+// Take an installed unit out without a replacement; the position becomes empty.
+export const remove = {
+  cap: 'directEquipment',
+  validate(ctx, { equipmentId, disposition, reason }) {
+    const eq = ctx.repo.get('equipment', equipmentId);
+    if (!eq) return 'not_found';
+    if (!currentPosition(ctx.repo, eq.id)) return 'not_installed';
+    if (!REMOVE_DISPOSITIONS.includes(disposition)) return 'invalid_disposition';
+    return reasonOk(reason) ? null : 'reason_required';
+  },
+  apply(ctx, { equipmentId, disposition, reason }) {
+    const eq = ctx.repo.get('equipment', equipmentId);
+    const pos = currentPosition(ctx.repo, eq.id);
+    const ins = currentInstallation(ctx.repo, pos.id);
+    const audit = unitAudit(ctx, eq, 'equipment.remove', 'audit.equipment.remove', { params: { code: pos.code, disposition: { t: `lifecycle.${disposition}` } } });
+    return {
+      writes: [{ collection: 'installations', record: stamp(ctx, { ...ins, to: ctx.now, endReason: 'removed' }) }, { collection: 'equipment', record: stamp(ctx, { ...eq, lifecycle: disposition, status: disposition === 'registered' ? eq.status : 'out_of_service' }) }],
+      ...audit, before: { lifecycle: eq.lifecycle, positionId: pos.id }, after: { lifecycle: disposition, positionId: null }, reason: String(reason).trim(),
+    };
+  },
+};
+
+export const retire = {
+  cap: 'directEquipment',
+  validate(ctx, { equipmentId, reason }) {
+    const eq = ctx.repo.get('equipment', equipmentId);
+    if (!eq) return 'not_found';
+    if (currentPosition(ctx.repo, eq.id)) return 'still_installed';
+    if (eq.lifecycle === 'retired') return 'no_change';
+    return reasonOk(reason) ? null : 'reason_required';
+  },
+  apply(ctx, { equipmentId, reason }) {
+    const eq = ctx.repo.get('equipment', equipmentId);
+    return { writes: [{ collection: 'equipment', record: stamp(ctx, { ...eq, lifecycle: 'retired', status: 'out_of_service', retiredAt: ctx.now }) }],
+      ...unitAudit(ctx, eq, 'equipment.retire', 'audit.equipment.retire'), before: { lifecycle: eq.lifecycle }, after: { lifecycle: 'retired' }, reason: String(reason).trim() };
   },
 };
