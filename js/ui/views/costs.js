@@ -1,7 +1,7 @@
 import { html } from '../html.js';
 import { icon } from '../icons.js';
-import { card, kpiTile } from '../components/cards.js';
-import { stackedBars } from '../components/charts.js';
+import { card } from '../components/cards.js';
+import { barChart } from '../components/charts.js';
 import { downloadCsv } from './importCommon.js';
 import { userName } from './common.js';
 import { WO_STATUSES, WO_TYPES } from '../../domain/workorders.js';
@@ -11,7 +11,6 @@ export const title = (app) => app.t('costs.title');
 
 const curQuery = () => Object.fromEntries(new URLSearchParams(location.hash.split('?')[1] || ''));
 const go = (app, q) => app.navigate(`#/costs?${new URLSearchParams(Object.entries(q).filter(([, v]) => v))}`);
-const SERIES = [['labour', 'info'], ['part', 'ok'], ['external', 'warn'], ['replacement', 'danger']];
 
 function nameOf(app, by, key) {
   const { repo, t } = app;
@@ -41,7 +40,7 @@ export function render(app, _p, q = {}) {
   const techs = repo.where('users', (u) => u.active && repo.where('workOrders', (w) => w.assigneeId === u.id).length).sort((a, b) => a.name.localeCompare(b.name));
   const assets = [...new Set(costRows(repo).map((r) => r.equipmentId).filter(Boolean))].map((id) => repo.get('equipment', id)).filter(Boolean).sort((a, b) => String(a.assetCode).localeCompare(String(b.assetCode)));
   const to = f.to || app.clock.todayIso();
-  const trend = monthly(rows, f.from || '', to).map((mo) => ({ label: mo.month, short: i18n.lang === 'mk' ? mo.month.slice(2) : mo.month.slice(2), parts: SERIES.map(([k]) => ({ key: k, value: mo[k] })) }));
+  const series = monthly(rows, f.from || '', to);
   const filters = html`<section class="card"><div class="cost-filters">
     ${select('cf-range', 'range', t('costs.period'), f.range === 'custom' ? '' : f.range, [...(f.range === 'custom' ? [['', t('costs.custom')]] : []), ...RANGES.map((r) => [r, t(`costs.ranges.${r}`)])])}
     <div class="field"><label for="cf-from">${t('costs.from')}</label><input class="input" type="date" id="cf-from" data-change="costFilter" data-k="from" value="${f.from}"></div>
@@ -52,14 +51,13 @@ export function render(app, _p, q = {}) {
     ${select('cf-tech', 'tech', t('costs.technician'), f.tech, [['', t('costs.allTechs')], ...techs.map((u) => [u.id, u.name])])}
     ${select('cf-status', 'status', t('costs.status'), f.status, [['', t('costs.allStatuses')], ...WO_STATUSES.map((x) => [x, t(`wo.status.${x}`)])])}
   </div></section>`;
-  const kpis = html`<section class="kpi-grid">
-    ${kpiTile({ label: t('costs.net'), value: m(sum.net), icon: 'clipboard-list', sub: t('costs.woCount', { n: sum.wos }) })}
-    ${kpiTile({ label: t('costs.kinds.labour'), value: m(sum.labour), icon: 'wrench', sub: t('costs.hours', { n: i18n.num(Math.round(sum.hours * 10) / 10) }) })}
-    ${kpiTile({ label: t('costs.kinds.part'), value: m(sum.part), icon: 'package' })}
-    ${kpiTile({ label: t('costs.kinds.external'), value: m(sum.external), icon: 'truck' })}
-    ${kpiTile({ label: t('costs.kinds.replacement'), value: m(sum.replacement), icon: 'repeat' })}
-    ${kpiTile({ label: t('costs.credits'), value: m(sum.credit ? -sum.credit : 0), icon: 'shield-check', tone: sum.credit ? 'ok' : '' })}</section>`;
-  const chart = card({ title: t('costs.trend'), icon: 'activity', body: html`${stackedBars(trend, SERIES.map(([k, tone]) => ({ key: k, tone, label: t(`costs.kinds.${k}`) })), { fmt: m, empty: t('costs.noData') })}` });
+  const costCardTile = (key, tone, value, sub, extra = '') => html`<section class="card cost-tile" data-cost="${key}"><div class="cost-tile-head"><span class="kpi-label">${t(key === 'net' ? 'costs.net' : `costs.kinds.${key}`)}</span><span class="kpi-value">${m(value)}</span><span class="kpi-sub">${sub || ' '}</span></div>${barChart(series.map((mo) => ({ label: mo.month, short: mo.month.slice(5), value: key === 'net' ? mo.net : mo[key] })), { tone, fmt: m, empty: t('costs.noData') })}${extra}</section>`;
+  const kpis = html`<div class="cost-cards">
+    ${costCardTile('labour', 'info', sum.labour, t('costs.hours', { n: i18n.num(Math.round(sum.hours * 10) / 10) }))}
+    ${costCardTile('part', 'ok', sum.part)}
+    ${costCardTile('external', 'warn', sum.external)}
+    ${costCardTile('replacement', 'danger', sum.replacement)}
+    ${costCardTile('net', 'primary', sum.net, t('costs.woCount', { n: sum.wos }), html`<p class="kpi-sub cost-credit">${t('costs.credits')}: ${m(sum.credit ? -sum.credit : 0)}</p>`)}</div>`;
   const groups = groupBy(rows, by);
   const cell = (n) => html`<td class="num">${n ? m(n) : '—'}</td>`;
   const label = (g) => {
@@ -77,7 +75,7 @@ export function render(app, _p, q = {}) {
   const labourCard = labour.length ? card({ title: t('costs.labourBy'), icon: 'clock', flush: true, body: html`<div class="table-wrap"><table class="dt"><thead><tr><th>${t('costs.by.tech')}</th><th class="num">${t('costs.wos')}</th><th class="num">${t('costs.hoursCol')}</th><th class="num">${t('costs.kinds.labour')}</th></tr></thead><tbody>${labour.map((x) => html`<tr><td>${x.key ? userName(app, x.key) : t('costs.none')}</td><td class="num">${i18n.num(x.wos)}</td><td class="num">${i18n.num(Math.round(x.hours * 10) / 10)}</td><td class="num">${m(x.amount)}</td></tr>`)}</tbody></table></div>` }) : '';
   return html`<div class="page-head"><div><h1>${t('costs.title')}</h1><div class="sub">${f.from || f.to ? `${f.from ? i18n.date(f.from) : '…'} – ${f.to ? i18n.date(f.to) : '…'}` : t('costs.ranges.all')} · ${t('costs.note')}</div></div>
     <div class="page-actions"><button class="btn" type="button" data-action="costCsv" data-mode="group">${icon('download', 16)}${t('costs.csvGroup')}</button><button class="btn" type="button" data-action="costCsv" data-mode="lines">${icon('download', 16)}${t('costs.csvLines')}</button></div></div>
-  ${filters}${kpis}${chart}
+  ${filters}${kpis}
   ${card({ title: t('costs.breakdown'), icon: 'layers', flush: true, body: html`<div class="cost-tabs">${tabs}</div>${table}` })}${labourCard}`;
 }
 

@@ -37,3 +37,28 @@ export function stackedBars(months, series, { height = 200, fmt = (n) => String(
   const legend = series.map((s) => `<span class="legend-i"><i style="background:var(--${esc(s.tone)})"></i>${esc(s.label)}</span>`).join('');
   return raw(`<div class="chart-wrap"><svg class="bars" viewBox="0 0 ${W} ${height}" role="img" aria-label="${aria}" preserveAspectRatio="none"><line x1="0" x2="${W}" y1="${height - padB}" y2="${height - padB}" stroke="var(--border)"/>${bars}</svg><div class="bar-ticks" aria-hidden="true">${months.map((m) => `<span>${esc(m.short || m.label)}</span>`).join('')}</div><div class="chart-legend">${legend}</div></div>`);
 }
+
+// Round axis maximum and step for a 0..max scale (about 3 intervals).
+export function niceScale(max, intervals = 3) {
+  if (!(max > 0)) return { top: 1, step: 1 / intervals };
+  const raw = max / intervals;
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map((k) => k * mag).find((s) => s >= raw);
+  return { top: Math.ceil(max / step - 1e-9) * step, step };
+}
+const compact = (n) => (n >= 1e6 ? `${+(n / 1e6).toFixed(2)}M` : n >= 1e3 ? `${+(n / 1e3).toFixed(1)}k` : String(+n.toFixed(1)));
+
+// V2.19 single-series monthly bars with their own y-axis and gridlines (HTML, so text never stretches).
+// months: [{label, short, value}]. Each card scales to its own data.
+export function barChart(months, { tone = 'info', fmt = (n) => String(n), tick = compact, empty = '', height = 140 } = {}) {
+  if (!months.length || months.every((m) => !m.value)) return raw(`<p class="muted chart-empty">${esc(empty)}</p>`);
+  const { top, step } = niceScale(Math.max(...months.map((m) => Math.max(0, m.value))));
+  const n = Math.round(top / step);
+  const ticks = Array.from({ length: n + 1 }, (_, i) => i * step);
+  const axis = ticks.map((v) => `<span style="bottom:${((v / top) * 100).toFixed(2)}%">${esc(tick(v))}</span>`).join('');
+  const grid = ticks.map((v) => `<i style="bottom:${((v / top) * 100).toFixed(2)}%"></i>`).join('');
+  const cols = months.map((m) => `<div class="bc-col" title="${esc(m.label)}: ${esc(fmt(m.value))}">${m.value > 0 ? `<b style="height:${((m.value / top) * 100).toFixed(2)}%"></b>` : ''}</div>`).join('');
+  const labels = months.map((m) => `<span>${esc(m.short || m.label)}</span>`).join('');
+  const aria = esc(months.map((m) => `${m.label}: ${fmt(m.value)}`).join('; '));
+  return raw(`<div class="bc" style="--bc-tone:var(--${esc(tone)});--bc-h:${height}px" role="img" aria-label="${aria}"><div class="bc-axis" aria-hidden="true">${axis}</div><div class="bc-plot"><div class="bc-grid" aria-hidden="true">${grid}</div><div class="bc-cols">${cols}</div></div><div class="bc-x" aria-hidden="true">${labels}</div></div>`);
+}

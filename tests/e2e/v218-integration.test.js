@@ -141,7 +141,7 @@ test('cross-module journey: fault → work order → part → complete → notif
   }, out);
   assert.ok(await ev(page, () => window.__app.repo.all('notifications').some((n) => n.event === 'wo.completed' && n.userId === 'usr_admin' && !n.readAt)), 'dispatcher notified of completion');
   await page.goto(`${base}#/costs`);
-  await page.waitForSelector('.kpi-grid');
+  await page.waitForSelector('.cost-cards');
   const after = await ev(page, () => window.__app.repo.all('costLines').filter((c) => c.workOrderId && c.kind !== 'purchase').reduce((s, c) => s + c.amount, 0));
   assert.ok(after > net, 'the cost report picks up the new labour and part lines');
   await page.goto(`${base}#/work-orders/${out.wo}`);

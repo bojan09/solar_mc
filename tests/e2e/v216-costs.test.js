@@ -29,13 +29,13 @@ async function open(opts = {}, { lang = 'en', user = 'usr_admin' } = {}) {
   return { page, ctx, errors };
 }
 const ev = (page, fn, arg) => page.evaluate(fn, arg);
-const kpi = async (page, label) => (await page.textContent(`.kpi:has(.kpi-label:has-text("${label}")) .kpi-value`)).replace(/\s+/g, ' ').trim();
+const kpi = async (page, label) => (await page.textContent(`.cost-tile:has(.kpi-label:has-text("${label}")) .kpi-value`)).replace(/\s+/g, ' ').trim();
 
 test('admin: report, filters in the URL, drill-down, exports', async () => {
   const { page, ctx, errors } = await open();
   await page.goto(`${base}#/costs`);
-  await page.waitForSelector('.kpi-grid .kpi');
-  await page.waitForSelector('svg.bars rect');
+  await page.waitForSelector('.cost-cards .cost-tile');
+  await page.waitForSelector('.bc-cols b');
   const total = await kpi(page, 'Net cost');
   const expected = await ev(page, () => { const r = window.__app.repo; return r.all('costLines').filter((c) => c.workOrderId && c.kind !== 'purchase').length; });
   assert.ok(expected > 0);
@@ -43,7 +43,7 @@ test('admin: report, filters in the URL, drill-down, exports', async () => {
   const site = await ev(page, () => window.__app.repo.all('positions').find((p) => p.kind === 'site' && p.code === 'SK01').id);
   await page.selectOption('#cf-site', site);
   await page.waitForFunction((s) => location.hash.includes(`site=${s}`), site);
-  await page.waitForFunction((t) => document.querySelector('.kpi-value').textContent.replace(/\s+/g, ' ').trim() !== t, total);
+  await page.waitForFunction((t) => document.querySelector('[data-cost=net] .kpi-value').textContent.replace(/\s+/g, ' ').trim() !== t, total);
   const narrowed = await kpi(page, 'Net cost');
   assert.notEqual(narrowed, total);
   // Type + status combine.
@@ -79,7 +79,7 @@ test('unit and plant pages show the cost card with a link to the filtered report
   await page.waitForSelector('.card:has(h2:has-text("Maintenance cost"))');
   await page.click('.card:has(h2:has-text("Maintenance cost")) a:has-text("Open report")');
   await page.waitForFunction((c) => location.hash.includes(`eq=${c}`), unit.code);
-  await page.waitForSelector('.kpi-grid');
+  await page.waitForSelector('.cost-cards');
   assert.equal(await page.inputValue('#cf-eq'), unit.code);
   assert.deepEqual(errors, []);
   await ctx.close();
@@ -89,7 +89,7 @@ test('technician has no access to costs and no menu entry or cards', async () =>
   const { page, ctx, errors } = await open({}, { user: 'usr_e1' });
   await page.goto(`${base}#/costs`);
   await page.waitForSelector('#main .empty-state, #main [role="alert"], #main h1');
-  assert.equal(await page.isVisible('.kpi-grid'), false);
+  assert.equal(await page.isVisible('.cost-cards'), false);
   assert.equal(await page.isVisible('.sidebar a[href="#/costs"]'), false);
   const unit = await ev(page, () => window.__app.repo.all('equipment')[0].id);
   await page.goto(`${base}#/units/${unit}`);
@@ -102,7 +102,7 @@ test('technician has no access to costs and no menu entry or cards', async () =>
 test('Macedonian phone: report fits the screen', async () => {
   const { page, ctx, errors } = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, { lang: 'mk' });
   await page.goto(`${base}#/costs`);
-  await page.waitForSelector('.kpi-grid .kpi');
+  await page.waitForSelector('.cost-cards .cost-tile');
   await page.waitForSelector('h1:has-text("Трошоци за одржување")');
   assert.equal(await ev(page, () => document.documentElement.scrollWidth > window.innerWidth), false);
   await page.goto(`${base}#/costs?by=equipment`);
