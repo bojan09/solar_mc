@@ -5,7 +5,9 @@ const FIELD = ['admin', 'technician'];
 const VIEW = ['admin', 'viewer'];
 const OWNER = ['admin'];
 
-export const MANUALS = [
+import { MANUALS_V4 } from './manuals-v4.js';
+
+const BASE = [
   // ---------- everyone ----------
   { slug: 'signin', cat: 'start', kind: 'guide', audience: ALL, features: ['onboarding'], tags: ['pin', 'login', 'language'], related: ['navigation', 'trouble-signin'],
     mk: { title: 'Најава, јазик и тема', summary: 'Како да се најавите, да го смените PIN-от, јазикот и темата.', body: `## Најава\n\n1. Изберете го вашето име од листата.\n2. Внесете го PIN-от.\n3. Притиснете **Најави се**.\n\nАко погрешите PIN 5 пати, најавата за тој корисник се заклучува на една минута.\n\n## PIN\n\nОд менито на корисникот (горе десно) изберете **Промени PIN**. Не го споделувајте PIN-от: сè што правите се евидентира под вашето име.\n\n## Јазик и тема\n\nИконата со глобус горе десно ги нуди македонскиот и англискиот јазик и трите теми: светла, темна и за силно сонце. Изборот се памти на овој уред.` },
@@ -120,3 +122,5 @@ export const MANUALS = [
     mk: { title: 'Решавање проблеми – сопственик', summary: 'Копија што не се отвора, увоз со грешки и заклучени корисници.', body: `## Копијата не се отвора\n\nПроверете ја лозинката. Ако датотеката е оштетена, проверката ќе покаже која колекција не се совпаѓа. Користете поранешна копија.\n\n## Увозот покажува грешки\n\nПрегледот ги означува редовите со проблем и причината. Исправете ја датотеката и повторете; ништо не е променето пред потврда.\n\n## Корисникот е заклучен\n\nСамо почекајте една минута. Ако го заборавил PIN-от, поставете му нов во профилот.\n\n## Податоците исчезнаа\n\nПодатоците се чуваат во прелистувачот. Ако чистите податоци на прелистувачот, ги губите. Вратете од последната резервна копија.` },
     en: { title: 'Troubleshooting – Owner', summary: 'A backup that will not open, import errors and locked users.', body: `## The backup will not open\n\nCheck the passphrase. If the file is damaged, verification shows which collection does not match. Use an earlier backup.\n\n## Import shows errors\n\nThe preview marks the rows with a problem and why. Fix the file and repeat; nothing was changed before you confirm.\n\n## A user is locked\n\nJust wait one minute. If they forgot their PIN, set a new one in their profile.\n\n## The data disappeared\n\nData lives in the browser. Clearing browser data removes it. Restore from the latest backup.` } },
 ];
+
+export const MANUALS = [...BASE, ...MANUALS_V4];

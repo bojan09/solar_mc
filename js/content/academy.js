@@ -53,6 +53,7 @@ export const PATHS = [
       { id: 'work', title: T('Налози и показатели', 'Work orders and figures'), goal: T('Ги читате налозите и показателите.', 'Read work orders and figures.'), requires: ['start'], lessons: [
         { id: 'read-wo', kind: 'read', ref: 'workorders-read', minutes: 6, goal: T('Ги читате статусите.', 'Read statuses.') },
         { id: 'overview', kind: 'read', ref: 'viewer-overview', minutes: 5, goal: T('Знаете каде се показателите.', 'Know where the figures are.') },
+        { id: 'v4-view', kind: 'read', ref: 'v4-overview', minutes: 5, goal: T('Ги читате прегледот, инцидентите и состојбата.', 'Read the overview, incidents and condition.') },
         { id: 'tour-dash', kind: 'tour', ref: 'dashboard', minutes: 3, goal: T('Ја завршувате турата на прегледот.', 'Complete the overview tour.') },
         { id: 'tour-wo', kind: 'tour', ref: 'workorders', minutes: 3, goal: T('Ја завршувате турата на налозите.', 'Complete the work orders tour.') } ] },
       { id: 'practice', title: T('Практична вежба', 'Hands-on practice'), goal: T('Наоѓате информации сами.', 'Find information on your own.'), requires: ['plants', 'work'], lessons: [
@@ -85,6 +86,12 @@ export const PATHS = [
         { id: 'reports', kind: 'read', ref: 'owner-reports', minutes: 5, goal: T('Извезувате податоци и извештаи.', 'Export data and reports.') },
         { id: 'backup', kind: 'read', ref: 'owner-backup', minutes: 7, goal: T('Правите и проверувате резервна копија.', 'Make and verify a backup.') },
         { id: 'notifications', kind: 'read', ref: 'owner-notifications', minutes: 4, goal: T('Поставувате правила за известувања.', 'Set notification rules.') } ] },
+      { id: 'v4', title: T('Оперативна подготвеност', 'Operational readiness'), goal: T('Водите инциденти, состојба, делови и системски проверки.', 'Run incidents, condition, parts and system checks.'), requires: ['ops'], lessons: [
+        { id: 'v4-view', kind: 'read', ref: 'v4-overview', minutes: 5, goal: T('Ги читате прегледите, гаранциите и состојбата.', 'Read the overview, warranty and condition screens.') },
+        { id: 'v4-inc', kind: 'read', ref: 'owner-v4-incidents', minutes: 7, goal: T('Бележите инциденти и застој и одобрувате прегледи.', 'Record incidents and downtime and decide reviews.') },
+        { id: 'v4-cond', kind: 'read', ref: 'owner-v4-condition', minutes: 6, goal: T('Поставувате показатели и внесувате мерења.', 'Set indicators and enter readings.') },
+        { id: 'v4-parts', kind: 'read', ref: 'owner-v4-parts', minutes: 5, goal: T('Од низока залиха до нацрт нарачка.', 'From low stock to a draft order.') },
+        { id: 'v4-sys', kind: 'read', ref: 'owner-v4-system', minutes: 6, goal: T('Знаете што апликацијата навистина може.', 'Know what the app can really do.') } ] },
       { id: 'knowledge', title: T('Документација и решавање проблеми', 'Documentation and troubleshooting'), goal: T('Ја одржувате документацијата и решавате проблеми.', 'Keep documentation current and solve problems.'), requires: ['setup'], lessons: [
         { id: 'docs-mgmt', kind: 'read', ref: 'owner-docs-mgmt', minutes: 7, goal: T('Пишувате и објавувате написи.', 'Write and publish articles.') },
         { id: 'academy', kind: 'read', ref: 'owner-academy', minutes: 4, goal: T('Доделувате патеки и поставувате лекции.', 'Assign paths and tune lessons.') },
