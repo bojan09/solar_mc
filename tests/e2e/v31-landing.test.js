@@ -26,9 +26,9 @@ async function visit(opts = {}, lang = null) {
 test('Macedonian is the default; the landing page explains the product with real previews, workflows and roles', async () => {
   const { page, ctx, errors } = await visit();
   assert.match(await page.textContent('h1'), /Одржување на соларни централи/);
-  assert.equal(await page.locator('.land-feature').count(), 8 + 3);
+  assert.equal(await page.locator('.land-feature').count(), 9 + 3);
   assert.equal(await page.locator('.land-flow').count(), 4);
-  assert.equal(await page.locator('.land-shot img').count(), 8);
+  assert.equal(await page.locator('.land-shot img').count(), 10);
   await page.locator('.land-shot img').last().scrollIntoViewIfNeeded();
   await page.waitForFunction(() => [...document.querySelectorAll('.land-shot img')].every((i) => i.complete && i.naturalWidth > 0));
   assert.ok((await page.locator('.land-shot img').first().getAttribute('src')).endsWith('-mk.jpg'));

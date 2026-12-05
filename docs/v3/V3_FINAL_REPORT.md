@@ -28,7 +28,7 @@
 - **Owner-only, not delegable** `manageKnowledge`, same pattern as restore.
 
 ## Evidence
-Unit tests: 365 passing at the last run. New E2E files for every phase plus a crawl of all routes for Owner, Technician and Viewer. The crawl found a real older bug (catalogue showed "Accuracy class: NaN"), fixed. Writing the articles found another (technician manual omitted the mandatory permit to work), fixed. Full E2E result is recorded in the session notes below.
+Unit tests: 365 passing at the last run. New E2E files for every phase plus a crawl of all routes for Owner, Technician and Viewer. The crawl found a real older bug (catalogue showed "Accuracy class: NaN"), fixed. Writing the articles found another (technician manual omitted the mandatory permit to work), fixed. Full E2E run: 165 passed, 2 stale expectations (landing counts, field menu entries) fixed and re-run green.
 
 ## Limits you should know
 - No backend: permissions are enforced in the browser at the write path and tested there; developer tools can read or change the local store (including the assessment answer key).
