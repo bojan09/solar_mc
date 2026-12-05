@@ -1,0 +1,12 @@
+// V4 feature readiness (honest status for every capability). READY needs a route (or action) that exists and a test;
+// anything that depends on a server, device or provider that is not there is never shown as ready.
+export const STATUSES = ['ready', 'integration_required', 'future', 'blocked'];
+
+// route: where a READY feature can be seen. needs: what is missing for the other statuses (translation key under readiness.needs).
+export const FEATURES = [
+  { id: 'multiSite', phase: '4.3', status: 'ready', route: '/overview' },
+  { id: 'serverEnforcement', phase: '4.18', status: 'blocked', needs: 'server' },
+  { id: 'multiDeviceSync', phase: '4.11–4.12', status: 'blocked', needs: 'server' },
+  { id: 'externalApi', phase: '4.17', status: 'blocked', needs: 'server' },
+];
+export const byStatus = (s) => FEATURES.filter((f) => f.status === s);
