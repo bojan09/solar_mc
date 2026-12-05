@@ -53,7 +53,7 @@ test('documents: admin uploads, opens list, downloads and deletes; technician at
   const { page, ctx, errors } = await open();
   const site = await ev(page, () => window.__app.repo.all('positions').find((p) => p.code === 'SK01').id);
   await go(page, `#/sites/${site}?tab=documents`, '.doc-upload');
-  assert.equal(await page.$$eval('main table.dt tbody tr', (r) => r.length), 3, 'seeded placeholders');
+  assert.equal(await page.$$eval('main table.dt tbody tr', (r) => r.length), 4, 'seeded placeholders and the generated layout drawing');
   await page.selectOption('#doc-kind', 'datasheet');
   await page.setInputFiles('input[data-change="docFile"]', { name: 'Huawei-SUN2000-datasheet.pdf', mimeType: 'application/pdf', buffer: PDF });
   await page.waitForSelector('.toast:has-text("Document uploaded")');
@@ -64,7 +64,7 @@ test('documents: admin uploads, opens list, downloads and deletes; technician at
   await page.click('main tr:has-text("Huawei-SUN2000-datasheet") button[data-action="docRemove"]');
   await page.click('dialog[open] button[type="submit"]');
   await page.waitForSelector('.toast:has-text("Document deleted")');
-  assert.equal(await page.$$eval('main table.dt tbody tr', (r) => r.length), 3);
+  assert.equal(await page.$$eval('main table.dt tbody tr', (r) => r.length), 4);
 
   await switchUser(page, 'usr_e1', 'Марија Трајковска');
   await go(page, `#/sites/${site}?tab=documents`, '.card');
