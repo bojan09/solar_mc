@@ -1,3 +1,4 @@
+import { reviewsOnComplete } from '../reviews.js';
 import { ACTIVE, PERMIT_ITEMS, isActive, needsPermit, permitComplete, completionGaps, buildWorkOrder, suggestPriority, reservedQty } from '../workorders.js';
 import { normaliseDoc } from '../documents.js';
 import { runningTimer } from '../workbench.js';
@@ -164,6 +165,7 @@ export const transition = {
       }
       const hasClaim = repo.where('warrantyClaims', (c) => c.workOrderId === wo.id).length > 0;
       if (eq && eq.warrantyEnd >= ctx.today && WARRANTY_REMEDIES.includes(wo.remedyCode) && !hasClaim) result.warrantyEligible = true;
+      { const rv = reviewsOnComplete(ctx, { ...wo, ...next }); writes.push(...rv.writes); notify.push(...rv.notify); extraAudits.push(...rv.extraAudits); }
       const recipients = new Set([...recipientsFor(repo, 'woStatus').map((u) => u.id), wo.reportedBy]);
       for (const userId of recipients) notify.push({ userId, event: 'wo.completed', title: { key: 'notify.woCompleted', params: { number: wo.number } }, link: link(wo) });
     }

@@ -105,6 +105,10 @@ export async function boot() {
   const sweepNotifs = () => dispatcher.dispatch('notif.sweep', {}, SYSTEM_ACTOR(app.org().id));
   bus.on('change', ({ action, sandbox }) => { if (!sandbox && action === 'sim.setDate') sweepNotifs(); });
   sweepNotifs();
+  // V4.5: reviews waiting longer than the Owner's escalation period are flagged and the Owner reminded (idempotent).
+  const escalate = () => dispatcher.dispatch('approval.escalate', {}, SYSTEM_ACTOR(app.org().id));
+  bus.on('change', ({ action, sandbox }) => { if (!sandbox && action === 'sim.setDate') escalate(); });
+  escalate();
   startShell(app);
   let lastErr = 0;
   const onError = (e) => {
