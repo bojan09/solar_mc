@@ -17,3 +17,10 @@
     X-Robots-Tag = "noindex, nofollow"
     # No hashed filenames yet, so always revalidate to pick up new deploys.
     Cache-Control = "public, max-age=0, must-revalidate"
+
+# The service worker must always be revalidated so a new deploy replaces it.
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+    Service-Worker-Allowed = "/"

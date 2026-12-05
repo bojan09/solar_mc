@@ -13,11 +13,21 @@ const day = (s) => String(s).slice(0, 10);
 const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 
 // A failure is a corrective work order against a unit (cancelled ones are not failures); its time is reportedAt.
-export function failures(repo, { site = '', from = '', to = '' } = {}) {
+// V4.9: restrict to units of one category, manufacturer, model or a single asset. Empty = no restriction.
+export function unitPass(repo, { typeId = '', manufacturer = '', modelId = '', equipmentId = '' } = {}) {
+  if (!typeId && !manufacturer && !modelId && !equipmentId) return null;
+  return (eid) => {
+    const e = repo.get('equipment', eid); const m = e && repo.get('models', e.modelId);
+    return !!e && (!equipmentId || e.id === equipmentId) && (!modelId || e.modelId === modelId) && (!manufacturer || m?.manufacturer === manufacturer) && (!typeId || m?.typeId === typeId);
+  };
+}
+export function failures(repo, { site = '', from = '', to = '', ...unitF } = {}) {
+  const pass = unitPass(repo, unitF);
   const out = [];
   for (const w of repo.all('workOrders')) {
     if (w.type !== 'corrective' || !w.equipmentId || w.status === 'cancelled') continue;
     if (site && w.siteId !== site) continue;
+    if (pass && !pass(w.equipmentId)) continue;
     const d = day(w.reportedAt);
     if ((from && d < from) || (to && d > to)) continue;
     out.push(w);
@@ -54,11 +64,12 @@ function hoursIn(f, from, to) {
   return b > a ? (b - a) / HOUR : 0;
 }
 
-export function reliability(repo, { site = '', from = '', to = '', today }) {
+export function reliability(repo, { site = '', from = '', to = '', today, ...unitF }) {
   const facts = unitFacts(repo, today);
   const upto = to || today;
-  const fl = failures(repo, { site, from, to });
-  const scoped = [...facts.values()].filter((f) => f.start && f.e.lifecycle !== 'registered' && (!site || f.siteId === site));
+  const pass = unitPass(repo, unitF);
+  const fl = failures(repo, { site, from, to, ...unitF });
+  const scoped = [...facts.values()].filter((f) => f.start && f.e.lifecycle !== 'registered' && (!site || f.siteId === site) && (!pass || pass(f.e.id)));
   const perType = new Map();
   const perModel = new Map();
   for (const f of scoped) {
@@ -100,7 +111,7 @@ export function reliability(repo, { site = '', from = '', to = '', today }) {
 
   // Completion rates and the preventive / corrective mix.
   const inRange = (d) => (!from || d >= from) && d <= upto;
-  const wos = repo.all('workOrders').filter((w) => (!site || w.siteId === site) && w.status !== 'cancelled' && inRange(day(w.reportedAt)));
+  const wos = repo.all('workOrders').filter((w) => (!site || w.siteId === site) && (!pass || pass(w.equipmentId)) && w.status !== 'cancelled' && inRange(day(w.reportedAt)));
   const finished = wos.filter((w) => ['completed', 'closed'].includes(w.status)).length;
   const pm = pmCompliance(repo, from || '0000-01-01', upto, repo.all('orgs')[0]?.settings?.pmGraceDays ?? 7, (o) => !site || o.siteId === site);
   const rows = costRows(repo).filter((r) => (!site || r.siteId === site) && inRange(r.date));
@@ -115,7 +126,8 @@ export function reliability(repo, { site = '', from = '', to = '', today }) {
     completion: { total: wos.length, finished, rate: wos.length ? finished / wos.length : null },
     pm,
     trend: trend(fl, from, upto),
-    unitCount: scoped.length,
+    unitCount: scoped.length, unitScoped: !!pass,
+    failureList: fl,
   };
 }
 

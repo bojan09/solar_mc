@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { startServer } from '../../tools/serve.mjs';
+import { prepareContext, signIn } from './helpers.js';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+let server, browser, base;
+test.before(async () => { server = await startServer({ root: process.cwd(), port: 0 }); base = `http://localhost:${server.address().port}/`; browser = await chromium.launch(); });
+test.after(async () => { await browser?.close(); server?.close(); });
+test('the app starts and works offline after one online visit; changes are saved on the device; the Owner sees the status; sync is blocked', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-GB', serviceWorkers: 'allow' });
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  await prepareContext(ctx, 'en');
+  const page = await ctx.newPage(); const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(base);
+  await signIn(page, 'usr_admin');
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await page.waitForFunction(async () => (await caches.keys()).length > 0 && (await (await caches.open((await caches.keys())[0])).keys()).length > 300, null, { timeout: 30000 });
+  await page.goto(`${base}#/system`);
+  await page.waitForSelector('#sys-sw:has-text("Ready")', { timeout: 10000 });
+  assert.ok(await page.isVisible('text=Not available: there is no server'));
+  // go offline and reload: the app still opens
+  await ctx.setOffline(true);
+  await page.reload();
+  await page.waitForSelector('.userbtn', { timeout: 20000 });
+  await page.waitForSelector('#net-chip:not([hidden])');
+  assert.ok((await page.textContent('#net-chip')).includes('Offline'));
+  // work offline: a change is saved to the device immediately
+  const before = await page.evaluate(() => window.__app.repo.count('workOrders'));
+  const r = await page.evaluate(() => { const app = window.__app; const pos = app.repo.all('positions').find((p) => p.kind === 'inverter'); return app.run('wo.create', { positionId: pos.id, title: 'Created while offline', description: 'x', type: 'corrective' }).ok; });
+  assert.equal(r, true);
+  assert.equal(await page.evaluate(() => window.__app.repo.count('workOrders')), before + 1);
+  await ctx.setOffline(false);
+  await page.waitForFunction(() => navigator.onLine, null, { timeout: 5000 });
+  await page.waitForFunction(() => document.getElementById('net-chip').hidden, null, { timeout: 8000 });
+  await page.reload();
+  await page.waitForSelector('.userbtn');
+  assert.equal(await page.evaluate(() => window.__app.repo.all('workOrders').some((w) => w.title === 'Created while offline')), true, 'still there after reconnecting and reloading');
+  assert.deepEqual(errors.filter((e) => !/Failed to fetch|NetworkError|net::/.test(e)), []);
+  await ctx.close();
+});

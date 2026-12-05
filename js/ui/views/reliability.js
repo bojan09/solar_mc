@@ -17,7 +17,7 @@ function scope(app, q) {
   const today = app.clock.todayIso();
   const range = RANGES.includes(q.range) ? q.range : 'last12';
   const r = presetRange(range, today);
-  return { range, site: q.site || '', from: r.from, to: r.to, today };
+  return { range, site: q.site || '', from: r.from, to: r.to, today, typeId: q.type || '', manufacturer: q.mfr || '', modelId: q.model || '', equipmentId: q.asset || '' };
 }
 
 // Hours as "x h", "x d" or "x.x y" so long MTBFs stay readable.
@@ -57,17 +57,23 @@ export function render(app, _p, q = {}) {
   const sel = (id, k, label, value, opts) => html`<div class="field"><label for="${id}">${label}</label><select class="select" id="${id}" data-change="relFilter" data-k="${k}">${opts.map(([v, text]) => html`<option value="${v}" ${v === value ? 'selected' : ''}>${text}</option>`)}</select></div>`;
   const filters = html`<section class="card"><div class="cost-filters">
     ${sel('rf-range', 'range', t('costs.period'), sc.range, RANGES.map((x) => [x, t(`costs.ranges.${x}`)]))}
-    ${sel('rf-site', 'site', t('costs.plant'), sc.site, [['', t('costs.allPlants')], ...sites.map((s) => [s.id, s.name])])}</div></section>`;
+    ${sel('rf-site', 'site', t('costs.plant'), sc.site, [['', t('costs.allPlants')], ...sites.map((s) => [s.id, s.name])])}
+    ${sel('rf-type', 'type', t('ov.category'), sc.typeId, [['', t('rel.all')], ...repo.all('equipmentTypes').map((x) => [x.id, typeName(x, i18n.lang)])])}
+    ${sel('rf-mfr', 'mfr', t('common.manufacturer'), sc.manufacturer, [['', t('rel.all')], ...[...new Set(repo.all('models').map((m) => m.manufacturer))].sort().map((m) => [m, m])])}
+    ${sel('rf-model', 'model', t('common.model'), sc.modelId, [['', t('rel.all')], ...repo.all('models').filter((m) => !sc.manufacturer || m.manufacturer === sc.manufacturer).map((m) => [m.id, `${m.manufacturer} ${m.model}`])])}
+    ${sel('rf-asset', 'asset', t('catalog.assetId'), sc.equipmentId, [['', t('rel.all')], ...repo.all('equipment').filter((e) => e.assetCode && (!sc.modelId || e.modelId === sc.modelId)).slice(0, 400).map((e) => [e.id, e.assetCode])])}</div></section>`;
+  const drill = r.failureList.length ? card({ title: t('rel.sourceRecords', { n: r.failureList.length }), icon: 'clipboard-list', flush: true, body: html`<details class="rel-source"><summary>${t('rel.showSources')}</summary><div class="table-wrap"><table class="dt"><tbody>${r.failureList.slice(0, 200).map((w) => html`<tr data-failure="${w.id}"><td><a class="mono" href="#/work-orders/${w.id}">${w.number}</a></td><td>${w.title}</td><td><a class="mono" href="#/units/${w.equipmentId}">${unitName(w.equipmentId)}</a></td><td class="nowrap">${i18n.date(w.reportedAt)}</td><td>${w.completedAt ? i18n.date(w.completedAt) : '—'}</td></tr>`)}</tbody></table></div></details>` }) : '';
+  const unitNote = r.unitScoped ? html`<p class="notice" role="note">${icon('info', 14)} ${t('rel.unitScopeNote')}</p>` : '';
   const note = html`<section class="card rel-note"><strong>${t('rel.howTitle')}</strong><ul>
     <li>${tag(app, 'recorded')} ${t('rel.how.recorded')}</li><li>${tag(app, 'entered')} ${t('rel.how.entered')}</li><li>${tag(app, 'calculated')} ${t('rel.how.calculated')}</li>
-    <li>${t('rel.how.failure')}</li><li>${t('rel.how.mtbf')}</li></ul></section>`;
+    <li>${t('rel.how.failure')}</li><li>${t('rel.how.mtbf')}</li><li>${t('rel.howUnit')}</li></ul></section>`;
   const tiles = html`<section class="kpi-grid">
     ${metric(app, { label: t('rel.failures'), value: i18n.num(r.failures), kind: 'recorded', n: r.failures, formula: t('rel.f.failures') })}
     ${metric(app, { label: t('rel.mttr'), value: duration(app, r.mttr.hours), kind: 'calculated', n: r.mttr.n, formula: t('rel.f.mttr') })}
     ${metric(app, { label: t('rel.toStart'), value: duration(app, r.mttr.toStartHours), kind: 'calculated', n: r.mttr.nStart, formula: t('rel.f.toStart') })}
     ${metric(app, { label: t('rel.downtime'), value: r.downtime.n ? duration(app, r.downtime.hours) : null, kind: 'calculated', n: r.downtime.n, formula: t('rel.f.downtime') })}
     ${metric(app, { label: t('rel.lostKwh'), value: r.downtime.lostKWh ? `${i18n.num(Math.round(r.downtime.lostKWh))} kWh` : null, kind: 'entered', n: r.failures, formula: t('rel.f.lost') })}
-    ${metric(app, { label: t('rel.pmRate'), value: pct(app, r.pm.rate), kind: 'calculated', n: r.pm.due, formula: t('rel.f.pm', { done: r.pm.onTime, due: r.pm.due }), href: '#/maintenance' })}
+    ${r.unitScoped ? '' : metric(app, { label: t('rel.pmRate'), value: pct(app, r.pm.rate), kind: 'calculated', n: r.pm.due, formula: t('rel.f.pm', { done: r.pm.onTime, due: r.pm.due }), href: '#/maintenance' })}
     ${metric(app, { label: t('rel.woRate'), value: pct(app, r.completion.rate), kind: 'calculated', n: r.completion.total, formula: t('rel.f.wo', { done: r.completion.finished, total: r.completion.total }) })}</section>`;
   const failChart = card({ title: t('rel.trendFailures'), icon: 'alert-triangle', body: barChart(r.trend.map((m) => ({ label: m.month, short: m.month.slice(5), value: m.failures })), { tone: 'danger', fmt: (n) => i18n.num(n), empty: t('rel.noFailures') }) });
   const repChart = card({ title: t('rel.trendMttr'), icon: 'clock', body: barChart(r.trend.map((m) => ({ label: m.month, short: m.month.slice(5), value: m.repairHours || 0 })), { tone: 'info', fmt: (n) => `${i18n.num(Math.round(n * 10) / 10)} ${t('rel.unit.h')}`, empty: t('rel.noFailures') }) });
@@ -83,7 +89,7 @@ export function render(app, _p, q = {}) {
     : html`<div class="empty-state">${t('rel.noRepeats')}</div>` });
   return html`<div class="page-head"><div><h1>${t('rel.title')}</h1><div class="sub">${sc.from ? i18n.date(sc.from) : '…'} – ${i18n.date(sc.to || sc.today)} · ${t('rel.sub')}</div></div>
     <div class="page-actions"><button class="btn" type="button" data-action="relCsv">${icon('download', 16)}${t('rel.csv')}</button></div></div>
-  ${filters}${note}${tiles}<div class="grid-2">${failChart}${repChart}</div>${typeTable}<div class="grid-2">${modelTable}${mix}</div>${unitTable}`;
+  ${filters}${unitNote}${note}${tiles}<div class="grid-2">${failChart}${repChart}</div>${typeTable}<div class="grid-2">${modelTable}${r.unitScoped ? '' : mix}</div>${unitTable}${drill}`;
 }
 
 export const actions = {

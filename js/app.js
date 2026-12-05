@@ -10,6 +10,7 @@ import { SYSTEM_ACTOR } from './domain/pm.js';
 import { sessionValid } from './domain/auth.js';
 import { migrate, MIN_MIGRATABLE_SEED } from './store/migrations.js';
 import { refreshStarterContent } from './seed/content.js';
+import { SLOW_MS } from './domain/monitoring.js';
 import { session } from './ui/session.js';
 import { createClock } from './core/dates.js';
 import { createBus } from './core/events.js';
@@ -80,8 +81,23 @@ export async function boot() {
     },
     // A list of capabilities means "any of these".
     can(cap) { return Array.isArray(cap) ? cap.some((c) => can(this.user, c, this.settings())) : can(this.user, cap, this.settings()); },
+    metrics: { dispatch: [], render: [] },
+    _lastSlow: 0,
+    // V4.20: a short note about what happened on this device (never payloads or secrets). Live store only; rate limited for slow events.
+    logEvent(kind, message, { user = null, route = location.hash.split('?')[0], ms } = {}) {
+      if (cur !== live) return;
+      const who = user || this.user;
+      if (!who) return;
+      if (kind === 'slow') { if (Date.now() - this._lastSlow < 5000) return; this._lastSlow = Date.now(); }
+      try { live.dispatcher.dispatch('monitor.log', { kind, message, route, ms }, who); } catch { /* monitoring must never break the app */ }
+    },
     run(action, payload) {
+      const t0 = performance.now();
       const r = cur.dispatcher.dispatch(action, payload, this.user);
+      const ms = performance.now() - t0;
+      this.metrics.dispatch.push(ms); if (this.metrics.dispatch.length > 300) this.metrics.dispatch.shift();
+      if (ms > SLOW_MS && action !== 'monitor.log') this.logEvent('slow', `${action} ${Math.round(ms)} ms`, { ms });
+      if (!r.ok && r.error === 'internal_error') this.logEvent('action_error', `${action}: internal_error`);
       if (!r.ok) {
         const base = app.t(`err.${r.error}`);
         const details = (r.details || []).filter((d) => typeof d === 'string').map((d) => app.t(`err.${d}`)).join(', ');
@@ -113,6 +129,7 @@ export async function boot() {
   let lastErr = 0;
   const onError = (e) => {
     console.error(e);
+    app.logEvent('error', e?.message || String(e));
     if (Date.now() - lastErr > 3000) { lastErr = Date.now(); app.toast(app.t('err.internal_error'), 'err'); }
   };
   window.addEventListener('error', (e) => onError(e.error || e.message));

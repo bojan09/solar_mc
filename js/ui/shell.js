@@ -50,6 +50,7 @@ export function startShell(app) {
   }
 
   function renderMain() {
+    const t0 = performance.now();
     if (!app.user || !document.getElementById('main') || document.querySelector('.login')) { renderShell(); return; }
     const m = matchRoute(compiled, location.hash);
     const key = JSON.stringify([m.route.path, m.params, m.query]);
@@ -85,6 +86,9 @@ export function startShell(app) {
       window.scrollTo(0, 0);
     }
     closeNav();
+    const ms = performance.now() - t0;
+    app.metrics.render.push(ms); if (app.metrics.render.length > 300) app.metrics.render.shift();
+    if (ms > 400) app.logEvent('slow', `render ${m.route.path} ${Math.round(ms)} ms`, { ms });
   }
   app.renderMain = renderMain;
   app.renderShell = renderShell;
@@ -159,6 +163,7 @@ export function startShell(app) {
       const r = app.dispatcher.dispatch('auth.login', { pin }, user);
       if (!r.ok) {
         session.fail(userId);
+        app.logEvent('auth_fail', 'sign-in failed', { user });
         const w = session.lockedFor(userId);
         renderShell(w ? t('err.locked', { s: Math.ceil(w / 1000) }) : t(`err.${r.error}`));
         const sel = document.getElementById('login-user');
@@ -212,6 +217,9 @@ export function startShell(app) {
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) || document.activeElement?.isContentEditable;
     if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && document.getElementById('gsearch')) { e.preventDefault(); document.getElementById('gsearch').focus(); }
   });
+  const net = () => { const c = document.getElementById('net-chip'); if (c) c.hidden = navigator.onLine; };
+  window.addEventListener('online', () => { net(); toast(app.t('sys.backOnline')); });
+  window.addEventListener('offline', () => { net(); toast(app.t('sys.nowOffline'), 'err'); });
   window.addEventListener('hashchange', renderMain);
   app.bus.on('change', () => {
     // The bell follows every change; it is left alone while its popover is open.
@@ -255,6 +263,7 @@ function shellHtml(app) {
       </form>
       <span class="chip hide-sm" title="${t('app.syntheticHelp')}">${icon('database', 14)}${t('app.synthetic')}</span>
       ${simChip(app)}
+      <span class="chip net-chip" id="net-chip" role="status" ${typeof navigator !== 'undefined' && navigator.onLine === false ? '' : 'hidden'}>${icon('circle-x', 14)}${t('sys.offlineChip')}</span>
       <span class="spacer"></span>
       ${bell(app)}
       <div class="menu">
