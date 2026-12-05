@@ -15,6 +15,7 @@ import * as diagram from './diagrams.js';
 import * as ops from './operations.js';
 import * as bkp from './backups.js';
 import * as onb from './onboarding.js';
+import * as tours from './tours.js';
 import * as cat from './catalog.js';
 import * as topo from './topology.js';
 import * as imp from './imports.js';
@@ -113,6 +114,7 @@ export function registerCoreActions(d) {
   d.register('onboarding.step', onb.step);
   d.register('onboarding.dismiss', onb.dismiss);
   d.register('onboarding.restart', onb.restart);
+  d.register('tour.progress', tours.progress);
   d.register('backup.record', bkp.record);
   d.register('backup.verifyRecord', bkp.verifyRecord);
   d.register('backup.settings', bkp.settings);

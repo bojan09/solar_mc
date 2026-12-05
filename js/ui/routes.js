@@ -35,6 +35,7 @@ import * as costs from './views/costs.js';
 import * as roles from './views/roles.js';
 import * as exportPage from './views/exportPage.js';
 import * as onboarding from './views/onboarding.js';
+import * as tours from './views/tours.js';
 import * as backups from './views/backups.js';
 import * as backupDetail from './views/backupDetail.js';
 import * as history from './views/history.js';
@@ -107,6 +108,7 @@ export const ROUTES = [
   { path: '/notifications', view: notifications, nav: 'notifications' },
   { path: '/roles', view: roles, nav: 'roles', cap: 'viewEmployees' },
   { path: '/onboarding', view: onboarding, nav: null },
+  { path: '/tours', view: tours, nav: null },
   { path: '/export', view: exportPage, nav: 'export', cap: ['exportData', 'exportReports'] },
   { path: '/backups', view: backups, nav: 'backups', cap: ['createBackup', 'restoreBackup', 'viewOpsHistory'] },
   { path: '/backups/:id', view: backupDetail, nav: 'backups', cap: ['createBackup', 'restoreBackup', 'viewOpsHistory'] },

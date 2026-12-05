@@ -250,6 +250,15 @@ function shellHtml(app) {
       <span class="spacer"></span>
       ${bell(app)}
       <div class="menu">
+        <button class="btn btn-ghost btn-icon" type="button" data-action="toggleMenu" data-menu="help" aria-haspopup="menu" aria-expanded="false" aria-label="${t('tour.help')}">${icon('circle-help', 20)}</button>
+        <div class="menu-pop" id="menu-help" role="menu" hidden>
+          <div class="lbl">${t('tour.help')}</div>
+          <button class="mi" type="button" data-action="tourHere">${icon('play', 16)}${t('tour.thisPage')}</button>
+          <a class="mi" href="#/tours">${icon('compass', 16)}${t('tour.all')}</a>
+          <a class="mi" href="#/onboarding">${icon('graduation-cap', 16)}${t('onb.title')}</a>
+        </div>
+      </div>
+      <div class="menu">
         <button class="btn btn-ghost btn-icon" type="button" data-action="toggleMenu" data-menu="prefs" aria-haspopup="menu" aria-expanded="false" aria-label="${t('prefs.title')}">${icon('globe', 20)}</button>
         <div class="menu-pop" id="menu-prefs" role="menu" hidden>
           <div class="lbl">${t('prefs.language')}</div>

@@ -24,6 +24,7 @@ import { faultActions } from './ui/views/faultCommon.js';
 import { notifActions } from './ui/notifActions.js';
 import { reportActions } from './ui/reportPdf.js';
 import { onboardingActions } from './ui/views/onboarding.js';
+import { tourActions } from './ui/tour.js';
 
 async function reseed(repo) {
   await repo.clear();
@@ -52,7 +53,7 @@ export async function boot() {
 
   const tables = new Map();
   const app = {
-    repo, bus, clock, i18n, dispatcher, extraActions: { ...qrActions, ...docActions, ...topoActions, ...faultActions, ...notifActions, ...reportActions, ...onboardingActions },
+    repo, bus, clock, i18n, dispatcher, extraActions: { ...qrActions, ...docActions, ...topoActions, ...faultActions, ...notifActions, ...reportActions, ...onboardingActions, ...tourActions },
     t: (k, p) => i18n.t(k, p),
     org: () => repo.all('orgs')[0],
     settings: () => repo.all('orgs')[0]?.settings || DEFAULT_SETTINGS,
