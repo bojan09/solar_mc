@@ -1,4 +1,4 @@
-# SolarOps — Solar O&M prototype (V2.5)
+# SolarOps — Solar O&M prototype (V3.0)
 
 An interactive prototype of an asset and maintenance management system for a solar operator. All data is **synthetic**: it is generated deterministically in the browser and stored in IndexedDB. An administrator can use "Reset demo data" in the user menu to restore it.
 
@@ -40,8 +40,26 @@ Camera scanning needs HTTPS, which Netlify provides by default.
 | `js/ui/` | Shell, router, components and views |
 | `js/i18n/` | English and Macedonian dictionaries |
 | `js/core/` | Dependency-free building blocks: CSV, xlsx reader and writer, zip reader and writer, PDF writer with embedded fonts, TrueType reader, DXF reader, AES-GCM wrapper, SHA-256 |
+| `js/content/` | Starter documentation (31 articles in Macedonian and English), learning paths, assessments and screen-to-help mapping, imported as data |
+| `js/training/` | Training sandbox (isolated in-memory copy of the synthetic data) and the practical exercises |
 | `fonts/` | Liberation Sans (SIL OFL 1.1) used by PDF reports; loaded only when a PDF is generated |
 | `docs/` | Prompts (V1, V2, V2.5), design spec, implementation plans, V2 and V2.5 assessments, phase blueprints, final reports, gaps register |
+
+## V3.0 in one page
+
+V3.0 adds an onboarding, knowledge and training platform inside the same app (`docs/v3/V3_FINAL_REPORT.md` has the full account, `docs/v3/TECHNICAL.md` the architecture):
+
+- **Landing and sign-in:** a real product page (screens generated from the app) in front of the sign-in.
+- **Onboarding** (`#/onboarding`): role-based steps with saved progress; the Owner sees the team's progress.
+- **Guided tours** (`#/tours`): spotlight walkthroughs of real screens, per role, with saved completion.
+- **Help and manuals** (`#/kb`): 31 articles in Macedonian and English (employee manuals, a Viewer manual, an Owner-only Owner manual, FAQ, troubleshooting), local search with highlighting, quick answers, PDF per article or manual.
+- **Contextual help:** a help button and menu section on every screen, linked to the right article for the person's role.
+- **Documentation management** (`#/knowledge`, Owner): drafts, immutable published versions, restore, images, tags, translation fallback, "may need updating" flags when a feature changes, reader feedback.
+- **Training Academy** (`#/academy`): role learning paths with locking, reading and tour lessons, **hands-on exercises in an isolated training sandbox**, graded assessments, certificates (PDF), Owner assignments and a learning dashboard with gated Excel/CSV export (no scoring).
+- **Support and news** (`#/support`, `#/news`): requests to the Owner with a thread, release notes and announcements with unread counts.
+- **Permissions:** the Technician is narrowed to maintenance work (no equipment, plan or library changes); documentation and training management are Owner-only and cannot be delegated.
+
+Known limit: still no backend. Permissions are enforced in the browser at the single write path and tested there; someone with developer tools can read or alter the local store. The Macedonian text was written by the assistant and needs review by a native speaker.
 
 ## V2.5 in one page
 

@@ -1,5 +1,26 @@
 # Changelog
 
+## V3.0 — 2026-12-05
+### Added
+- Landing page in front of sign-in with real previews; role-based onboarding with saved progress and an Owner team view.
+- Guided tours (6) with spotlight, keyboard control and saved completion; a top-bar Help menu.
+- Help and manuals: 31 bilingual articles (employee, Viewer, Owner-only), local ranked search with highlighting, FAQ and troubleshooting accordions, article and whole-manual PDF.
+- Contextual help on every screen, driven by data, with a coverage guard test.
+- Documentation management (Owner): drafts, immutable published revisions, restore, images, tags, related articles, screen links, stale-feature flags, reader feedback.
+- Training Academy: three learning paths, practical exercises in an isolated in-memory training sandbox, graded assessments, PDF certificates with revocation, assignments, learning dashboard with gated export.
+- Support requests with a thread and notifications; release notes and announcements with unread counts; starter content refresh that never overwrites the Owner's edits.
+- Capability `manageKnowledge` (Owner only, not delegable). Collections for onboarding, tours, documentation, learning, support and news (IndexedDB version 17).
+### Changed
+- Technician narrowed to maintenance work (no `editRecords`, `managePlans`, `uploadDocs`) — migration v22.
+- Integrity checker covers documentation, learning and support references.
+### Fixed
+- Catalogue showed "NaN" for text specifications such as the meter accuracy class.
+- Technician article omitted the mandatory permit to work before starting a job.
+### Migrations
+22 (technician), 23 (documentation categories, capability), 24 (starter manuals), 25–27 (academy, practice, assessments), 28 (release notes). Forward only: take a backup before upgrading real data.
+### Known limits
+No backend; browser-only enforcement; local search without stemming; exercise results are self-recorded; Macedonian text needs native review.
+
 ## V2.5 — 2026-12-05
 ### Added
 - Transformer stations: list, profile (overview, associated equipment, maintenance, documentation, history, QR), registration, inverter association, station QR landing.
