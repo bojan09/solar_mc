@@ -73,6 +73,7 @@ import * as readiness from './views/readiness.js';
 import * as workload from './views/workload.js';
 import * as warranty from './views/warranty.js';
 import * as condition from './views/condition.js';
+import * as replenishment from './views/replenishment.js';
 import * as system from './views/system.js';
 import * as incidents from './views/incidents.js';
 import * as incidentNew from './views/incidentNew.js';
@@ -85,6 +86,7 @@ export const ROUTES = [
   { path: '/incidents/new', view: incidentNew, nav: 'incidents', cap: 'editRecords' },
   { path: '/incidents/:id', view: incidentDetail, nav: 'incidents' },
   { path: '/condition', view: condition, nav: 'condition' },
+  { path: '/replenishment', view: replenishment, nav: 'replenishment', cap: 'viewPurchasing' },
   { path: '/warranty', view: warranty, nav: 'warranty' },
   { path: '/workload', view: workload, nav: 'workload', cap: 'assignWO' },
   { path: '/system', view: system, nav: 'system', cap: 'configure' },
@@ -165,7 +167,7 @@ export const NAV = [
   { group: 'overview', items: [{ key: 'dashboard', href: '#/', icon: 'layout-dashboard' }, { key: 'overview', href: '#/overview', icon: 'layers' }] },
   { group: 'assets', items: [{ key: 'sites', href: '#/sites', icon: 'map-pin' }, { key: 'equipment', href: '#/equipment', icon: 'cpu' }, { key: 'warranty', href: '#/warranty', icon: 'shield-check' }, { key: 'condition', href: '#/condition', icon: 'activity' }, { key: 'stations', href: '#/stations', icon: 'zap' }, { key: 'scan', href: '#/scan', icon: 'qr-code' }, { key: 'qrLabels', href: '#/qr', icon: 'printer', cap: 'editRecords' }, { key: 'imports', href: '#/imports', icon: 'upload', cap: 'importData' }, { key: 'documents', href: '#/documents', icon: 'file-text' }] },
   { group: 'maintenance', items: [{ key: 'myWork', href: '#/my', icon: 'clipboard-check', cap: 'updateWO' }, { key: 'workOrders', href: '#/work-orders', icon: 'wrench' }, { key: 'workload', href: '#/workload', icon: 'calendar', cap: 'assignWO' }, { key: 'incidents', href: '#/incidents', icon: 'alert-triangle' }, { key: 'faults', href: '#/faults', icon: 'alert-triangle' }, { key: 'report', href: '#/faults/new', icon: 'plus-circle', cap: 'reportFault', fieldOnly: true }, { key: 'pm', href: '#/maintenance', icon: 'calendar-check' }, { key: 'inspections', href: '#/inspections', icon: 'clipboard-list' }, { key: 'approvals', href: '#/approvals', icon: 'user-check' }] },
-  { group: 'supply', items: [{ key: 'inventory', href: '#/inventory', icon: 'package' }, { key: 'suppliers', href: '#/suppliers', icon: 'truck', cap: 'viewPurchasing' }, { key: 'purchaseOrders', href: '#/purchase-orders', icon: 'shopping-cart', cap: 'viewPurchasing' }] },
+  { group: 'supply', items: [{ key: 'inventory', href: '#/inventory', icon: 'package' }, { key: 'replenishment', href: '#/replenishment', icon: 'truck', cap: 'viewPurchasing' }, { key: 'suppliers', href: '#/suppliers', icon: 'truck', cap: 'viewPurchasing' }, { key: 'purchaseOrders', href: '#/purchase-orders', icon: 'shopping-cart', cap: 'viewPurchasing' }] },
   { group: 'insights', items: [{ key: 'reliability', href: '#/reliability', icon: 'activity' }, { key: 'costs', href: '#/costs', icon: 'clipboard-list', cap: 'viewCosts' }, { key: 'activity', href: '#/activity', icon: 'activity', cap: 'viewAudit' }] },
   { group: 'administration', items: [{ key: 'employees', href: '#/employees', icon: 'user', cap: 'viewEmployees' }, { key: 'roles', href: '#/roles', icon: 'shield-check', cap: 'viewEmployees' }, { key: 'knowledge', href: '#/knowledge', icon: 'file-text', cap: 'manageKnowledge' }, { key: 'readiness', href: '#/readiness', icon: 'shield-check', cap: 'configure' }, { key: 'system', href: '#/system', icon: 'activity', cap: 'configure' }, { key: 'export', href: '#/export', icon: 'download', cap: ['exportData', 'exportReports'] }, { key: 'backups', href: '#/backups', icon: 'shield-check', cap: ['createBackup', 'restoreBackup', 'viewOpsHistory'] }, { key: 'history', href: '#/history', icon: 'history', cap: 'viewOpsHistory' }] },
   { group: 'help', items: [{ key: 'kb', href: '#/kb', icon: 'book-open' }, { key: 'academy', href: '#/academy', icon: 'graduation-cap' }, { key: 'news', href: '#/news', icon: 'megaphone' }, { key: 'support', href: '#/support', icon: 'send' }] },

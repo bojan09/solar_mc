@@ -249,7 +249,7 @@ function validateLines(ctx, lines) {
 const normLines = (lines, existing = []) => lines.map((l) => ({ partId: l.partId, qty: Number(l.qty), unitPrice: Number(l.unitPrice), receivedQty: existing.find((e) => e.partId === l.partId)?.receivedQty || 0 }));
 const poAudit = (po, key, params = {}) => ({ entityType: 'purchaseOrder', entityId: po.id, summary: { key, params: { number: po.number, ...params } } });
 
-function buildPo(ctx, { supplierId, expectedDate, lines = [], notes }) {
+export function buildPo(ctx, { supplierId, expectedDate, lines = [], notes }) {
   const n = (ctx.org.counters?.po || 0) + 1;
   ctx.org = { ...ctx.org, counters: { ...(ctx.org.counters || {}), po: n } };
   const po = {

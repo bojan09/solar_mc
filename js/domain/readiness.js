@@ -16,6 +16,8 @@ export const FEATURES = [
   { id: 'offlineShell', phase: '4.11', status: 'ready', route: '/system' },
   { id: 'monitoring', phase: '4.20', status: 'ready', route: '/system' },
   { id: 'partsCompat', phase: '4.13', status: 'ready', route: '/inventory' },
+  { id: 'replenishment', phase: '4.14', status: 'ready', route: '/replenishment' },
+  { id: 'supplierOrdering', phase: '4.14', status: 'integration_required', needs: 'provider' },
   { id: 'serverEnforcement', phase: '4.18', status: 'blocked', needs: 'server' },
   { id: 'multiDeviceSync', phase: '4.11–4.12', status: 'blocked', needs: 'server' },
   { id: 'externalApi', phase: '4.17', status: 'blocked', needs: 'server' },

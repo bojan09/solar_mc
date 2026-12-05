@@ -23,6 +23,7 @@ export const CONTEXT = {
   '/documents': ['documents-find', 'owner-docs'], '/documents/new': ['owner-docs', 'documents-find'], '/documents/:id': ['documents-find', 'owner-docs'],
   '/scan': ['qr-scan'], '/qr': ['owner-qr', 'qr-scan'],
   '/inventory': ['owner-supply', 'trouble-missing', 'viewer-overview'], '/parts/:id': ['owner-supply', 'trouble-missing', 'viewer-overview'], '/warehouses/:id': ['owner-supply', 'trouble-missing', 'viewer-overview'],
+  '/replenishment': ['owner-supply', 'trouble-missing'],
   '/suppliers': ['owner-supply'], '/suppliers/:id': ['owner-supply'], '/purchase-orders': ['owner-supply'], '/purchase-orders/:id': ['owner-supply'],
   '/reliability': ['owner-reports', 'viewer-overview', 'trouble-missing'], '/costs': ['owner-reports'], '/export': ['owner-reports'],
   '/activity': ['owner-employees', 'owner-trouble'],
