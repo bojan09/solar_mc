@@ -24,6 +24,7 @@ export const CONTEXT = {
   '/onboarding': ['navigation', 'owner-start'], '/tours': ['navigation'],
   '/backups': ['owner-backup', 'owner-trouble'], '/backups/:id': ['owner-backup', 'owner-trouble'], '/history': ['owner-backup', 'owner-reports'], '/history/:id': ['owner-backup', 'owner-reports'],
   '/academy': ['academy', 'owner-academy'], '/academy/path/:id': ['academy'], '/academy/lesson/:id': ['academy'], '/academy/certificate/:id': ['academy'],
+  '/support': ['support', 'owner-support'], '/support/new': ['support'], '/support/:id': ['support', 'owner-support'], '/news': ['support', 'owner-support'],
   '/knowledge': ['owner-docs-mgmt'], '/knowledge/:id': ['owner-docs-mgmt'],
 };
 // Routes that deliberately have no contextual help.

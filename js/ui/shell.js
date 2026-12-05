@@ -6,6 +6,7 @@ import { session } from './session.js';
 import { PIN_RE } from '../domain/auth.js';
 import { rules } from '../core/validate.js';
 import { applyContextHelp } from './contextHelp.js';
+import { updateNewsDot } from './views/news.js';
 import { trainingBannerHtml, trainingPanelHtml, updateTrainingPanel } from './trainingPanel.js';
 import { ROUTES, NAV, BOTTOM, BOTTOM_FIELD, FIELD_NAV } from './routes.js';
 import { isFieldRole } from '../domain/workbench.js';
@@ -70,6 +71,7 @@ export function startShell(app) {
     document.title = title ? `${title} · SolarOps` : 'SolarOps';
     applyContextHelp(app, m.route.path);
     updateTrainingPanel(app);
+    updateNewsDot(app);
     root.querySelectorAll('[data-nav]').forEach((a) => {
       if (a.dataset.nav === m.route.nav) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
@@ -256,13 +258,15 @@ function shellHtml(app) {
       <span class="spacer"></span>
       ${bell(app)}
       <div class="menu">
-        <button class="btn btn-ghost btn-icon" type="button" data-action="toggleMenu" data-menu="help" aria-haspopup="menu" aria-expanded="false" aria-label="${t('tour.help')}">${icon('circle-help', 20)}</button>
+        <button class="btn btn-ghost btn-icon" type="button" data-action="toggleMenu" data-menu="help" aria-haspopup="menu" aria-expanded="false" aria-label="${t('tour.help')}">${icon('circle-help', 20)}<span class="news-dot" id="news-dot" hidden></span></button>
         <div class="menu-pop" id="menu-help" role="menu" hidden>
           <div class="lbl">${t('tour.help')}</div>
           <div id="help-context"></div>
           <hr>
           <button class="mi" type="button" data-action="tourHere">${icon('play', 16)}${t('tour.thisPage')}</button>
           <a class="mi" href="#/kb">${icon('book-open', 16)}${t('kb.helpTitle')}</a>
+          <a class="mi" href="#/news">${icon('megaphone', 16)}${t('news.title')}</a>
+          <a class="mi" href="#/support">${icon('send', 16)}${t('sup.title')}</a>
           <a class="mi" href="#/tours">${icon('compass', 16)}${t('tour.all')}</a>
           <a class="mi" href="#/onboarding">${icon('graduation-cap', 16)}${t('onb.title')}</a>
         </div>

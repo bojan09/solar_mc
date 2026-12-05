@@ -9,6 +9,7 @@ import { DEFAULT_SETTINGS } from './domain/settings.js';
 import { SYSTEM_ACTOR } from './domain/pm.js';
 import { sessionValid } from './domain/auth.js';
 import { migrate, MIN_MIGRATABLE_SEED } from './store/migrations.js';
+import { refreshStarterContent } from './seed/content.js';
 import { session } from './ui/session.js';
 import { createClock } from './core/dates.js';
 import { createBus } from './core/events.js';
@@ -48,6 +49,7 @@ export async function boot() {
     await reseed(repo);
   } else {
     migrate(repo);
+    refreshStarterContent(repo);
   }
   const bus = createBus();
   const clock = createClock(() => repo.get('meta', 'simToday')?.value || null);

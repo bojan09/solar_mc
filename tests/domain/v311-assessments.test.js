@@ -144,7 +144,7 @@ test('migration v27 adds assessments and the final-assessment modules to an olde
   const r = createRepo();
   r.put('meta', { id: 'schemaVersion', value: 26 });
   r.put('orgs', { id: 'o', settings: { roles: {} } });
-  assert.deepEqual(migrate(r), [27]);
+  assert.deepEqual(migrate(r), [27, 28]);
   assert.equal(r.all('lrnAssessments').length, 3);
   assert.equal(r.all('lrnLessons').filter((l) => l.kind === 'quiz').length, 3);
   assert.deepEqual(migrate(r), []);

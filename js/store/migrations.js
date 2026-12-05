@@ -11,6 +11,7 @@ import { DEFAULT_TYPES, assignAssetCodes } from '../domain/catalog.js';
 import { buildTopology } from '../seed/topology.js';
 import { kbCategories, kbManuals } from '../seed/knowledge.js';
 import { academyRecords } from '../seed/academy.js';
+import { newsRecords } from '../seed/news.js';
 
 // Ordered, idempotent upgrades of stored data. Each step runs once and records meta.schemaVersion.
 // Production translates the same list into SQL migrations.
@@ -241,6 +242,9 @@ MIGRATIONS.push({ version: 27, name: 'training academy: assessments and final-as
     const a = academyRecords(org.id, '2026-12-05T00:00:00Z');
     for (const [c, list] of [['lrnPaths', a.paths], ['lrnModules', a.modules], ['lrnLessons', a.lessons], ['lrnAssessments', a.assessments]]) for (const r of list) if (!repo.get(c, r.id)) repo.put(c, r);
   }
+} });
+MIGRATIONS.push({ version: 28, name: 'support, article feedback and release notes', up(repo) {
+  for (const org of repo.all('orgs')) for (const r of newsRecords(org.id)) if (!repo.get('announcements', r.id)) repo.put('announcements', r);
 } });
 export const SCHEMA_VERSION = MIGRATIONS.at(-1).version;
 // Stores older than this seed version predate migrations and are re-seeded once.

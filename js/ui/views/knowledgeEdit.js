@@ -7,6 +7,7 @@ import { ROLE_IDS } from '../../domain/permissions.js';
 import { catName, bodyHtml, staleLabel, titleOf } from './kbCommon.js';
 import { localized } from '../../domain/knowledge.js';
 import { readFile } from './documents.js';
+import { feedbackSummary } from '../../domain/support.js';
 
 // V3.6 article editor (Owner). One draft at a time; published revisions stay as they were.
 export const title = (app, { id }) => (id === 'new' ? app.t('kb.newArticle') : app.t('kb.edit'));
@@ -61,6 +62,9 @@ export function render(app, { id }, q = {}) {
     ${revs.map((r) => html`<tr data-rev="${r.n}"><td>v${r.n}</td><td>${r.n === a.draftRev ? pill(t('kb.status.draft'), 'neutral') : r.n === a.publishedRev ? pill(a.status === 'published' ? t('kb.status.published') : t('kb.status.unpublished'), a.status === 'published' ? 'ok' : 'warn') : pill(t('kb.older'), 'neutral')}</td>
       <td>${LANGS.map((l) => `${l.toUpperCase()} ${translated(r, l) ? '✓' : '✗'}`).join(' ')}</td><td class="nowrap">${i18n.date(r.publishedAt || r.updatedAt || r.createdAt)}</td><td>${r.note || ''}</td>
       <td class="nowrap"><a class="btn btn-sm" href="#/kb/${a.id}?rev=${r.n}">${t('kb.view')}</a>${a.draftRev ? '' : html` <button class="btn btn-sm" type="button" data-action="kbRestore" data-rev="${r.n}" data-article="${a.id}">${t('kb.restore')}</button>`}</td></tr>`)}</tbody></table></div>` });
+  const fbRows = repo.where('kbFeedback', (f) => f.articleId === a.id).sort((x, y) => y.at.localeCompare(x.at)).slice(0, 10);
+  const fbSum = feedbackSummary(repo, a.id);
+  const fbCard = card({ title: t('kb.fb.title2'), icon: 'circle-help', body: fbSum.total ? html`<p>${t('kb.fb.summary', { yes: fbSum.helpful, no: fbSum.notHelpful })}</p><ul class="plain-list">${fbRows.filter((f) => f.comment || !f.helpful).map((f) => html`<li data-fb="${f.helpful ? 'yes' : 'no'}">${f.helpful ? icon('circle-check', 14) : icon('circle-x', 14)} <strong>${f.userName}</strong> · ${i18n.date(f.at)}${f.comment ? html` · “${f.comment}”` : ''}</li>`)}</ul>` : html`<p class="muted">${t('kb.fb.none')}</p>` });
   const prev = localized(working, lang);
   const preview = card({ title: t('kb.preview'), icon: 'eye', actions: html`<span class="btn-row">${LANGS.map((l) => html`<a class="btn btn-sm ${l === lang ? 'btn-primary' : ''}" href="#/knowledge/${a.id}?lang=${l}">${l.toUpperCase()}</a>`)}</span>`, body: html`<h3>${prev.title}</h3>${bodyHtml(app, a, prev.body)}` });
   const danger = html`<div class="btn-row">
@@ -72,7 +76,7 @@ export function render(app, { id }, q = {}) {
   return html`<nav class="crumbs" aria-label="${t('common.breadcrumb')}"><a href="#/knowledge">${t('kb.manage')}</a>${icon('chevron-right', 12)}<span aria-current="page">${t('kb.edit')}</span></nav>
     <div class="page-head"><div><h1>${t('kb.edit')}</h1><div class="sub">${state} ${pubRev ? t('kb.publishedRevN', { n: a.publishedRev }) : t('kb.neverPublished')}</div></div></div>
     ${stale.length ? html`<p class="notice warn" role="status">${icon('alert-triangle', 16)} ${t('kb.staleNote', { features: staleLabel(app, a) })}</p>` : ''}
-    ${form}${danger}${imgBox}${preview}${revTable}`;
+    ${form}${danger}${imgBox}${fbCard}${preview}${revTable}`;
 }
 
 const readForm = (form) => {

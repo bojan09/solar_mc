@@ -6,6 +6,7 @@ import { dataTable } from '../components/table.js';
 import { needsUpdate, localized, revisionOf, publishedRevision, KINDS } from '../../domain/knowledge.js';
 import { plainText } from '../../domain/markdown.js';
 import { catName, titleOf, staleLabel } from './kbCommon.js';
+import { feedbackSummary } from '../../domain/support.js';
 
 // V3.6 documentation management list (Owner).
 export const title = (app) => app.t('kb.manage');
@@ -29,6 +30,7 @@ export function render(app, _p, q = {}) {
     { key: 'kind', label: t('kb.kind'), render: (r) => t(`kb.kinds.${r.kind}`), searchable: false },
     { key: 'audience', label: t('kb.audience'), render: (r) => r.audience.map((x) => t(`role.${x}`)).join(', '), searchable: false },
     { key: 'status', label: t('kb.statusCol'), render: (r) => html`${pill(t(`kb.status.${r.status}`), TONE[r.status])}${r.draftRev && r.status !== 'draft' ? html` ${pill(t('kb.hasDraft'), 'info')}` : ''}`, searchable: false },
+    { key: 'fb', label: t('kb.fb.col'), searchable: false, sortable: false, render: (r) => { const f = feedbackSummary(repo, r.id); return f.total ? html`<span title="${t('kb.fb.summary', { yes: f.helpful, no: f.notHelpful })}">${f.helpful} / ${f.notHelpful}</span>` : '—'; } },
     { key: 'publishedRev', label: t('kb.rev'), render: (r) => (r.publishedRev ? `v${r.publishedRev}` : '—'), searchable: false },
     { key: 'updatedAt', label: t('kb.updatedCol'), render: (r) => html`<span class="nowrap">${i18n.date(r.updatedAt)}</span>`, searchable: false },
   ];

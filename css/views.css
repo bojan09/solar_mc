@@ -534,3 +534,14 @@ a.acad-row:hover { background: var(--surface-2, rgba(127,127,127,.1)); } .acad-r
 .cert-meta { display: flex; flex-wrap: wrap; gap: 8px 28px; justify-content: center; margin: 16px 0; } .cert-meta dt { color: var(--text-muted, #667); font-size: .8rem; } .cert-meta dd { margin: 0; font-weight: 600; }
 .learn-prog { display: flex; align-items: center; gap: 8px; min-width: 130px; } .learn-prog .onb-bar { flex: 1; }
 .learn-content { margin-top: var(--sp-4, 16px); }
+
+/* V3.13 support, feedback, news */
+.news-dot { position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--danger, #c0392b); color: #fff; font-size: 11px; line-height: 16px; text-align: center; }
+[data-menu="help"] { position: relative; }
+.nav-n { margin-left: auto; min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--danger, #c0392b); color: #fff; font-size: 12px; text-align: center; }
+.sup-thread { list-style: none; padding: 0; display: grid; gap: 10px; margin: 0 0 var(--sp-4, 16px); }
+.sup-msg { border: 1px solid var(--border, #d6dbe3); border-radius: 10px; padding: 10px 14px; background: var(--surface, #fff); } .sup-msg.is-owner { border-left: 4px solid var(--primary, #2f6fed); }
+.sup-msg p { white-space: pre-wrap; margin: .4em 0 0; }
+.news-list { display: grid; gap: var(--sp-4, 16px); } .news-item.is-unread { border-left: 4px solid var(--warn, #d98e04); }
+.kb-feedback { margin-top: var(--sp-5, 24px); padding-top: var(--sp-3, 12px); border-top: 1px solid var(--border, #d6dbe3); } .kb-feedback h2 { font-size: 1rem; }
+.kb-feedback [aria-pressed="true"] { background: var(--primary, #2f6fed); color: #fff; border-color: transparent; }

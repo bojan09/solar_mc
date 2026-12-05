@@ -44,6 +44,10 @@ import * as academy from './views/academy.js';
 import * as academyPath from './views/academyPath.js';
 import * as lesson from './views/lesson.js';
 import * as certificate from './views/certificate.js';
+import * as support from './views/support.js';
+import * as supportDetail from './views/supportDetail.js';
+import * as supportNew from './views/supportNew.js';
+import * as news from './views/news.js';
 import * as backups from './views/backups.js';
 import * as backupDetail from './views/backupDetail.js';
 import * as history from './views/history.js';
@@ -123,6 +127,10 @@ export const ROUTES = [
   { path: '/academy/path/:id', view: academyPath, nav: 'academy' },
   { path: '/academy/lesson/:id', view: lesson, nav: 'academy' },
   { path: '/academy/certificate/:id', view: certificate, nav: 'academy' },
+  { path: '/support', view: support, nav: 'support' },
+  { path: '/support/new', view: supportNew, nav: 'support' },
+  { path: '/support/:id', view: supportDetail, nav: 'support' },
+  { path: '/news', view: news, nav: 'news' },
   { path: '/kb', view: kbIndex, nav: 'kb' },
   { path: '/kb/:id', view: kbArticle, nav: 'kb' },
   { path: '/export', view: exportPage, nav: 'export', cap: ['exportData', 'exportReports'] },
@@ -142,11 +150,11 @@ export const NAV = [
   { group: 'supply', items: [{ key: 'inventory', href: '#/inventory', icon: 'package' }, { key: 'suppliers', href: '#/suppliers', icon: 'truck', cap: 'viewPurchasing' }, { key: 'purchaseOrders', href: '#/purchase-orders', icon: 'shopping-cart', cap: 'viewPurchasing' }] },
   { group: 'insights', items: [{ key: 'reliability', href: '#/reliability', icon: 'activity' }, { key: 'costs', href: '#/costs', icon: 'clipboard-list', cap: 'viewCosts' }, { key: 'activity', href: '#/activity', icon: 'activity', cap: 'viewAudit' }] },
   { group: 'administration', items: [{ key: 'employees', href: '#/employees', icon: 'user', cap: 'viewEmployees' }, { key: 'roles', href: '#/roles', icon: 'shield-check', cap: 'viewEmployees' }, { key: 'knowledge', href: '#/knowledge', icon: 'file-text', cap: 'manageKnowledge' }, { key: 'export', href: '#/export', icon: 'download', cap: ['exportData', 'exportReports'] }, { key: 'backups', href: '#/backups', icon: 'shield-check', cap: ['createBackup', 'restoreBackup', 'viewOpsHistory'] }, { key: 'history', href: '#/history', icon: 'history', cap: 'viewOpsHistory' }] },
-  { group: 'help', items: [{ key: 'kb', href: '#/kb', icon: 'book-open' }, { key: 'academy', href: '#/academy', icon: 'graduation-cap' }] },
+  { group: 'help', items: [{ key: 'kb', href: '#/kb', icon: 'book-open' }, { key: 'academy', href: '#/academy', icon: 'graduation-cap' }, { key: 'news', href: '#/news', icon: 'megaphone' }, { key: 'support', href: '#/support', icon: 'send' }] },
 ];
 
 // Field roles (V2.11) see only these menu entries; other pages stay reachable by link.
-export const FIELD_NAV = ['myWork', 'workOrders', 'inspections', 'equipment', 'stations', 'export', 'documents', 'scan', 'report', 'kb', 'academy'];
+export const FIELD_NAV = ['myWork', 'workOrders', 'inspections', 'equipment', 'stations', 'export', 'documents', 'scan', 'report', 'kb', 'academy', 'news', 'support'];
 
 export const BOTTOM_FIELD = [
   { key: 'myWork', href: '#/my', icon: 'clipboard-check', nav: 'myWork' },
