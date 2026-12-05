@@ -449,3 +449,21 @@ a.kpi.kpi-compact:hover .kpi-value { color: var(--primary); }
 .bak-note { padding: 0 var(--sp-4) var(--sp-3); }
 .break { overflow-wrap: anywhere; }
 .inline { display: inline-flex; align-items: center; gap: var(--sp-2); }
+
+/* V3.2 onboarding */
+.onb-banner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-4); margin-bottom: var(--sp-4); background: var(--info-soft, var(--surface-2)); border: 1px solid var(--border); border-radius: var(--r-md); font-size: var(--fs-sm); }
+.onb-banner > span { flex: 1 1 240px; }
+.onb-bar { height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin-bottom: var(--sp-3); }
+.onb-bar > span { display: block; height: 100%; background: var(--primary); border-radius: inherit; transition: width .25s ease; }
+.onb-done { display: flex; gap: var(--sp-2); align-items: flex-start; margin-top: var(--sp-3); padding: var(--sp-3); background: var(--ok-soft, var(--surface-2)); border-radius: var(--r-md); color: var(--ok); }
+.onb-done > div { color: var(--text); }
+.onb-steps { display: grid; gap: var(--sp-3); margin: var(--sp-4) 0; }
+.onb-step { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: var(--sp-3); padding: var(--sp-4); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); }
+.onb-step.is-current { border-color: var(--primary); }
+.onb-step.is-done { opacity: .85; }
+.onb-n { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--surface-2); color: var(--text-2); font-size: var(--fs-sm); font-weight: 600; }
+.onb-step.is-done .onb-n { background: var(--ok); color: #fff; }
+.onb-body h2 { margin: 0 0 var(--sp-1); font-size: var(--fs-md); }
+.onb-body p { margin: 0 0 var(--sp-2); color: var(--text-2); }
+.onb-tips-h { margin: var(--sp-2) 0 var(--sp-1); font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; color: var(--text-3); }
+.onb-tips { margin: 0 0 var(--sp-3); padding-left: 1.2em; color: var(--text-2); font-size: var(--fs-sm); }

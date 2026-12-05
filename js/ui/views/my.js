@@ -1,3 +1,4 @@
+import { onboardingBanner } from './onboardingBanner.js';
 import { html } from '../html.js';
 import { icon } from '../icons.js';
 import { woStatusBadge, priorityBadge } from '../components/woBadges.js';
@@ -70,7 +71,7 @@ export function render(app) {
   const first = app.user.name.split(/\s+/)[0];
   const section = (k) => (g[k].length ? html`<section class="job-group job-g-${k}" aria-labelledby="g-${k}"><h2 id="g-${k}">${t(`wb.groups.${k}`)}<span class="n">${i18n.num(g[k].length)}</span></h2>
     <ul class="job-rows">${g[k].map((x) => row(app, x))}</ul></section>` : '');
-  return html`<div class="page-head wb-head"><div><h1>${t('wb.hello', { name: first })}</h1><div class="sub">${i18n.date(today)} · ${t('wb.openN', { n: open })}</div></div>
+  return html`${onboardingBanner(app)}<div class="page-head wb-head"><div><h1>${t('wb.hello', { name: first })}</h1><div class="sub">${i18n.date(today)} · ${t('wb.openN', { n: open })}</div></div>
     <div class="page-actions"><a class="btn btn-lg" href="#/scan">${icon('qr-code', 18)}${t('wb.scan')}</a>${app.can('reportFault') ? html`<a class="btn btn-lg" href="#/faults/new">${icon('plus-circle', 18)}${t('nav.report')}</a>` : ''}</div></div>
   ${g.inProgress.length ? html`<section class="job-current" aria-labelledby="g-cur"><h2 id="g-cur">${t('wb.groups.inProgress')}</h2>${g.inProgress.map((x) => currentCard(app, x))}</section>` : ''}
   ${['overdue', 'today', 'week', 'waiting'].map(section)}

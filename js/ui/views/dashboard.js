@@ -18,6 +18,7 @@ import { costOf, presetRange } from '../../domain/costs.js';
 import { pmCompliance } from '../../domain/pm.js';
 import { isFieldRole } from '../../domain/workbench.js';
 import * as my from './my.js';
+import { onboardingBanner } from './onboardingBanner.js';
 
 let siteFilter = '';
 const SEVERITY = { not_working: 0, out_of_service: 1, in_maintenance: 2 };
@@ -130,7 +131,7 @@ export function render(app) {
     html`<tr><td><a class="mono" href="#/sites/${s.id}">${s.code}</a></td><td>${s.city}</td><td class="num">${i18n.num(H.kwp(repo, s.id), { maximumFractionDigits: 0 })}</td><td>${statusBar(app, orderedCounts(app, H.statusCounts(repo, s.id, 'inverter')))}<span class="muted small">${n(H.countByKind(repo, s.id).inverter)}</span></td></tr>`)}</tbody></table></div>`;
   const recent = repo.all('audit').filter((a) => !root || a.siteId === root).sort(byAtDesc).slice(0, 5);
 
-  return html`
+  return html`${onboardingBanner(app)}
   <div class="page-head">
     <div><h1>${t('nav.dashboard')}</h1><div class="sub">${root ? repo.get('positions', root).name : t('dash.company', { name: app.org().name })} · ${i18n.date(today)}</div></div>
     <div class="page-actions"><label class="sr-only" for="dash-site">${t('common.site')}</label>

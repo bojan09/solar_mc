@@ -67,7 +67,7 @@ test('every action, called with an empty payload by a technician or a viewer, fa
   const { repo, d, emp } = f;
   const viewer = repo.get('users', 'usr_v1');
   const skip = new Set(['auth.login', 'auth.logout', 'sim.setDate']);
-  const own = new Set(['notif.readAll', 'notif.prefs']); // a person's own notifications: allowed, but only touch their own rows
+  const own = new Set(['notif.readAll', 'notif.prefs', 'onboarding.start', 'onboarding.dismiss', 'onboarding.restart']); // a person's own notifications: allowed, but only touch their own rows
   let n = 0;
   for (const name of names().keys()) {
     if (skip.has(name)) continue;

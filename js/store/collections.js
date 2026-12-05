@@ -7,6 +7,7 @@ export const COLLECTIONS = [
   'audit', 'notifications', 'meta', 'departments', 'equipmentTypes',
   'locations', 'positionLocations', 'connections', 'imports', 'qrPrints', 'warehouses', 'faults', 'conditionReports',
   'operations', 'opFiles', 'backups', 'backupFiles',
+  'onboarding',
 ];
 // Bump when COLLECTIONS changes so IndexedDB creates the new object stores.
-export const DB_VERSION = 10;
+export const DB_VERSION = 11;

@@ -265,6 +265,7 @@ function shellHtml(app) {
         </button>
         <div class="menu-pop" id="menu-user" role="menu" hidden>
           <div class="lbl">${u.email || ''}</div>
+          <a class="mi" href="#/onboarding">${icon('graduation-cap', 16)}${t('onb.title')}</a>
           <button class="mi" type="button" data-action="changePin">${icon('shield-check', 16)}${t('auth.changePin')}</button>
           <button class="mi" type="button" data-action="signOut">${icon('arrow-right-left', 16)}${t('auth.signOut')}</button>
           ${app.can('configure') ? html`<hr><button class="mi" type="button" data-action="resetData">${icon('rotate-ccw', 16)}${t('user.reset')}</button>` : ''}

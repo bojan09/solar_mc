@@ -14,6 +14,7 @@ import * as station from './stations.js';
 import * as diagram from './diagrams.js';
 import * as ops from './operations.js';
 import * as bkp from './backups.js';
+import * as onb from './onboarding.js';
 import * as cat from './catalog.js';
 import * as topo from './topology.js';
 import * as imp from './imports.js';
@@ -108,6 +109,10 @@ export function registerCoreActions(d) {
   d.register('station.register', station.register);
   d.register('station.associate', station.associate);
   d.register('export.record', ops.exportRecord);
+  d.register('onboarding.start', onb.start);
+  d.register('onboarding.step', onb.step);
+  d.register('onboarding.dismiss', onb.dismiss);
+  d.register('onboarding.restart', onb.restart);
   d.register('backup.record', bkp.record);
   d.register('backup.verifyRecord', bkp.verifyRecord);
   d.register('backup.settings', bkp.settings);
