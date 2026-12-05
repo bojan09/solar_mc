@@ -56,6 +56,7 @@ import enL1 from './en-l1.js';
 import enO1 from './en-o1.js';
 import enT1 from './en-t1.js';
 import enK1 from './en-k1.js';
+import enA1 from './en-a1.js';
 import mkS2 from './mk-s2.js';
 import mkS3 from './mk-s3.js';
 import mkS4 from './mk-s4.js';
@@ -68,6 +69,7 @@ import mkL1 from './mk-l1.js';
 import mkO1 from './mk-o1.js';
 import mkT1 from './mk-t1.js';
 import mkK1 from './mk-k1.js';
+import mkA1 from './mk-a1.js';
 
 export function deepMerge(a, b) {
   const out = { ...a };
@@ -78,4 +80,4 @@ export function deepMerge(a, b) {
   return out;
 }
 
-export const dicts = { en: [enM2, enM4, enDocs, enM3, enV21, enV22, enV23, enV24, enV25, enV27, enV26, enV213, enV29, enV212, enV210, enV28, enV211, enV214, enV215, enV216, enV217, enV218, enS2, enS3, enS4, enS5, enS6, enS7, enS8, enS9, enL1, enO1, enT1, enK1].reduce(deepMerge, en), mk: [mkM2, mkM4, mkDocs, mkM3, mkV21, mkV22, mkV23, mkV24, mkV25, mkV27, mkV26, mkV213, mkV29, mkV212, mkV210, mkV28, mkV211, mkV214, mkV215, mkV216, mkV217, mkV218, mkS2, mkS3, mkS4, mkS5, mkS6, mkS7, mkS8, mkS9, mkL1, mkO1, mkT1, mkK1].reduce(deepMerge, mk) };
+export const dicts = { en: [enM2, enM4, enDocs, enM3, enV21, enV22, enV23, enV24, enV25, enV27, enV26, enV213, enV29, enV212, enV210, enV28, enV211, enV214, enV215, enV216, enV217, enV218, enS2, enS3, enS4, enS5, enS6, enS7, enS8, enS9, enL1, enO1, enT1, enK1, enA1].reduce(deepMerge, en), mk: [mkM2, mkM4, mkDocs, mkM3, mkV21, mkV22, mkV23, mkV24, mkV25, mkV27, mkV26, mkV213, mkV29, mkV212, mkV210, mkV28, mkV211, mkV214, mkV215, mkV216, mkV217, mkV218, mkS2, mkS3, mkS4, mkS5, mkS6, mkS7, mkS8, mkS9, mkL1, mkO1, mkT1, mkK1, mkA1].reduce(deepMerge, mk) };

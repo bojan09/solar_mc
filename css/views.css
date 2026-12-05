@@ -504,3 +504,13 @@ a.kpi.kpi-compact:hover .kpi-value { color: var(--primary); }
 .kb-qa { border: 1px solid var(--border, #d6dbe3); border-radius: 8px; padding: 8px 12px; } .kb-qa summary { cursor: pointer; font-weight: 600; }
 mark { background: color-mix(in srgb, var(--warn, #d98e04) 35%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
 .page-head .ctx-help { align-self: flex-start; margin-left: auto; }
+
+/* V3.9 academy */
+.acad-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--sp-4, 16px); }
+.acad-mods { display: grid; gap: var(--sp-4, 16px); } .acad-mod.is-locked { opacity: .7; }
+.acad-lessons { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.acad-row { display: grid; grid-template-columns: 24px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 8px; color: inherit; text-decoration: none; }
+a.acad-row:hover { background: var(--surface-2, rgba(127,127,127,.1)); } .acad-row.is-off { cursor: not-allowed; }
+.acad-t small { display: block; } .acad-lessons li.is-done .acad-t { color: var(--text-muted, #667); }
+.acad-goal { display: flex; gap: 6px; align-items: center; } .acad-nav { justify-content: space-between; margin-top: var(--sp-4, 16px); }
+.acad-assign { align-items: end; }

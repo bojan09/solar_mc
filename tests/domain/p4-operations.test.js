@@ -90,7 +90,7 @@ test('migration v20 gives the owner the new capabilities in stored settings', ()
   const repo = createRepo();
   repo.put('meta', { id: 'schemaVersion', value: 19 });
   repo.put('orgs', { id: 'o', settings: { roles: { admin: { caps: ['view'] }, technician: { caps: ['view'] } } } });
-  assert.deepEqual(migrate(repo), [20, 21, 22, 23, 24]);
+  assert.deepEqual(migrate(repo), [20, 21, 22, 23, 24, 25]);
   const r = repo.get('orgs', 'o').settings.roles;
   assert.ok(r.admin.caps.includes('exportData') && r.admin.caps.includes('viewOpsHistory'));
   assert.ok(!r.technician.caps.includes('exportData'));

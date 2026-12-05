@@ -10,6 +10,7 @@ import { DEFAULT_DEPARTMENTS, EMPLOYEE_DEFAULTS } from '../domain/org.js';
 import { DEFAULT_TYPES, assignAssetCodes } from '../domain/catalog.js';
 import { buildTopology } from '../seed/topology.js';
 import { kbCategories, kbManuals } from '../seed/knowledge.js';
+import { academyRecords } from '../seed/academy.js';
 
 // Ordered, idempotent upgrades of stored data. Each step runs once and records meta.schemaVersion.
 // Production translates the same list into SQL migrations.
@@ -220,6 +221,13 @@ MIGRATIONS.push({ version: 24, name: 'documentation: starter manuals (employee a
     const m = kbManuals(org.id, '2026-12-05T00:00:00Z');
     for (const a of m.articles) repo.put('kbArticles', a);
     for (const r of m.revisions) repo.put('kbRevisions', r);
+  }
+} });
+MIGRATIONS.push({ version: 25, name: 'training academy: learning paths, modules and lessons', up(repo) {
+  for (const org of repo.all('orgs')) {
+    if (repo.where('lrnPaths', (p) => p.orgId === org.id).length) continue;
+    const a = academyRecords(org.id, '2026-12-05T00:00:00Z');
+    for (const [c, list] of [['lrnPaths', a.paths], ['lrnModules', a.modules], ['lrnLessons', a.lessons]]) for (const r of list) repo.put(c, r);
   }
 } });
 export const SCHEMA_VERSION = MIGRATIONS.at(-1).version;

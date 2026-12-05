@@ -16,6 +16,7 @@ import { assignAssetCodes } from '../domain/catalog.js';
 import { withDemoPin } from '../domain/auth.js';
 import { SCHEMA_VERSION } from '../store/migrations.js';
 import { kbCategories, kbManuals } from './knowledge.js';
+import { academyRecords } from './academy.js';
 import { DEFAULT_DEPARTMENTS } from '../domain/org.js';
 
 // SYNTHETIC DEMO DATA. Parameters are realistic for North Macedonian C&I / small-utility PV,
@@ -203,6 +204,7 @@ export function generateSeed({ seed = 20261203, today = '2026-12-03' } = {}) {
   });
   C.kbCategories = kbCategories(ORG_ID, `${today}T07:00:00Z`);
   { const m = kbManuals(ORG_ID, `${today}T07:00:00Z`); C.kbArticles = m.articles; C.kbRevisions = m.revisions; C.kbImages = []; }
+  { const a = academyRecords(ORG_ID, `${today}T07:00:00Z`); C.lrnPaths = a.paths; C.lrnModules = a.modules; C.lrnLessons = a.lessons; C.lrnProgress = []; C.lrnAssignments = []; }
   for (const name of Object.keys(C)) {
     if (['orgs', 'users', 'models', 'meta'].includes(name)) continue;
     for (const r of C[name]) if (!r.orgId) r.orgId = ORG_ID;

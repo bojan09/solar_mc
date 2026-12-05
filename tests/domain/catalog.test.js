@@ -100,7 +100,7 @@ test('migration v5 adds types, model links and asset IDs to an older store', asy
   for (const m of repo.all('models').filter((x) => x.type !== 'device')) { const { typeId, specs, ...rest } = m; repo.put('models', rest); }
   for (const e of repo.all('equipment').slice(0, 50)) { const { assetCode, commissionedAt, ...rest } = e; repo.put('equipment', rest); }
   repo.put('meta', { id: 'schemaVersion', value: 4 });
-  assert.deepEqual(migrate(repo), [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]);
+  assert.deepEqual(migrate(repo), [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]);
   assert.equal(repo.count('equipmentTypes'), DEFAULT_TYPES.length);
   assert.ok(repo.all('models').every((m) => m.typeId));
   const codes = repo.all('equipment').map((e) => e.assetCode);

@@ -17,6 +17,7 @@ import * as bkp from './backups.js';
 import * as onb from './onboarding.js';
 import * as tours from './tours.js';
 import * as kb from './knowledge.js';
+import * as academy from './academy.js';
 import * as cat from './catalog.js';
 import * as topo from './topology.js';
 import * as imp from './imports.js';
@@ -116,6 +117,7 @@ export function registerCoreActions(d) {
   d.register('onboarding.dismiss', onb.dismiss);
   d.register('onboarding.restart', onb.restart);
   d.register('tour.progress', tours.progress);
+  for (const [name, h] of Object.entries(academy)) d.register(`academy.${name}`, h);
   for (const [name, h] of Object.entries({ categorySave: kb.categorySave, categoryDelete: kb.categoryDelete, create: kb.create, save: kb.save, publish: kb.publish, unpublish: kb.unpublish, restore: kb.restore, discardDraft: kb.discardDraft, remove: kb.remove, reviewed: kb.reviewed, imageAdd: kb.imageAdd, imageRemove: kb.imageRemove })) d.register(`kb.${name}`, h);
   d.register('backup.record', bkp.record);
   d.register('backup.verifyRecord', bkp.verifyRecord);

@@ -11,6 +11,7 @@ export const STEPS = {
     { id: 'admin.supply', route: '#/inventory', caps: ['manageInventory', 'viewPurchasing', 'managePOs'] },
     { id: 'admin.documents', route: '#/documents', caps: ['uploadDocs'] },
     { id: 'admin.reports', route: '#/reliability', caps: ['viewCosts', 'exportData', 'createBackup'] },
+    { id: 'admin.learning', route: '#/academy?tab=manage', caps: ['manageKnowledge'] },
   ],
   technician: [
     { id: 'tech.navigation', route: '#/my', caps: [] },
