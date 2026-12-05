@@ -1,5 +1,24 @@
 # Changelog
 
+## V5.0 — 2026-12-06 (UI/UX redesign)
+Same product scope and data; reorganised so the right feature is easy to find. Details: `docs/v5/`.
+### Changed
+- Light theme by default; slate neutrals; light sidebar with six areas (Почетна, Локации, Опрема, Одржување, Залихи, Извештаи), accordion behaviour, collapsible icon rail on desktop.
+- Administration (people, roles, approvals, import/export, backups, system) moved to the user menu → Administration hub; help, academy, news and support in the header help menu; reports collected in a Reports hub.
+- Dashboard: summary figures, needs-attention list, overdue work orders, this week, approvals, low stock, portfolio last; first-time state.
+- List template: whole row opens the record, column priorities (no sideways scrolling on laptops), wrapping headers; phone rows become cards.
+- Detail template: up to three visible actions + "More actions"; up to six tabs + "More ▾"; tab and scroll position kept when switching tabs.
+- Form template: sections, optional fields under "More options", errors under the field.
+- Consistent Macedonian term "инвертор".
+### Added
+- Plant structure explorer (site → block → inverter → MPPT/string → panel) and a site Structure tab.
+- Connected-equipment summary on profiles (location, feeds into / fed by, contains, installed unit).
+- Site Diagrams tab; generated inverter layout drawing per site with a live-status marker per inverter (migration v30).
+- Import several files at once: spreadsheets recognised (incl. FusionSolar device lists), DXF to the drawing import, PDF attached as reference (content not read).
+- Export scope preview; QR identity note on import results.
+### Migrations
+30 (site layout drawings). Content version 5 (release note 5.0.0, navigation article). Back up before upgrading real data.
+
 ## V4.0 — 2026-12-05 (Operational readiness & business validation)
 Browser-only. Anything that needs a server is shown BLOCKED / INTEGRATION REQUIRED on `#/readiness`, never as live.
 ### Added

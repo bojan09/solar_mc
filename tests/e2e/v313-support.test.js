@@ -94,10 +94,10 @@ test('News: Owner publishes; the audience sees an unread count, reads it, the co
   await page.waitForSelector('tr[data-ann]:has-text("Maintenance tonight")');
   await switchUser(page, 'usr_e1', 'Марија');
   await page.waitForSelector('#news-dot:not([hidden])');
-  assert.equal(await page.textContent('#news-dot'), '4');
+  assert.equal(await page.textContent('#news-dot'), '5');
   await page.goto(`${base}#/news`);
   await page.waitForSelector('.news-item.is-unread');
-  assert.equal(await page.locator('.news-item.is-unread').count(), 4);
+  assert.equal(await page.locator('.news-item.is-unread').count(), 5);
   assert.ok(await page.isVisible('.news-item:has-text("Maintenance tonight")'));
   await page.waitForSelector('#news-dot[hidden]', { state: 'attached', timeout: 8000 });
   assert.equal(await page.locator('.news-item.is-unread').count(), 0, 'read after viewing');

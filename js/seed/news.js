@@ -1,6 +1,11 @@
 // Release notes kept as data so the Owner can read, withdraw or follow them with their own announcements.
 const ALL = ['admin', 'technician', 'viewer'];
 export const RELEASES = [
+  { id: 'ann_rel_500', kind: 'release', version: '5.0.0', publishedAt: '2026-12-06T08:00:00Z', pinned: true, audience: ALL,
+    title: { mk: 'SolarOps 5.0: појасен и полесен за користење', en: 'SolarOps 5.0: clearer and easier to use' },
+    body: {
+      mk: '## Што е ново\n\n- **Ново мени** со шест области: Почетна, Локации, Опрема, Одржување, Залихи, Извештаи. Администрацијата е во менито на корисникот.\n- **Почетна** што покажува што бара внимание: задоцнети налози, опрема, превентивно одржување, одобрувања.\n- **Структура на централата**: локација → блок → инвертор → стринг → панел, и **поврзана опрема** на секој профил.\n- **Дијаграми** на секоја локација; распоред на инверторите со статус, клик за профил.\n- **Увоз на повеќе датотеки** заедно (Excel, FusionSolar, DXF, PDF) и преглед на обемот пред извоз.\n- Светла тема, табели без лизгање настрана, дејства и јазичиња под „Повеќе“.',
+      en: '## What is new\n\n- **New menu** with six areas: Home, Locations, Equipment, Maintenance, Stock, Reports. Administration is in the user menu.\n- **Home** shows what needs attention: overdue work, equipment, preventive maintenance, approvals.\n- **Plant structure**: site → block → inverter → string → panel, and **connected equipment** on every profile.\n- **Diagrams** on every site; an inverter layout with live status, click for the profile.\n- **Import several files** together (Excel, FusionSolar, DXF, PDF) and an export scope preview.\n- Light theme, tables without sideways scrolling, actions and tabs under “More”.' } },
   { id: 'ann_rel_400', kind: 'release', version: '4.0.0', publishedAt: '2026-12-05T12:00:00Z', pinned: true, audience: ALL,
     title: { mk: 'SolarOps 4.0: оперативна подготвеност', en: 'SolarOps 4.0: operational readiness' },
     body: {

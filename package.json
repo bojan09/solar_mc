@@ -8,5 +8,5 @@
     "serve": "node tools/serve.mjs",
     "seed": "node tools/seed.mjs"
   },
-  "version": "4.0.0"
+  "version": "5.0.0"
 }

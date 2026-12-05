@@ -301,7 +301,7 @@ function shellHtml(app) {
   <aside class="sidebar" aria-label="${t('nav.main')}">
     <div class="brand-row"><a class="brand" href="#/" aria-label="SolarOps — ${t('nav.dashboard')}">${icon('sun', 26, 'logo')}<span>SolarOps</span></a><button class="btn btn-ghost btn-icon rail-btn" type="button" data-action="navRail" aria-label="${t(railOn() ? 'nav.expand' : 'nav.collapse')}" title="${t(railOn() ? 'nav.expand' : 'nav.collapse')}">${icon('panel-left', 18)}</button></div>
     <nav>${navHtml(app, field)}</nav>
-    <div class="sidebar-foot">SolarOps V4.0 · ${t('app.prototype')}</div>
+    <div class="sidebar-foot">SolarOps V5.0 · ${t('app.prototype')}</div>
   </aside>
   <div class="scrim" data-action="closeNav"></div>
   <div class="main-col">

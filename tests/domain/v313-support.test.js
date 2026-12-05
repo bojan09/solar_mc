@@ -81,7 +81,7 @@ test('announcements and release notes: Owner publishes for an audience; read sta
   const { repo, d, admin } = await fixture();
   const tech = asUser(repo, 'technician'), viewer = asUser(repo, 'viewer');
   const today = '2026-12-05';
-  assert.deepEqual(newsFor(repo, tech, false, today).map((a) => a.version), ['4.0.0', '3.0.0', '2.5.0'], 'seeded release notes, pinned first');
+  assert.deepEqual(newsFor(repo, tech, false, today).map((a) => a.version), ['5.0.0', '4.0.0', '3.0.0', '2.5.0'], 'seeded release notes, pinned first');
   const base = { kind: 'announcement', title: { mk: 'Одржување вечерва', en: 'Maintenance tonight' }, body: { mk: 'Системот е недостапен.', en: 'The system is unavailable.' }, audience: ['technician'] };
   for (const [n, p] of [['news.publish', base], ['news.withdraw', { announcementId: 'x' }]]) for (const u of [tech, viewer]) assert.equal(d.dispatch(n, p, u).error, 'forbidden', `${u.role} ${n}`);
   for (const bad of [{ kind: 'x' }, { title: { mk: '', en: 'x' } }, { audience: [] }, { audience: ['boss'] }, { kind: 'release' }, { kind: 'release', version: '3.1' }, { expiresAt: '2020-01-01' }, { pinned: 'yes' }]) assert.ok(d.dispatch('news.publish', { ...base, ...bad }, admin).error, JSON.stringify(bad));
@@ -92,13 +92,13 @@ test('announcements and release notes: Owner publishes for an audience; read sta
   assert.ok(newsFor(repo, tech, false, today).some((a) => a.id === r.result.id));
   assert.ok(!newsFor(repo, viewer, false, today).some((a) => a.id === r.result.id), 'a viewer does not see a technician announcement');
   // read state
-  assert.equal(unreadNews(repo, tech, today).length, 4);
+  assert.equal(unreadNews(repo, tech, today).length, 5);
   assert.equal(d.dispatch('news.read', { announcementId: r.result.id }, viewer).error, 'not_found');
   assert.equal(d.dispatch('news.read', { announcementId: r.result.id }, tech).ok, true);
   assert.equal(d.dispatch('news.read', { announcementId: r.result.id }, tech).noop, true);
-  assert.equal(unreadNews(repo, tech, today).length, 3);
+  assert.equal(unreadNews(repo, tech, today).length, 4);
   assert.ok(repo.get('announcementReads', readId(tech.id, r.result.id)));
-  assert.equal(unreadNews(repo, viewer, today).length, 3, 'read state is per person');
+  assert.equal(unreadNews(repo, viewer, today).length, 4, 'read state is per person');
   // expiry and withdraw
   const exp = d.dispatch('news.publish', { ...base, expiresAt: '2026-12-06' }, admin).result.id;
   assert.ok(newsFor(repo, tech, false, '2026-12-06').some((a) => a.id === exp));
