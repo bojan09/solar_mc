@@ -81,6 +81,7 @@ test('restore: replaces application data, keeps relationships and history, keeps
   const links = associated(repo, st.id).inverters.length;
   const wo = d.dispatch('wo.create', { positionId: f.inv.id, title: 'Before the backup', description: 'x', type: 'corrective' }, f.emp).result.id;
   const first = await takeBackup(f);                                    // the backup we restore from
+  assert.deepEqual(restoreDiff(repo, first.v.data), [], 'recording a backup (counters, log) is not a difference');
   // Damage after the backup: delete parts, drop links, add a work order, export something.
   const part = repo.all('parts')[0];
   repo.remove('parts', part.id);

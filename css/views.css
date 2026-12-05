@@ -443,3 +443,9 @@ a.kpi.kpi-compact:hover .kpi-value { color: var(--primary); }
 .dv-tag { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: -8px; padding: 1px 6px; font-size: 11px; line-height: 1.4; white-space: nowrap; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--r-sm); pointer-events: none; }
 .dv-pdfobj { width: 100%; height: min(75vh, 700px); border: 1px solid var(--border); border-radius: var(--r-md); }
 .dv-card h3 { margin: 0 0 var(--sp-1); }
+
+/* V2.5 P5 backup and history */
+.bak-checks li { display: flex; align-items: center; gap: var(--sp-2); padding: 2px 0; }
+.bak-note { padding: 0 var(--sp-4) var(--sp-3); }
+.break { overflow-wrap: anywhere; }
+.inline { display: inline-flex; align-items: center; gap: var(--sp-2); }

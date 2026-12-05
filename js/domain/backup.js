@@ -126,10 +126,16 @@ export async function verifyBackup(input, passphrase = '', { currentSchema = SCH
 }
 
 // How many records a restore would change, per collection.
+// The history counters stay with this system on a restore, so they are not a difference.
+const comparable = (c, r) => {
+  if (c !== 'orgs') return JSON.stringify(r);
+  const { op: _o, bk: _b, ...counters } = r.counters || {};
+  return JSON.stringify({ ...r, counters });
+};
 export function restoreDiff(repo, data) {
   return RESTORED.map((c) => {
-    const cur = new Map(repo.all(c).map((r) => [r.id, JSON.stringify(r)]));
-    const next = new Map((data.get(c) || []).map((r) => [r.id, JSON.stringify(r)]));
+    const cur = new Map(repo.all(c).map((r) => [r.id, comparable(c, r)]));
+    const next = new Map((data.get(c) || []).map((r) => [r.id, comparable(c, r)]));
     let added = 0, changed = 0, removed = 0;
     for (const [id, s] of next) { if (!cur.has(id)) added++; else if (cur.get(id) !== s) changed++; }
     for (const id of cur.keys()) if (!next.has(id)) removed++;

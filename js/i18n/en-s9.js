@@ -1,0 +1,26 @@
+export default {
+  nav: { backups: 'Backup & restore', history: 'Import & export history' },
+  err: { weak_passphrase: 'Use at least 8 characters for the passphrase.', passphrase_mismatch: 'The two passphrases differ.', bad_passphrase: 'The passphrase is not correct or the file was changed.', passphrase_required: 'This backup is encrypted; enter its passphrase.' },
+  bak: {
+    title: 'Backup & restore', sub: 'Complete copies of the application data that can be verified and restored. An Excel export is not a backup.', create: 'Create a backup', createBtn: 'Create backup',
+    createHelp: 'The backup holds all company, plant, equipment, relationship, maintenance, work order, inspection, inventory, supplier, purchasing, user, permission, document and configuration data. It is checked from its own file before it is called verified, and the file is downloaded.',
+    sensitive: 'A backup contains every record, including sign-in data. Keep the file private and protect it with a passphrase.', passphraseHelp: 'Optional passphrase: the file is then encrypted (AES-256). Without the passphrase it cannot be opened, also by you.',
+    passphraseOptional: 'Passphrase (optional, at least 8 characters)', passphraseAgain: 'Repeat passphrase', passphrase: 'Passphrase', passphraseFor: 'Passphrase for {file}',
+    checkFile: 'Check a backup file', restoreFile: 'Restore from file', ownerOnlyRestore: 'Restoring a backup is reserved for the Owner.', backups: 'Backups', keep: 'Copies kept', retentionNote: 'The newest {keep} copies are kept in this browser; older ones are removed (their history stays). Download a copy to keep it elsewhere.',
+    none: 'No backups yet.', number: 'Number', fileName: 'File', size: 'Size', protection: 'Protection', copy: 'Copy', encrypted: 'Encrypted', plain: 'Not encrypted', verify: 'Check', restore: 'Restore', history: 'Backup history', noHistory: 'No backup events yet.',
+    chainOk: 'History intact ({n} records)', chainBroken: 'History changed at {n}', format: 'Format', records: 'Records', schema: 'Data version', createdBy: 'Created by', source: 'Restored from', safety: 'Safety backup', checks: 'Checks', checksAt: 'Checked {date} {by}', laterChecks: 'Later checks',
+    type: { backup: 'Backup', verify: 'Check', restore: 'Restore' }, state: { verified: 'Verified', findings: 'Restorable, findings', failed: 'Failed', unverified: 'Not checked', restored: 'Restored' }, file: { available: 'Kept here', expired: 'Removed', none: 'Download only' },
+    check: { file: 'File opens and decrypts', hashes: 'Every collection matches its SHA-256', counts: 'Record counts match', schema: 'Data version is supported', migrate: 'Loads into the current version', integrity: 'Relationships and references are consistent', documents: 'Attachments are present', admin: 'An active Owner exists' },
+    createdToast: 'Backup {number} created, verified and downloaded', createdFindings: 'Backup {number} created but checks found problems', verifiedToast: 'The backup passed all checks', problemsToast: 'The backup has problems',
+    cannotRestore: 'This file cannot be restored', cannotRestoreHelp: 'The file failed checks that a restore needs. Nothing was changed.', restoreTitle: 'Restore backup', restoreWarn: 'Restoring replaces equipment, maintenance, inventory, users, documents and settings with the backup. The audit log, import and export history and backup history are kept and get this restore added.',
+    change: 'Change', changeLine: '{added} added, {changed} changed, {removed} removed', collection: 'Data', added: 'Added', changed: 'Changed', removed: 'Removed', noChange: 'The backup equals the current data.', findingsWarn: 'This backup is restorable but the data in it has findings (see the checks above).',
+    safetyNote: 'A safety backup of the current data is created and downloaded first; it can be restored to undo this.', restoreGo: 'Create safety backup and restore', pin: 'Your PIN', typeRestore: 'Type RESTORE to confirm', safetyRunning: 'Creating the safety backup…', safetyNoteRecord: 'Safety backup before restoring {file}',
+    restoredToast: 'Restore {number} completed',
+  },
+  hist: {
+    title: 'Import & export history', sub: 'Every import and export with who, when, scope and results. Records cannot be edited or deleted.', none: 'No imports or exports yet.', type: { export: 'Export', import: 'Import' }, status: { success: 'Completed', partial: 'Partly completed', failed: 'Failed' },
+    scope: 'Scope', processed: 'Processed', created: 'Created', updated: 'Updated', skipped: 'Skipped', failed: 'Failed', opId: 'Operation', performedBy: 'Performed by', original: 'Original file', generated: 'Generated file', sites: 'Plants', blocks: 'Blocks', categories: 'Equipment categories', datasets: 'Data',
+    reference: 'Reference', results: 'Results', file: 'File', fileState: { available: 'The file is still kept and can be downloaded.', expired: 'The file is no longer available (older files are removed to save space).', none: 'No file was kept for this operation.', too_large: 'The file was too large to keep.' },
+    errors: 'Errors', errorReport: 'Error report (CSV)', record: 'Record', reason: 'Reason', integrity: 'Record integrity', recordIntact: 'This record is unchanged', recordChanged: 'This record has been changed', hash: 'Hash', prevHash: 'Previous hash',
+  },
+};

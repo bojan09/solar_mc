@@ -30,3 +30,6 @@ export function deliverCsv(app, name, rows, { datasets = [], sites = [], filters
   if (res) app.toast(app.t('exp.done', { number: res.number }));
   return res;
 }
+
+export const dataUrlToBytes = (u) => Uint8Array.from(atob(String(u).slice(String(u).indexOf(',') + 1)), (c) => c.charCodeAt(0));
+export const humanSize = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : n >= 1024 ? `${Math.round(n / 1024)} KB` : `${n} B`);
