@@ -15,6 +15,7 @@ import { addSpares } from './spares.js';
 import { assignAssetCodes } from '../domain/catalog.js';
 import { withDemoPin } from '../domain/auth.js';
 import { SCHEMA_VERSION } from '../store/migrations.js';
+import { kbCategories } from './knowledge.js';
 import { DEFAULT_DEPARTMENTS } from '../domain/org.js';
 
 // SYNTHETIC DEMO DATA. Parameters are realistic for North Macedonian C&I / small-utility PV,
@@ -200,6 +201,7 @@ export function generateSeed({ seed = 20261203, today = '2026-12-03' } = {}) {
     entityType: 'org', entityId: ORG_ID, siteId: null, positionId: null, before: null, after: null, reason: null,
     summary: { key: 'audit.seed.import', params: {} },
   });
+  C.kbCategories = kbCategories(ORG_ID, `${today}T07:00:00Z`);
   for (const name of Object.keys(C)) {
     if (['orgs', 'users', 'models', 'meta'].includes(name)) continue;
     for (const r of C[name]) if (!r.orgId) r.orgId = ORG_ID;

@@ -121,7 +121,7 @@ test('migration v15 adds category, dedupe key and count', () => {
   const repo = createRepo();
   repo.put('meta', { id: 'schemaVersion', value: 14 });
   repo.put('notifications', { id: 'n1', userId: 'u', event: 'stock.low', title: { key: 'notify.lowStock', params: {} }, link: '#/parts/p', at: '2026-01-01T00:00:00Z', readAt: null });
-  assert.deepEqual(migrate(repo), [15, 16, 17, 18, 19, 20, 21, 22]);
+  assert.deepEqual(migrate(repo), [15, 16, 17, 18, 19, 20, 21, 22, 23]);
   const n = repo.get('notifications', 'n1');
   assert.deepEqual([n.category, n.dedupeKey, n.count], ['inventory', 'stock.low|#/parts/p|u', 1]);
   assert.deepEqual(normaliseNotification(n), n);

@@ -7,6 +7,7 @@ export const CAPABILITIES = {
   supply: ['manageInventory', 'viewPurchasing', 'managePOs'],
   insights: ['viewCosts'],
   data: ['exportData', 'exportReports', 'viewOpsHistory', 'createBackup', 'restoreBackup'],
+  knowledge: ['manageKnowledge'],
   administration: ['viewEmployees', 'manageEmployees', 'manageRoles', 'viewAudit', 'configure'],
 };
 export const ALL_CAPS = Object.values(CAPABILITIES).flat();
@@ -24,7 +25,7 @@ export const DEFAULT_ROLES = {
 export const RETIRED_ROLES = { management: 'viewer', maintenance_manager: 'technician', maintenance_coordinator: 'technician', warehouse_manager: 'technician' };
 
 // Capabilities only the Owner can hold; roles and per-person overrides cannot grant them.
-export const NON_DELEGABLE = ['restoreBackup'];
+export const NON_DELEGABLE = ['restoreBackup', 'manageKnowledge'];
 
 // Resolution: inactive → no; admin → yes; non-delegable → no; per-user override; role capabilities.
 export function can(user, cap, settings) {

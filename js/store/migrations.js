@@ -9,6 +9,7 @@ import { DEFAULT_ROLES, RETIRED_ROLES, ALL_CAPS } from '../domain/permissions.js
 import { DEFAULT_DEPARTMENTS, EMPLOYEE_DEFAULTS } from '../domain/org.js';
 import { DEFAULT_TYPES, assignAssetCodes } from '../domain/catalog.js';
 import { buildTopology } from '../seed/topology.js';
+import { kbCategories } from '../seed/knowledge.js';
 
 // Ordered, idempotent upgrades of stored data. Each step runs once and records meta.schemaVersion.
 // Production translates the same list into SQL migrations.
@@ -202,6 +203,15 @@ MIGRATIONS.push({ version: 22, name: 'technician: no equipment, plan or document
     const roles = structuredClone(org.settings?.roles || {});
     if (roles.technician) roles.technician.caps = (roles.technician.caps || []).filter((c) => !drop.includes(c));
     repo.put('orgs', { ...org, settings: { ...org.settings, roles } });
+  }
+} });
+MIGRATIONS.push({ version: 23, name: 'documentation: categories and the Owner-only manageKnowledge capability', up(repo) {
+  for (const org of repo.all('orgs')) {
+    const roles = structuredClone(org.settings?.roles || {});
+    if (roles.admin) roles.admin.caps = [...ALL_CAPS];
+    for (const r of Object.values(roles)) r.caps = (r.caps || []).filter((c) => c !== 'manageKnowledge' || r === roles.admin);
+    repo.put('orgs', { ...org, settings: { ...org.settings, roles } });
+    if (!repo.where('kbCategories', (c) => c.orgId === org.id).length) for (const c of kbCategories(org.id, '2026-12-05T00:00:00Z')) repo.put('kbCategories', c);
   }
 } });
 export const SCHEMA_VERSION = MIGRATIONS.at(-1).version;
