@@ -26,8 +26,12 @@ export function createI18n(dicts, lang = 'en') {
     return interp(String(v), params);
   }
 
+  // A list of strings stored under one key (steps, bullets); falls back to English.
+  const list = (key) => { const v = lookup(cur, key) ?? lookup('en', key); return Array.isArray(v) ? v : []; };
+
   return {
     t,
+    list,
     get lang() { return cur; },
     setLang(l) { if (dicts[l]) cur = l; },
     locale: loc,

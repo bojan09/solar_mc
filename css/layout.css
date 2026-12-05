@@ -55,3 +55,36 @@ a.brand:focus-visible { outline: none; box-shadow: var(--focus); }
 .login-card .err { color: var(--danger); font-size: var(--fs-sm); min-height: 1.2em; margin: 0; }
 .login-card .proto-note { display: flex; gap: var(--sp-2); align-items: flex-start; font-size: var(--fs-xs); color: var(--warn); background: var(--warn-soft); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-sm); margin: 0; }
 .login-lang { display: flex; gap: var(--sp-2); justify-content: center; }
+
+/* V3.1 landing page (the sign-in screen) */
+.login.landing { display: block; padding: 0; }
+.land-top { width: 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-3) var(--sp-5); border-bottom: 1px solid var(--border); background: var(--surface); position: sticky; top: 0; z-index: 5; }
+.land-top .brand { display: flex; align-items: center; gap: var(--sp-2); padding: 0; color: var(--text); font-weight: 700; font-size: var(--fs-lg); }
+.land-nav { display: flex; gap: var(--sp-1); flex-wrap: wrap; }
+.land-hero { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(300px, 380px); gap: var(--sp-8); align-items: start; max-width: 1180px; margin: 0 auto; padding: var(--sp-8) var(--sp-5); }
+.land-intro h1 { font-size: clamp(1.6rem, 3.2vw, 2.4rem); line-height: 1.15; margin: 0 0 var(--sp-3); }
+.land-lead { font-size: var(--fs-lg); color: var(--text-2); max-width: 60ch; margin: 0 0 var(--sp-4); }
+.land-card .login-card { max-width: none; }
+.login-h { margin: var(--sp-2) 0 0; font-size: var(--fs-xl); line-height: 1.2; }
+.land-sec { max-width: 1180px; margin: 0 auto; padding: var(--sp-6) var(--sp-5); border-top: 1px solid var(--border); }
+.land-sec h2 { margin: 0 0 var(--sp-1); font-size: var(--fs-xl); }
+.land-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--sp-3); margin-top: var(--sp-4); }
+.land-feature { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--sp-4); }
+.land-feature h3 { display: flex; align-items: center; gap: var(--sp-2); margin: 0 0 var(--sp-2); font-size: var(--fs-md); }
+.land-feature p { margin: 0; color: var(--text-2); font-size: var(--fs-sm); }
+.land-shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--sp-4); margin-top: var(--sp-4); }
+.land-shot { margin: 0; }
+.land-shot img { width: 100%; height: auto; display: block; border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow-1); background: var(--surface-2); }
+.land-shot figcaption { margin-top: var(--sp-2); font-size: var(--fs-sm); color: var(--text-2); }
+.land-flows { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--sp-3); margin-top: var(--sp-4); }
+.land-flow { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--sp-4); }
+.land-flow h3 { margin: 0 0 var(--sp-2); font-size: var(--fs-md); }
+.land-flow ol { margin: 0; padding-left: 1.3em; display: grid; gap: var(--sp-1); font-size: var(--fs-sm); color: var(--text-2); }
+.land-foot { max-width: 1180px; margin: 0 auto; padding: var(--sp-6) var(--sp-5) var(--sp-8); border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: center; justify-content: space-between; }
+.land-foot p { margin: 0; color: var(--text-3); font-size: var(--fs-sm); }
+@media (max-width: 860px) {
+  .land-hero { grid-template-columns: 1fr; padding: var(--sp-5) var(--sp-4); }
+  .land-card { order: -1; }
+  .land-nav { display: none; }
+  .land-top, .land-sec, .land-foot { padding-left: var(--sp-4); padding-right: var(--sp-4); }
+}

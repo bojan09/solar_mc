@@ -95,6 +95,12 @@ export function startShell(app) {
       el.setAttribute('aria-expanded', String(open));
     },
     setTheme(_, el) { prefs.set('theme', el.dataset.theme); applyTheme(); renderShell(); },
+    landScroll(_, el) {
+      const target = document.getElementById(el.dataset.target);
+      if (!target) return;
+      target.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+      if (/^(INPUT|SELECT)$/.test(target.tagName)) target.focus({ preventScroll: true });
+    },
     setLang(_, el) { app.i18n.setLang(el.dataset.lang); prefs.set('lang', el.dataset.lang); renderShell(); },
     signOut() {
       closeMenus();

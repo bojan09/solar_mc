@@ -31,12 +31,12 @@ const loginErr = (page) => page.textContent('#login-err');
 
 test('Macedonian is the default on an English browser; language can be switched on the sign-in screen', async () => {
   const { page, ctx, errors } = await ctxFor({ lang: null });
-  await page.waitForSelector('form[data-submit="login"] h1:text-is("Најава")');
+  await page.waitForSelector('form[data-submit="login"] h2:text-is("Најава")');
   assert.equal(await page.getAttribute('html', 'lang'), 'mk');
   await page.click('[data-lang="en"]');
-  await page.waitForSelector('form[data-submit="login"] h1:text-is("Sign in")');
+  await page.waitForSelector('form[data-submit="login"] h2:text-is("Sign in")');
   await page.reload();
-  await page.waitForSelector('form[data-submit="login"] h1:text-is("Sign in")');
+  await page.waitForSelector('form[data-submit="login"] h2:text-is("Sign in")');
   assert.deepEqual(errors, []);
   await ctx.close();
 });

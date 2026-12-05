@@ -62,6 +62,7 @@ export async function run({ langs = ['mk', 'en'], only = null } = {}) {
       await s.page.goto(`${base}${route(s.ids)}`);
       await s.page.waitForSelector(wait, { timeout: 20000 });
       await s.page.waitForTimeout(400);
+      await s.page.evaluate(() => document.getElementById('toasts')?.replaceChildren()); // no transient messages in previews
       await s.page.screenshot({ path: `${OUT}/${key}-${lang}.jpg`, type: 'jpeg', quality: 78 });
       console.log(`${key}-${lang}`);
     }
