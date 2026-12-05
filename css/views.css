@@ -688,3 +688,4 @@ a.acad-row:hover { background: var(--surface-2, rgba(127,127,127,.1)); } .acad-r
   .topbar .search:focus-within input { width: 100%; padding: 0 var(--sp-3) 0 38px; color: var(--text); cursor: text; }
   .topbar .search:focus-within input::placeholder { color: var(--text-3); }
 }
+.pkg-scan { margin-top: 6px; } .pkg-scan > summary { cursor: pointer; color: var(--primary); font-size: var(--fs-sm); }

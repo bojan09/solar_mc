@@ -8,6 +8,8 @@ import * as I from '../../domain/imports.js';
 import * as H from '../../domain/hierarchy.js';
 import { readFile } from './documents.js';
 import { startWithFile } from './importNew.js';
+import { pdfText } from '../../core/pdfText.js';
+import { scanText } from '../../domain/pdfScan.js';
 
 // V5 import package (Owner): several complementary files at once — spreadsheets are recognised and opened in the
 // guided import (mapping, validation, confirmation); DXF drawings go to the drawing import; PDFs are attached to the
@@ -28,7 +30,11 @@ export function render(app) {
       : f.type === 'sheet' && f.kind ? html`<button class="btn btn-sm btn-primary" type="button" data-action="pkgReview" data-i="${i}">${t('pkg.review')}</button>`
       : f.type === 'dxf' ? html`<button class="btn btn-sm" type="button" data-action="pkgReview" data-i="${i}" ${pkg.siteId ? '' : 'disabled'}>${t('pkg.review')}</button>`
       : f.type === 'pdf' ? html`<label class="inline"><input type="checkbox" data-change="pkgPick" data-i="${i}" ${f.pick ? 'checked' : ''}> ${t('pkg.attach')}</label>` : '—';
-    return html`<tr data-file="${i}"><td>${icon('file-text', 14)} ${f.name}<div class="muted small">${i18n.num(Math.round(f.size / 1024))} KB${f.rows ? ` · ${t('pkg.rows', { n: i18n.num(f.rows) })}` : ''}</div></td><td>${type}${f.note ? html`<div class="muted small">${t(f.note)}</div>` : ''}</td><td>${action}</td></tr>`;
+    const sc = f.scan && (f.scan.positions.length || f.scan.units.length || f.scan.unknown.length) ? html`<details class="pkg-scan"><summary>${t('pkg.scanSummary', { p: i18n.num(f.scan.positions.length), u: i18n.num(f.scan.units.length), x: i18n.num(f.scan.unknown.length) })}</summary>
+      ${f.scan.positions.length ? html`<p class="small"><strong>${t('pkg.scanPositions')}:</strong> ${f.scan.positions.slice(0, 40).map((p, k) => html`${k ? ', ' : ''}<a class="mono" href="#/positions/${p.id}">${p.code}</a>`)}</p>` : ''}
+      ${f.scan.units.length ? html`<p class="small"><strong>${t('pkg.scanUnits')}:</strong> ${f.scan.units.slice(0, 40).map((u, k) => html`${k ? ', ' : ''}<a class="mono" href="#/units/${u.id}">${u.serial}</a>`)}</p>` : ''}
+      ${f.scan.unknown.length ? html`<p class="small"><strong>${t('pkg.scanUnknown')}:</strong> <span class="mono">${f.scan.unknown.slice(0, 40).join(', ')}</span></p><p class="muted small">${t('pkg.scanUnknownHelp')}</p>` : ''}</details>` : '';
+    return html`<tr data-file="${i}"><td>${icon('file-text', 14)} ${f.name}<div class="muted small">${i18n.num(Math.round(f.size / 1024))} KB${f.rows ? ` · ${t('pkg.rows', { n: i18n.num(f.rows) })}` : ''}</div></td><td>${type}${f.note ? html`<div class="muted small">${t(f.note)}</div>` : ''}${sc}</td><td>${action}</td></tr>`;
   });
   const pdfs = pkg.files.filter((f) => f.type === 'pdf' && f.pick && !f.done).length;
   return html`<nav class="crumbs" aria-label="${t('common.breadcrumb')}"><a href="#/imports">${t('nav.imports')}</a>${icon('chevron-right', 12)}<span aria-current="page">${t('pkg.title')}</span></nav>
@@ -55,7 +61,7 @@ async function inspect(file) {
       if (!f.kind) f.note = 'pkg.unknownHelp';
     } catch { f.note = 'err.invalid_field'; }
   }
-  if (f.type === 'pdf') { f.pick = true; f.note = 'pkg.pdfNote'; }
+  if (f.type === 'pdf') { f.pick = true; f.note = 'pkg.pdfNote'; f.pdfFile = true; }
   return f;
 }
 
@@ -66,6 +72,13 @@ export const actions = {
   async pkgFiles(app, el) {
     const list = [...(el.files || [])].slice(0, MAX);
     pkg.files = await Promise.all(list.map(inspect));
+    for (const f of pkg.files.filter((x) => x.type === 'pdf')) {
+      try {
+        const r = await pdfText(new Uint8Array(await f.file.arrayBuffer()));
+        f.scan = r.ok ? { ...scanText(app.repo, r.text), reason: r.reason, pages: r.pages } : { positions: [], units: [], unknown: [], reason: r.reason };
+        f.note = r.ok && !r.reason ? 'pkg.pdfRead' : `pkg.pdfNo.${r.reason || 'no_text'}`;
+      } catch { f.scan = null; }
+    }
     if (!pkg.siteId) { // a site code inside a file name selects the site (the person can change it)
       const site = H.childrenOf(app.repo, null).find((s) => list.some((f) => f.name.toUpperCase().includes(s.code.toUpperCase())));
       if (site) pkg.siteId = site.id;
@@ -85,7 +98,11 @@ export const actions = {
       let dataUrl;
       try { dataUrl = await readFile(f.file); } catch { app.toast(app.t('err.invalid_doc'), 'err'); continue; }
       const r = app.run('doc.upload', { ownerType: 'position', ownerId: pkg.siteId, kind: 'drawing', name: f.name, dataUrl, note: app.t('pkg.pdfDocNote'), tags: ['import'], roles: [] });
-      if (r.ok) { f.done = 'pkg.attached'; n += 1; }
+      if (r.ok) {
+        f.done = 'pkg.attached'; n += 1;
+        // link the drawing to the equipment it names (matched codes only; nothing is created)
+        for (const p of (f.scan?.positions || []).filter((x) => x.id !== pkg.siteId).slice(0, 100)) app.repo.get('positions', p.id) && app.run('doc.link', { docId: r.result.id, ownerType: 'position', ownerId: p.id });
+      }
     }
     if (n) app.toast(app.t('pkg.attachedN', { n }));
     app.renderMain();

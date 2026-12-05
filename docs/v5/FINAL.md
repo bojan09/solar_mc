@@ -32,9 +32,15 @@ V5 keeps the full V4 scope (no route removed, three roles, browser-only) and cha
 - Layout audit: every route as Owner in Macedonian at 390, 768 and 1024 px — no page overflow or clipped labels after fixes.
 - Translation audit: en and mk key sets identical; no hardcoded English UI sentences found by scan.
 
-## Known gaps / honest limits
-- Work order detail keeps its own field-optimised header (not the generic page head).
-- Filters: two patterns remain (chips + selects above the table; selects inside the table toolbar).
-- Landscape phone and dark mode not re-audited in V5.
-- Browser-only: permissions enforced in the browser; data per device; no automatic backups (see V4 docs).
-- FusionSolar column names unverified; PDF content never read.
+## Gaps closed after the first V5 report
+- **Work order header** now uses the standard page head (title, identity + status line, actions with "More").
+- **One filter pattern**: quick-view chips above, then a single filter bar fused to the list (same look as the table toolbar).
+- **Dark mode** contrast audited on key screens (WCAG AA): fixed notification counters and the account avatar. **Landscape phone** (844×390) audited: no overflow; compact search now also on tablets/landscape.
+- **FusionSolar**: recognition follows Huawei's documented SmartPVMS "Export Basic Info" device file (Device Management) and its "Device Name_New" column; needs only a device-name and a serial (SN/ESN) column. The full header list is not published, so a real export is still the final check.
+- **PDF contents are read** when the PDF contains text: codes and serial numbers are matched to the register and the drawing is linked to the matched equipment on attach; unknown serial-like values are listed for review, never created. Scanned (image) PDFs are reported as such.
+- **Server enforcement / multi-device**: production plan in `BACKEND_PLAN.md` (not built — browser-only prototype by agreement).
+
+## Remaining limits
+- Browser-only until the backend is built: permissions enforced in the browser; data per device; no automatic backups.
+- Scanned PDFs (images) cannot be read (no OCR); FusionSolar headers unverified against a real file.
+- Reports keep their own parameter panels (costs, reliability, export) — intentionally different from list filters.
