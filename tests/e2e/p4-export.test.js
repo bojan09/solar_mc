@@ -111,8 +111,7 @@ test('technician and viewer cannot reach or run exports; the owner can grant one
   await o.page.click('[data-menu="user"]');
   await o.page.click('[data-action="signOut"]');
   await signIn(o.page, 'usr_e1');
-  await o.page.waitForSelector('.sidebar a[href="#/export"]', { state: 'attached' });
-  await o.page.goto(`${base}#/export`);
+  await navTo(o.page, '#/export'); // granted: reachable from Administration in the user menu
   const { buf } = await download(o.page, () => o.page.click('button[data-action="exDownload"]'));
   assert.ok((await sheet(buf)).length > 1);
   const op = await ev(o.page, () => window.__app.repo.all('operations')[0]);

@@ -56,7 +56,7 @@ test('technician on a phone: My work home, current job, stop timer → labour, p
   assert.ok(await page.isVisible('.bottomnav a[href="#/my"]'));
   await page.click('.menu-btn');
   const items = await page.$$eval('.sidebar .nav-item span', (els) => els.map((e) => e.textContent).filter((x) => !/^\d+$/.test(x)));
-  assert.deepEqual(items, ['My work', 'Work Orders', 'Inspections', 'Plant structure', 'Equipment', 'Transformer stations', 'Documents', 'Scan QR', 'Report fault', 'Help articles', 'Academy', 'What’s new', 'Support']);
+  assert.deepEqual(items, ['My work', 'Plants', 'Plant structure', 'Documents', 'Equipment', 'Transformer stations', 'Inverters', 'Solar panels', 'Scan QR', 'Work Orders', 'Faults', 'Report fault', 'Inspections']);
   await page.click('.scrim');
   // WO page: equipment strip and sticky next step.
   await page.goto(`${base}#/work-orders/${wo}`);
@@ -94,7 +94,7 @@ test('scanning a unit with my open WO opens the WO; others open the unit', async
 test('admin: dashboard stays, My work in the menu, field mode toggled on the Roles page (Macedonian)', async () => {
   const { page, ctx, errors } = await open({}, { lang: 'mk' });
   await page.waitForSelector('.attn-card');
-  assert.ok(await page.isVisible('.sidebar a[href="#/my"]'));
+  assert.equal(await page.locator('.sidebar a[href="#/my"]').count(), 1, 'My work is in the Maintenance area');
   assert.equal(await page.locator('.sidebar a[href="#/faults/new"]').count(), 0, 'field-only entry hidden');
   await page.goto(`${base}#/roles`);
   await page.waitForSelector('#rf-technician');

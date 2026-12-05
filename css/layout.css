@@ -116,7 +116,8 @@ button.nav-group-label > svg:last-child { color: var(--nav-muted); }
 .nav-group:has(.nav-item[aria-current="page"]) > .nav-group-label { color: var(--nav-text-active); font-weight: 600; }
 .sidebar-foot { color: var(--nav-muted); }
 @media (min-width: 1024px) {
-  .app { background: var(--bg); }
+  .app { background: linear-gradient(to right, var(--nav-bg) var(--sidebar-w), var(--bg) var(--sidebar-w)); }
+  .app[data-rail="true"] { background: linear-gradient(to right, var(--nav-bg) var(--rail-w), var(--bg) var(--rail-w)); }
   .app[data-rail="true"] { grid-template-columns: var(--rail-w) minmax(0, 1fr); }
   .app[data-rail="true"] .sidebar { overflow: visible; padding: var(--sp-3) var(--sp-1); }
   .app[data-rail="true"] .brand span, .app[data-rail="true"] .nav-top > span, .app[data-rail="true"] .nav-group-label > svg:last-child, .app[data-rail="true"] .sidebar-foot { display: none; }

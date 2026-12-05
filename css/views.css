@@ -625,3 +625,32 @@ a.acad-row:hover { background: var(--surface-2, rgba(127,127,127,.1)); } .acad-r
   .tree-module .tree-kind, .tree-mppt .tree-kind, .tree-module .tree-row .mono.muted, .tree-row .tree-name { display: none; }
   .tree-row .badge { font-size: .6875rem; }
 }
+
+/* ---- V5 dashboard ---- */
+.dash-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-3); margin-bottom: var(--sp-4); }
+.dash-summary .kpi.kpi-compact { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--sp-3) var(--sp-4); }
+.dash-summary .kpi.kpi-compact.tone-danger { border-left: 3px solid var(--danger); }
+.dash-summary .kpi.kpi-compact.tone-warn { border-left: 3px solid var(--warn); }
+.dash-summary .kpi.kpi-compact.tone-info { border-left: 3px solid var(--info); }
+.dash-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--sp-4); align-items: start; margin-bottom: var(--sp-4); }
+.dash-col { display: grid; gap: var(--sp-4); min-width: 0; }
+.dash-col > .card { margin: 0; }
+.dash-grid .attn-list { grid-template-columns: minmax(0, 1fr); }
+.row-list { list-style: none; margin: 0; padding: 0; }
+.row-list li + li { border-top: 1px solid var(--border); }
+.row-link { display: flex; align-items: center; gap: var(--sp-3); padding: 10px 2px; color: var(--text); min-height: 48px; }
+.row-link:hover { text-decoration: none; background: var(--surface-2); }
+.row-main { flex: 1; min-width: 0; display: grid; }
+.row-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-meta { display: flex; align-items: center; gap: var(--sp-2); flex: none; }
+.first-steps { margin: var(--sp-3) 0 0; padding-left: 1.25rem; display: grid; gap: var(--sp-2); }
+@media (max-width: 1023px) { .dash-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dash-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 480px) { .row-meta .person-name, .row-meta .avatar + span { display: none; } }
+.dash-summary .kpi.kpi-compact .kpi-label { text-transform: none; letter-spacing: 0; font-size: var(--fs-sm); color: var(--text-2); font-weight: 500; }
+.dash-summary .kpi.kpi-compact .kpi-value { font-size: 1.75rem; line-height: 1.2; font-weight: 700; font-family: var(--font-sans); }
+.dash-summary .kpi.kpi-compact.tone-danger .kpi-value { color: var(--danger); }
+.dash-summary .kpi-sub { font-size: var(--fs-xs); color: var(--text-3); }
+.dash-summary a.kpi:hover { text-decoration: none; border-color: var(--primary); }
+.dash-grid .attn { min-height: 44px; padding-top: 6px; padding-bottom: 6px; }
+
+@media (max-width: 767px) { .phone-fold > .card-head { flex-wrap: nowrap; } .phone-fold > .card-head h2 { flex: 1; min-width: 0; } }

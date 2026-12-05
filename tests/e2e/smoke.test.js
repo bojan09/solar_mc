@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startServer } from '../../tools/serve.mjs';
-import { prepareContext, signIn, switchUser } from './helpers.js';
+import { prepareContext, signIn, switchUser, navTo } from './helpers.js';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -30,7 +30,7 @@ async function open(opts = {}) {
   await page.waitForSelector('.kpi-value', { timeout: 30000 });
   return { page, ctx, errors };
 }
-const kpi = (page, label) => page.locator('.kpi', { hasText: label }).first().locator('.kpi-value');
+const kpi = (page, label) => page.locator('.kpi', { has: page.locator('.kpi-label', { hasText: new RegExp(`^${label}$`) }) }).first().locator('.kpi-value');
 
 test('dashboard shows counts derived from records, no console errors', async () => {
   const { page, ctx, errors } = await open();
@@ -47,7 +47,7 @@ test('dashboard shows counts derived from records, no console errors', async () 
 
 test('drill down to an inverter, change status, see it audited and persisted', async () => {
   const { page, ctx, errors } = await open();
-  await page.click('.sidebar a[data-nav="sites"]');
+  await navTo(page, '#/sites');
   await page.click('a.mono:text-is("SK01")');
   await page.click('.tabs a:text-is("Blocks")');
   await page.click('a.mono:text-is("SK01-A")');
@@ -115,7 +115,7 @@ test('mobile: bottom nav visible, drawer opens, no horizontal scroll', async () 
   assert.ok(!(await page.isVisible('.sidebar .nav-item')));
   await page.click('.bottomnav button');
   await page.waitForSelector('.app[data-nav-open="true"]');
-  await page.click('.sidebar a[data-nav="equipment"]');
+  await navTo(page, '#/equipment');
   await page.waitForSelector('h1:text-is("Equipment")');
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   assert.ok(overflow <= 0, `horizontal overflow ${overflow}px`);

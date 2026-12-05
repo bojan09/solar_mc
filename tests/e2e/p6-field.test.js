@@ -46,7 +46,6 @@ test('owner changes the permission matrix: a role grant opens the export page fo
   await page.click('[data-menu="user"]');
   await page.click('[data-action="signOut"]');
   await signIn(page, 'usr_e1');
-  await page.waitForSelector('.sidebar a[href="#/export"]', { state: 'attached' });
   await navTo(page, '#/export');
   await page.waitForSelector('button[data-action="exDownload"]:not([disabled])');
   assert.equal(await page.isDisabled('button[data-action="exPdf"]'), true, 'PDF is a separate permission');

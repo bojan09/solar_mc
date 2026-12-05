@@ -7,7 +7,7 @@ import { newsRecords } from './news.js';
 //  - missing records are added;
 //  - a starter record the Owner never changed (same updatedAt as createdAt, updated by "system") is replaced by the new version;
 //  - anything the Owner edited, published a new version of, or withdrew is left exactly as it is.
-export const CONTENT_VERSION = 3;
+export const CONTENT_VERSION = 4;
 
 const untouched = (r) => !r.updatedBy || r.updatedBy === 'system' ? r.updatedAt === r.createdAt : false;
 

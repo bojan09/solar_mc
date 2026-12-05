@@ -6,10 +6,10 @@ import { card } from '../components/cards.js';
 import { statusBadge, statusBar, orderedCounts, statusInfo } from '../components/badge.js';
 import { woStatusBadge, priorityBadge } from '../components/woBadges.js';
 import { person } from '../components/person.js';
-import { auditTimeline, hrefFor, byAtDesc } from './common.js';
+
 import { calendarItems } from './pmCalendar.js';
 import { ACTIVE, isOverdue } from '../../domain/workorders.js';
-import { isLowStock } from '../../domain/inventory.js';
+import { isLowStock, partQty } from '../../domain/inventory.js';
 import { isOccOverdue, isOccDueSoon } from '../../domain/pm.js';
 import { FAULT_OPEN } from '../../domain/faults.js';
 import { warrantyState } from '../../domain/lifecycle.js';
@@ -21,7 +21,6 @@ import * as my from './my.js';
 import { onboardingBanner } from './onboardingBanner.js';
 
 let siteFilter = '';
-const SEVERITY = { not_working: 0, out_of_service: 1, in_maintenance: 2 };
 const WEEK_MAX = 8;
 
 // Field roles (V2.11) land on My work instead of the company dashboard.
@@ -35,10 +34,9 @@ const stat = ({ label, value, href, tone, sub }) => {
   return href ? html`<a class="${cls}" href="${href}">${body}</a>` : html`<div class="${cls}">${body}</div>`;
 };
 
-// Dashboard in three tiers (UI review after V2.8):
-// 1. Needs attention now — only non-zero action items, most severe first.
-// 2. Fleet health (totals + inverter status) beside This week (who does what in the next 7 days).
-// 3. Work orders and plants; recent activity last.
+// V5 dashboard: "what needs attention, and what should I do next?"
+// 1. Four summary figures. 2. Action lists (attention, overdue work; this week, approvals, low stock).
+// 3. Portfolio context last. Every figure comes from recorded data and links to its records.
 export function render(app) {
   if (field(app)) return my.render(app);
   const { repo, t, i18n } = app;
@@ -95,15 +93,6 @@ export function render(app) {
   const statusLinks = html`<section aria-label="${t('dash.statusTitle')}"><h3 class="sub-h">${t('dash.statusTitle')}</h3>${statusBar(app, inv)}
     <div class="stat-row stat-row-status">${inv.map(([k, v]) => stat({ label: html`<span class="sw" style="background:var(--${statusInfo(app, k).tone})"></span>${statusInfo(app, k).label}`, value: n(v),
       tone: v && k === 'not_working' ? 'danger' : v && (k === 'warning' || k === 'in_maintenance') ? 'warn' : undefined, href: `#/equipment?type=inverter&status=${k}${sq}` }))}</div></section>`;
-  const attnInv = H.subtree(repo, root).filter((p) => p.kind === 'inverter')
-    .map((p) => ({ p, e: H.currentEquipment(repo, p.id) }))
-    .filter((x) => x.e && x.e.status !== 'operational')
-    .sort((a, b) => (SEVERITY[a.e.status] ?? 9) - (SEVERITY[b.e.status] ?? 9) || a.p.code.localeCompare(b.p.code, undefined, { numeric: true }));
-  const invList = attnInv.length
-    ? html`<ul class="mini-list">${attnInv.slice(0, 5).map(({ p, e }) => html`<li><a class="mono" href="${hrefFor(p)}">${p.code}</a><span class="muted small">${repo.get('models', e.modelId)?.model || ''}</span>${statusBadge(app, e.status)}</li>`)}</ul>
-      ${attnInv.length > 5 ? html`<a class="small" href="#/equipment?type=inverter&status=attention${sq}">${t('common.viewAll')} (${n(attnInv.length)})</a>` : ''}`
-    : html`<p class="muted">${t('dash.allOk')}</p>`;
-  const fleet = card({ title: t('dash.fleet'), icon: 'zap', body: html`${stats}${statusLinks}<h3 class="sub-h">${t('dash.attention')}</h3>${invList}` });
 
   const weekEnd = isoDate(addDays(new Date(`${today}T00:00:00Z`), 6));
   const week = calendarItems(app, today, weekEnd, { site: root || '' }).filter((x) => x.status !== 'done' && x.status !== 'skipped');
@@ -117,20 +106,37 @@ export function render(app) {
   const weekCard = card({ title: t('dash.week'), icon: 'calendar', actions: html`<a href="#/maintenance?tab=calendar${root ? `&site=${root}` : ''}">${t('pm.tabs.calendar')}</a>`, body: weekBody });
 
   // ---- Tier 3: work and plants ----
-  const recentWos = [...active].sort((a, b) => b.reportedAt.localeCompare(a.reportedAt)).slice(0, 6);
   const woHead = html`<div class="stat-row">${stat({ label: t('dash.openWos'), value: n(active.length), href: '#/work-orders?filter=open' })}
     ${stat({ label: t('dash.overdueWos'), value: n(active.filter((w) => isOverdue(w, today)).length), href: '#/work-orders?filter=overdue', tone: active.some((w) => isOverdue(w, today)) ? 'danger' : undefined })}
     ${stat({ label: t('dash.unassignedWos'), value: n(active.filter((w) => w.status === 'open').length), href: '#/work-orders?filter=unassigned' })}
     ${pmRate.due ? stat({ label: t('dash.pmRate'), value: `${n(Math.round(pmRate.rate * 100))}%`, sub: t('dash.pmRateSub', { done: pmRate.onTime, due: pmRate.due }), href: '#/reliability' }) : ''}
     ${cost ? stat({ label: t('dash.cost12'), value: i18n.money(cost.net), href: `#/costs${root ? `?site=${root}` : ''}` }) : ''}</div>`;
-  const wosBody = recentWos.length
-    ? html`${woHead}<div class="table-wrap"><table class="dt"><thead><tr><th>${t('wo.number')}</th><th>${t('wo.title')}</th><th>${t('wo.assignee')}</th><th>${t('common.status')}</th></tr></thead><tbody>${recentWos.map((w) =>
-      html`<tr><td><a class="mono" href="#/work-orders/${w.id}">${w.number}</a><br>${priorityBadge(app, w.priority)}</td><td>${w.title}<br><span class="muted small mono">${repo.get('positions', w.positionId)?.code}</span></td><td>${person(app, w.assigneeId)}</td><td>${woStatusBadge(app, w.status)}</td></tr>`)}</tbody></table></div>`
-    : html`${woHead}<div class="empty-state">${t('wo.none')}</div>`;
-  const sitesBody = html`<div class="table-wrap"><table class="dt"><thead><tr><th>${t('common.code')}</th><th>${t('common.city')}</th><th class="num">kWp</th><th>${t('dash.inverters')}</th></tr></thead><tbody>${sites.map((s) =>
-    html`<tr><td><a class="mono" href="#/sites/${s.id}">${s.code}</a></td><td>${s.city}</td><td class="num">${i18n.num(H.kwp(repo, s.id), { maximumFractionDigits: 0 })}</td><td>${statusBar(app, orderedCounts(app, H.statusCounts(repo, s.id, 'inverter')))}<span class="muted small">${n(H.countByKind(repo, s.id).inverter)}</span></td></tr>`)}</tbody></table></div>`;
-  const recent = repo.all('audit').filter((a) => !root || a.siteId === root).sort(byAtDesc).slice(0, 5);
+  // ---- V5: summary strip, action lists, then portfolio context ----
+  const overdue = active.filter((w) => isOverdue(w, today)).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  const notOperational = inv.filter(([k]) => k !== 'operational' && k !== 'empty').reduce((x, [, v]) => x + v, 0);
+  const pmOver = occs.filter((o) => isOccOverdue(o, today)).length, pmSoon = occs.filter((o) => isOccDueSoon(o, today, lead)).length;
+  const pending = repo.where('approvals', (a) => a.status === 'pending' && inSite(a));
+  const summary = html`<section class="dash-summary" aria-label="${t('dash5.summary')}">
+    ${stat({ label: t('dash.openWos'), value: n(active.length), sub: overdue.length ? t('dash5.ofOverdue', { n: n(overdue.length) }) : t('dash5.noneOverdue'), href: '#/work-orders?filter=open', tone: overdue.length ? 'danger' : undefined })}
+    ${stat({ label: t('dash5.notOperational'), value: n(notOperational), sub: t('dash5.ofInverters', { n: n(counts.inverter) }), href: `#/equipment?type=inverter&status=attention${sq}`, tone: get('not_working') ? 'danger' : notOperational ? 'warn' : undefined })}
+    ${stat({ label: t('dash5.pm'), value: n(pmOver), sub: t('dash5.pmSoon', { n: n(pmSoon) }), href: '#/maintenance?filter=overdue', tone: pmOver ? 'warn' : undefined })}
+    ${stat({ label: t('dash.pendingApprovals'), value: n(pending.length), sub: t('dash5.awaitingDecision'), href: '#/approvals', tone: pending.length ? 'info' : undefined })}</section>`;
+  const days = (d) => Math.max(1, Math.round((Date.parse(today) - Date.parse(d)) / 864e5));
+  const overdueCard = card({ title: t('dash5.overdueTitle'), icon: 'clock', actions: overdue.length ? html`<a href="#/work-orders?filter=overdue">${t('common.viewAll')} (${n(overdue.length)})</a>` : '',
+    body: overdue.length ? html`<ul class="row-list">${overdue.slice(0, 6).map((w) => html`<li><a class="row-link" href="#/work-orders/${w.id}"><span class="mono">${w.number}</span><span class="row-main"><span class="row-title">${w.title}</span><span class="muted small mono">${repo.get('positions', w.positionId)?.code || ''}</span></span><span class="row-meta">${person(app, w.assigneeId)}<span class="badge badge-danger">${t('dash5.daysLate', { n: n(days(w.dueDate)) })}</span></span></a></li>`)}</ul>`
+      : html`<div class="attn-clear">${icon('circle-check', 20)}<span>${t('dash5.noOverdue')}</span></div>` });
+  const low = repo.all('parts').filter((p) => isLowStock(repo, p) && !p.archived).sort((a, b) => partQty(repo, a.id) - partQty(repo, b.id));
+  const lowCard = low.length ? card({ title: t('dash.lowStock'), icon: 'package', actions: html`<a href="#/inventory?filter=low">${t('common.viewAll')} (${n(low.length)})</a>`,
+    body: html`<ul class="row-list">${low.slice(0, 5).map((p) => html`<li><a class="row-link" href="#/parts/${p.id}"><span class="row-main"><span class="row-title">${p.name}</span><span class="muted small mono">${p.sku || ''}</span></span><span class="row-meta"><span class="badge badge-warn">${n(partQty(repo, p.id))} / ${n(p.minQty)}</span></span></a></li>`)}</ul>` }) : '';
+  const apprCard = pending.length ? card({ title: t('dash.pendingApprovals'), icon: 'clipboard-check', actions: html`<a href="#/approvals">${t('common.viewAll')} (${n(pending.length)})</a>`,
+    body: html`<ul class="row-list">${pending.slice(0, 5).map((a) => html`<li><a class="row-link" href="#/approvals"><span class="row-main"><span class="row-title">${t(`approvals.type.${a.type}`)}</span><span class="muted small mono">${repo.get('positions', a.positionId)?.code || ''}</span></span><span class="row-meta muted small">${i18n.date(a.createdAt)}</span></a></li>`)}</ul>` }) : '';
+  const portfolio = card({ title: t('dash5.portfolio'), icon: 'layers', body: html`${stats}${statusLinks}<h3 class="sub-h">${t('dash5.maintenanceFigures')}</h3>${woHead}` });
 
+  if (!sites.length) {
+    return html`<div class="page-head"><div><h1>${t('nav.dashboard')}</h1><div class="sub">${t('dash.company', { name: app.org().name })}</div></div></div>
+    ${card({ title: t('dash5.firstTitle'), icon: 'sun', body: html`<p class="muted">${t('dash5.firstSub')}</p><ol class="first-steps">
+      <li><a href="#/sites">${t('dash5.first1')}</a></li><li><a href="#/imports/new">${t('dash5.first2')}</a></li><li><a href="#/employees">${t('dash5.first3')}</a></li></ol>` })}`;
+  }
   return html`${onboardingBanner(app)}
   <div class="page-head">
     <div><h1>${t('nav.dashboard')}</h1><div class="sub">${root ? repo.get('positions', root).name : t('dash.company', { name: app.org().name })} · ${i18n.date(today)}</div></div>
@@ -138,13 +144,12 @@ export function render(app) {
       <select class="select" id="dash-site" data-change="site"><option value="">${t('dash.allSites')}</option>${sites.map((s) =>
         html`<option value="${s.id}" ${s.id === root ? 'selected' : ''}>${s.code} · ${s.name}</option>`)}</select></div>
   </div>
-  ${attention}
-  <div class="dash-tier2">${fleet}${weekCard}</div>
-  <div class="grid-2">
-    ${card({ title: t('dash.recentWos'), icon: 'wrench', actions: html`<a href="#/work-orders">${t('common.viewAll')}</a>`, body: wosBody })}
-    ${root ? card({ title: t('dash.recent'), icon: 'activity', actions: html`<a href="#/activity">${t('common.viewAll')}</a>`, body: auditTimeline(app, recent) }) : card({ title: t('dash.bySite'), icon: 'map-pin', body: sitesBody, flush: true })}
+  ${summary}
+  <div class="dash-grid">
+    <div class="dash-col">${attention}${overdueCard}</div>
+    <div class="dash-col">${weekCard}${apprCard}${lowCard}</div>
   </div>
-  ${root ? '' : card({ title: t('dash.recent'), icon: 'activity', actions: html`<a href="#/activity">${t('common.viewAll')}</a>`, body: auditTimeline(app, recent) })}`;
+  ${portfolio}`;
 }
 
 export const actions = {

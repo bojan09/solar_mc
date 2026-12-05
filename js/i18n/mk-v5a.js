@@ -1,5 +1,5 @@
 export default {
-  nav: { pm: 'Превентивно одржување', home: 'Почетна', locations: 'Локации', equipmentArea: 'Опрема', maintenanceArea: 'Одржување', stock: 'Залихи', reportsArea: 'Извештаи', inverters: 'Инвертери', panels: 'Соларни панели', reports: 'Сите извештаи', admin: 'Администрација', collapse: 'Собери мени', expand: 'Прошири мени' },
+  nav: { pm: 'Превентивно одржување', home: 'Почетна', locations: 'Локации', equipmentArea: 'Опрема', maintenanceArea: 'Одржување', stock: 'Залихи', reportsArea: 'Извештаи', inverters: 'Инвертори', panels: 'Соларни панели', reports: 'Сите извештаи', admin: 'Администрација', collapse: 'Собери мени', expand: 'Прошири мени' },
   hub: {
     adminSub: 'Луѓе, одобрувања, увоз и извоз на податоци, резервни копии и системски поставки.', reportsSub: 'Извештаи изработени од внесените податоци. Отворете еден за филтрирање и извоз.', noAdmin: 'Немате администраторски алатки.',
     group: { people: 'Луѓе и пристап', work: 'Контрола на работата', data: 'Податоци', system: 'Систем' },

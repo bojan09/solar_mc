@@ -116,7 +116,7 @@ test('technician sees stations read-mostly; viewer is read-only', async () => {
   await t.page.click('table.dt a:has-text("SK01-TR1")');
   await t.page.waitForSelector('h1:has-text("SK01-TR1")');
   assert.equal(await t.page.isVisible('button[data-action="replace"]'), false);
-  assert.ok(await t.page.isVisible('a:has-text("Report fault")'));
+  assert.ok(await t.page.isVisible('#main a:has-text("Report fault")'));
   assert.deepEqual(t.errors, []);
   await t.ctx.close();
   const v = await open({}, { user: 'usr_v1' });
