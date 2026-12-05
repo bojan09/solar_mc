@@ -95,6 +95,31 @@ export function checkIntegrity(repo) {
   }
   for (const [s, ds] of series) { const cur = ds.filter((d) => d.current !== false).length; if (cur !== 1) add('series-current', 'critical', 'documents', s, `${cur} current versions`); }
 
+  // V3: documentation, learning, support. Content structure is critical (a broken lesson or revision breaks reading);
+  // records about people are minor (a deleted user's history stays readable).
+  for (const a of repo.all('kbArticles')) {
+    ref(a, 'kbArticles', 'categoryId', 'kbCategories', { required: true });
+    for (const r of a.related || []) if (!has('kbArticles', r)) add('dangling-ref', 'minor', 'kbArticles', a.id, `related → kbArticles/${r}`);
+    for (const n of [a.publishedRev, a.draftRev].filter(Boolean)) if (!has('kbRevisions', `kbr_${a.id}_${n}`)) add('missing-revision', 'critical', 'kbArticles', a.id, `revision ${n} does not exist`);
+    if (a.status === 'published' && !a.publishedRev) add('missing-revision', 'critical', 'kbArticles', a.id, 'published without a published revision');
+  }
+  for (const r of repo.all('kbRevisions')) ref(r, 'kbRevisions', 'articleId', 'kbArticles', { required: true });
+  for (const i of repo.all('kbImages')) ref(i, 'kbImages', 'articleId', 'kbArticles', { required: true });
+  for (const m of repo.all('lrnModules')) { ref(m, 'lrnModules', 'pathId', 'lrnPaths', { required: true }); for (const q of m.requires || []) if (!has('lrnModules', q)) add('dangling-ref', 'critical', 'lrnModules', m.id, `requires → lrnModules/${q}`); }
+  for (const l of repo.all('lrnLessons')) {
+    ref(l, 'lrnLessons', 'moduleId', 'lrnModules', { required: true }); ref(l, 'lrnLessons', 'pathId', 'lrnPaths', { required: true });
+    if (l.kind === 'read' && !has('kbArticles', l.ref)) add('dangling-ref', 'minor', 'lrnLessons', l.id, `ref → kbArticles/${l.ref}`);
+    if (l.kind === 'quiz' && !has('lrnAssessments', l.ref)) add('dangling-ref', 'critical', 'lrnLessons', l.id, `ref → lrnAssessments/${l.ref}`);
+  }
+  for (const a of repo.all('lrnAssessments')) ref(a, 'lrnAssessments', 'pathId', 'lrnPaths', { required: true });
+  for (const [c, fields] of [['lrnProgress', ['userId']], ['lrnAssignments', ['userId', 'pathId']], ['lrnAttempts', ['userId', 'lessonId']], ['lrnQuizAttempts', ['userId', 'assessmentId']], ['lrnCertificates', ['userId', 'pathId']], ['supportRequests', ['userId']], ['kbFeedback', ['userId', 'articleId']], ['announcementReads', ['userId', 'announcementId']], ['tourProgress', ['userId']], ['onboarding', ['userId']]]) {
+    for (const r of repo.all(c)) for (const f of fields) ref(r, c, f, f === 'userId' ? 'users' : f === 'pathId' ? 'lrnPaths' : f === 'lessonId' ? 'lrnLessons' : f === 'assessmentId' ? 'lrnAssessments' : f === 'articleId' ? 'kbArticles' : 'announcements', { severity: 'minor' });
+  }
+  const certNumbers = new Set();
+  for (const c of repo.all('lrnCertificates')) { if (certNumbers.has(c.number)) add('duplicate-identity', 'critical', 'lrnCertificates', c.id, `certificate number ${c.number} is used twice`); certNumbers.add(c.number); }
+  const supNumbers = new Set();
+  for (const r of repo.all('supportRequests')) { if (supNumbers.has(r.number)) add('duplicate-identity', 'critical', 'supportRequests', r.id, `request number ${r.number} is used twice`); supNumbers.add(r.number); }
+
   const uid = (v) => v === 'system' || has('users', v);
   for (const n of repo.all('notifications')) if (!has('users', n.userId)) add('dangling-ref', 'minor', 'notifications', n.id, `userId → users/${n.userId}`);
   for (const a of repo.all('audit')) if (a.actorId && !uid(a.actorId)) add('dangling-ref', 'minor', 'audit', a.id, `actorId → users/${a.actorId}`);

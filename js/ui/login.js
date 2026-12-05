@@ -2,8 +2,8 @@ import { html } from './html.js';
 import { icon } from './icons.js';
 import { DEMO_PIN } from '../domain/auth.js';
 
-const FEATURE_ICONS = { assets: 'cpu', topology: 'layers', maintenance: 'calendar', workorders: 'wrench', inspections: 'clipboard-check', parts: 'package', docs: 'file-text', reports: 'activity' };
-const SHOTS = ['dashboard', 'plant', 'topology', 'station', 'workorder', 'maintenance', 'inventory', 'reliability'];
+const FEATURE_ICONS = { assets: 'cpu', topology: 'layers', maintenance: 'calendar', workorders: 'wrench', inspections: 'clipboard-check', parts: 'package', docs: 'file-text', reports: 'activity', learning: 'graduation-cap' };
+const SHOTS = ['dashboard', 'plant', 'topology', 'station', 'workorder', 'maintenance', 'inventory', 'reliability', 'help', 'academy'];
 const FLOWS = ['fault', 'planned', 'life', 'stock'];
 
 // Landing page with the sign-in card (rendered by the shell instead of the app when there is no valid session).

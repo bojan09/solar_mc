@@ -49,7 +49,7 @@ function models(app) {
     const type = types.get(m.typeId);
     const key = type?.fields.find((fd) => fd.scope === 'model' && fd.required && fd.key !== 'warrantyYears');
     const v = key ? specOf(m, key) : null;
-    return { ...m, type: typeName(type, i18n.lang), keySpec: key && v != null ? `${fieldLabel(key, i18n.lang)}: ${i18n.num(v)}${key.unit ? ` ${key.unit}` : ''}` : '', units: used.get(m.id) || 0 };
+    return { ...m, type: typeName(type, i18n.lang), keySpec: key && v != null ? `${fieldLabel(key, i18n.lang)}: ${typeof v === 'number' ? i18n.num(v) : v}${key.unit ? ` ${key.unit}` : ''}` : '', units: used.get(m.id) || 0 };
   });
   const cols = [
     { key: 'manufacturer', label: t('common.manufacturer') },

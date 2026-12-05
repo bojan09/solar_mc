@@ -39,6 +39,8 @@ const LIST = [
   ['costs', () => '#/costs', 'usr_admin', '.cost-cards'],
   ['export', () => '#/export', 'usr_admin', '.page-head'],
   ['backups', () => '#/backups', 'usr_admin', '.page-head'],
+  ['help', () => '#/kb', 'usr_e1', '.kb-list'],
+  ['academy', () => '#/academy', 'usr_e1', '.acad-path'],
 ];
 export async function run({ langs = ['mk', 'en'], only = null } = {}) {
   const server = await startServer({ root: process.cwd(), port: 0 });
