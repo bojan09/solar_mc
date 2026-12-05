@@ -13,7 +13,8 @@ export const ALL_CAPS = Object.values(CAPABILITIES).flat();
 export const ROLE_IDS = ['admin', 'technician', 'viewer'];
 
 // V2.5: three roles. Owner (id `admin`) holds everything; the technician does maintenance work; the viewer reads.
-const TECH = ['view', 'reportFault', 'editRecords', 'createWO', 'updateWO', 'completeWO', 'woAttachments', 'uploadPhotos', 'uploadInspectionReports', 'managePlans', 'uploadDocs'];
+// V3.0: the technician maintains: reports faults, creates and updates work orders and inspections, attaches photos. No equipment, topology, plan or documentation changes.
+const TECH = ['view', 'reportFault', 'createWO', 'updateWO', 'completeWO', 'woAttachments', 'uploadPhotos', 'uploadInspectionReports'];
 export const DEFAULT_ROLES = {
   admin: { caps: ALL_CAPS, locked: true },
   technician: { caps: TECH, field: true },

@@ -108,7 +108,8 @@ test('associate: all-or-nothing links; linked inverters must be released first; 
   const conBefore = repo.count('connections');
   assert.equal(d.dispatch('station.associate', { stationId: tr2, inverterIds: [invs[0].id, 'nope'], reason: 'x' }, admin).error, 'not_found');
   assert.equal(repo.count('connections'), conBefore, 'a failed batch links nothing');
-  assert.equal(d.dispatch('station.associate', { stationId: tr2, inverterIds: invs.map((p) => p.id), reason: 'Block A feeds TR2' }, emp).ok, true, 'technicians manage links');
+  assert.equal(d.dispatch('station.associate', { stationId: tr2, inverterIds: invs.map((p) => p.id), reason: 'Block A feeds TR2' }, emp).error, 'forbidden', 'technicians do not change links');
+  assert.equal(d.dispatch('station.associate', { stationId: tr2, inverterIds: invs.map((p) => p.id), reason: 'Block A feeds TR2' }, admin).ok, true);
   const a = associated(repo, tr2);
   assert.deepEqual(a.inverters.map((r) => r.pos.id).sort(), invs.map((p) => p.id).sort());
   assert.ok(a.inverters.every((r) => r.unit && r.pos.kind === 'inverter'), 'each opens its own profile');
@@ -142,7 +143,7 @@ test('migration v18 flags the Transformer type on stored data, idempotently', ()
   repo.put('meta', { id: 'schemaVersion', value: 17 });
   repo.put('equipmentTypes', { id: 'type_transformer', positionKind: 'device', fields: [] });
   repo.put('equipmentTypes', { id: 'type_meter', positionKind: 'device', fields: [] });
-  assert.deepEqual(migrate(repo), [18, 19, 20, 21]);
+  assert.deepEqual(migrate(repo), [18, 19, 20, 21, 22]);
   assert.equal(repo.get('equipmentTypes', 'type_transformer').station, true);
   assert.equal(repo.get('equipmentTypes', 'type_meter').station, undefined);
   assert.deepEqual(migrate(repo), []);

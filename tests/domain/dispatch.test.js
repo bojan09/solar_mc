@@ -65,7 +65,8 @@ test('inactive user is forbidden; unknown action rejected', async () => {
 
 test('position.update allows whitelisted fields only; no-op writes no audit', async () => {
   const { repo, d, inv } = await setup();
-  const emp = repo.get('users', 'usr_e1');
+  const emp = repo.get('users', 'usr_admin'); // V3.0: editing positions is an Owner action
+  assert.equal(d.dispatch('position.update', { positionId: inv.id, changes: { notes: 'x' } }, repo.get('users', 'usr_e1')).error, 'forbidden', 'technicians do not edit positions');
   assert.equal(d.dispatch('position.update', { positionId: inv.id, changes: { code: 'X' } }, emp).error, 'invalid_field');
   assert.equal(d.dispatch('position.update', { positionId: inv.id, changes: { name: ' ' } }, emp).error, 'name_required');
   const r = d.dispatch('position.update', { positionId: inv.id, changes: { notes: 'Fan replaced 2025' } }, emp);

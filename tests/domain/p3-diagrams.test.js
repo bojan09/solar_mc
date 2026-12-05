@@ -44,8 +44,9 @@ test('markers: add, move, edit, remove; each references a real record and is aud
   assert.equal(d.dispatch('doc.hotspotAdd', { docId: doc, x: 0.5, y: 0.5, targetType: 'position', targetId: 'nope' }, admin).error, 'not_found');
   assert.equal(d.dispatch('doc.hotspotAdd', { docId: doc, x: 0.5, y: 0.5, targetType: 'workOrder', targetId: st.id }, admin).error, 'invalid_field');
   assert.equal(d.dispatch('doc.hotspotAdd', { docId: 'nope', x: 0.5, y: 0.5, targetType: 'position', targetId: st.id }, admin).error, 'not_found');
-  const a = d.dispatch('doc.hotspotAdd', { docId: doc, x: 0.25, y: 0.4, targetType: 'position', targetId: st.id, label: 'TR1' }, emp);
-  assert.equal(a.ok, true, 'technicians mark equipment');
+  assert.equal(d.dispatch('doc.hotspotAdd', { docId: doc, x: 0.25, y: 0.4, targetType: 'position', targetId: st.id, label: 'TR1' }, emp).error, 'forbidden', 'technicians do not mark equipment');
+  const a = d.dispatch('doc.hotspotAdd', { docId: doc, x: 0.25, y: 0.4, targetType: 'position', targetId: st.id, label: 'TR1' }, admin);
+  assert.equal(a.ok, true);
   const b = d.dispatch('doc.hotspotAdd', { docId: doc, x: 0.75, y: 0.4, targetType: 'position', targetId: inv.id }, admin);
   assert.equal(b.ok, true, b.error);
   assert.equal(repo.get('documents', doc).hotspots.length, 2);
@@ -152,7 +153,7 @@ test('migration v19 gives existing documents an empty marker list, idempotently'
   const repo = createRepo();
   repo.put('meta', { id: 'schemaVersion', value: 18 });
   repo.put('documents', { id: 'a', ownerType: 'org', ownerId: 'o', kind: 'layout', name: 'a.png', dataUrl: PNG });
-  assert.deepEqual(migrate(repo), [19, 20, 21]);
+  assert.deepEqual(migrate(repo), [19, 20, 21, 22]);
   assert.deepEqual(repo.get('documents', 'a').hotspots, []);
   assert.deepEqual(migrate(repo), []);
 });

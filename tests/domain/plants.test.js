@@ -40,7 +40,8 @@ test('plant.create validates code, coordinates, date; employees cannot create; u
   assert.deepEqual(plantSummary(repo, id).kinds, { site: 1 });
   assert.equal(acKw(repo, id), 0);
   assert.equal(d.dispatch('plant.update', { plantId: id, changes: { code: 'SK03' } }, emp).error, 'forbidden');
-  assert.equal(d.dispatch('plant.update', { plantId: id, changes: { status: 'operational', exportLimitKw: 900 } }, emp).ok, true);
+  assert.equal(d.dispatch('plant.update', { plantId: id, changes: { status: 'operational', exportLimitKw: 900 } }, emp).error, 'forbidden', 'technicians do not edit plants');
+  assert.equal(d.dispatch('plant.update', { plantId: id, changes: { status: 'operational', exportLimitKw: 900 } }, f.repo.get('users', 'usr_admin')).ok, true);
   assert.equal(repo.get('positions', id).exportLimitKw, 900);
   assert.equal(d.dispatch('plant.update', { plantId: id, changes: { kind: 'block' } }, admin).error, 'invalid_field');
 });

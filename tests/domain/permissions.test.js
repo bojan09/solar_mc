@@ -18,8 +18,8 @@ test('catalogue: every capability belongs to exactly one module; three roles; ad
 
 test('default roles: owner everything; technician does maintenance work; viewer read-only', () => {
   const T = u('technician');
-  for (const c of ['view', 'createWO', 'updateWO', 'completeWO', 'uploadPhotos', 'uploadDocs', 'managePlans', 'reportFault']) assert.ok(can(T, c, S), c);
-  for (const c of ['assignWO', 'cancelWO', 'verifyWO', 'approveEquipment', 'directEquipment', 'manageCatalog', 'importData', 'viewPurchasing', 'managePOs', 'viewEmployees', 'viewAudit', 'viewCosts', 'manageInventory', 'delete', 'configure']) assert.equal(can(T, c, S), false, c);
+  for (const c of ['view', 'createWO', 'updateWO', 'completeWO', 'uploadPhotos', 'reportFault', 'woAttachments', 'uploadInspectionReports']) assert.ok(can(T, c, S), c);
+  for (const c of ['assignWO', 'cancelWO', 'verifyWO', 'approveEquipment', 'directEquipment', 'editRecords', 'managePlans', 'uploadDocs', 'manageCatalog', 'importData', 'viewPurchasing', 'managePOs', 'viewEmployees', 'viewAudit', 'viewCosts', 'manageInventory', 'delete', 'configure']) assert.equal(can(T, c, S), false, c);
   assert.deepEqual(ALL_CAPS.filter((c) => can(u('viewer'), c, S)), ['view']);
   for (const old of ['management', 'maintenance_manager', 'maintenance_coordinator', 'warehouse_manager']) assert.equal(can(u(old), 'view', S), false, `${old} no longer exists`);
 });
@@ -101,9 +101,10 @@ test('migration v3 folds legacy employeePerms / employeeDirectEquipment into the
   for (const d of repo.all('departments')) repo.remove('departments', d.id);
   repo.put('meta', { id: 'schemaVersion', value: 2 });
   repo.put('users', { ...repo.get('users', 'usr_e2'), role: 'employee', siteIds: undefined });
-  assert.deepEqual(migrate(repo), [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]);
+  assert.deepEqual(migrate(repo), [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]);
   const s = repo.all('orgs')[0].settings;
-  assert.ok(s.roles.technician.caps.includes('uploadDocs') && s.roles.technician.caps.includes('directEquipment'));
+  assert.ok(!s.roles.technician.caps.includes('uploadDocs'), 'v22 removes documentation management from the technician');
+  assert.ok(s.roles.technician.caps.includes('directEquipment'), 'legacy fold still applied (a stored legacy flag)');
   assert.equal(s.roles.technician.caps.includes('managePOs'), false);
   assert.equal('employeePerms' in s, false);
   assert.equal(repo.count('departments'), 3);

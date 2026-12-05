@@ -196,6 +196,14 @@ MIGRATIONS.push({ version: 21, name: 'backup capabilities (owner only; restore c
     repo.put('orgs', { ...org, settings: { ...org.settings, roles } });
   }
 } });
+MIGRATIONS.push({ version: 22, name: 'technician: no equipment, plan or documentation management', up(repo) {
+  const drop = ['editRecords', 'managePlans', 'uploadDocs'];
+  for (const org of repo.all('orgs')) {
+    const roles = structuredClone(org.settings?.roles || {});
+    if (roles.technician) roles.technician.caps = (roles.technician.caps || []).filter((c) => !drop.includes(c));
+    repo.put('orgs', { ...org, settings: { ...org.settings, roles } });
+  }
+} });
 export const SCHEMA_VERSION = MIGRATIONS.at(-1).version;
 // Stores older than this seed version predate migrations and are re-seeded once.
 export const MIN_MIGRATABLE_SEED = 5;

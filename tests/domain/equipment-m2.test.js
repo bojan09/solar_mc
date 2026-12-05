@@ -112,16 +112,16 @@ test('completion flags warranty eligibility for replace/RMA remedies on in-warra
 test('fault rule: auto creates a WO once; ask and none only report', async () => {
   const f = await fixture({ settings: { faultRule: 'auto' } });
   const eq = H.currentEquipment(f.repo, f.inv.id);
-  const r = f.d.dispatch('equipment.setStatus', { equipmentId: eq.id, status: 'not_working', reason: 'Offline since 06:00' }, f.emp);
+  const r = f.d.dispatch('equipment.setStatus', { equipmentId: eq.id, status: 'not_working', reason: 'Offline since 06:00' }, f.admin);
   assert.equal(r.result.followUp, 'auto');
   assert.ok(f.repo.get('workOrders', r.result.woId));
-  f.d.dispatch('equipment.setStatus', { equipmentId: eq.id, status: 'in_maintenance', reason: 'x' }, f.emp);
-  const again = f.d.dispatch('equipment.setStatus', { equipmentId: eq.id, status: 'not_working', reason: 'again' }, f.emp);
+  f.d.dispatch('equipment.setStatus', { equipmentId: eq.id, status: 'in_maintenance', reason: 'x' }, f.admin);
+  const again = f.d.dispatch('equipment.setStatus', { equipmentId: eq.id, status: 'not_working', reason: 'again' }, f.admin);
   assert.equal(again.result.followUp, 'existing');
   assert.equal(f.repo.where('workOrders', (w) => w.positionId === f.inv.id && isActive(w)).length, 1);
   const g = await fixture();
   const e2 = H.currentEquipment(g.repo, g.inv.id);
-  assert.equal(g.d.dispatch('equipment.setStatus', { equipmentId: e2.id, status: 'not_working', reason: 'x' }, g.emp).result.followUp, 'ask');
+  assert.equal(g.d.dispatch('equipment.setStatus', { equipmentId: e2.id, status: 'not_working', reason: 'x' }, g.admin).result.followUp, 'ask');
   assert.equal(g.repo.where('workOrders', (w) => w.positionId === g.inv.id && isActive(w)).length, 0);
 });
 

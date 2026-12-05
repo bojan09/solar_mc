@@ -88,9 +88,10 @@ test('ZIP writer: CRC-32 and stored entries', () => {
   assert.equal(b.readUInt32LE(14), crc32(new Uint8Array([1, 2, 3])));
 });
 
-test('qr.generate records history; reprint needs a reason; technician may print; viewer may not', async () => {
+test('qr.generate records history; reprint needs a reason; the Owner prints; technician and viewer may not', async () => {
   const { repo, d, admin } = await fixture();
-  const tech = repo.get('users', 'usr_e1'), viewer = repo.get('users', 'usr_v1');
+  const tech = admin, viewer = repo.get('users', 'usr_v1');
+  assert.equal(d.dispatch('qr.generate', { targets: [], format: 'pdf' }, repo.get('users', 'usr_e1')).error, 'forbidden', 'technicians do not generate labels');
   const invs = repo.all('positions').filter((p) => p.kind === 'inverter').slice(0, 3);
   const unit = repo.all('equipment').find((e) => e.assetCode);
   const targets = [...invs.map((p) => ({ type: 'position', id: p.id })), { type: 'equipment', id: unit.id }];

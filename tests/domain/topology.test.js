@@ -44,7 +44,7 @@ test('connection rules: self, cross-plant, duplicate, busy port, cycle, reason',
   assert.equal(wouldCycle(repo, mtr.id, tr.id), true);
   assert.equal(c({ fromId: mtr.id, toId: tr.id, fromPort: 'AUX' }), 'would_cycle');
   assert.equal(d.dispatch('connection.create', { kind: 'comm', fromId: inv.id, toId: mtr.id }, admin).error, 'reason_required');
-  assert.equal(d.dispatch('connection.create', { kind: 'comm', fromId: inv.id, toId: mtr.id, reason: 'x' }, emp).ok, true, 'technicians may edit records');
+  assert.equal(d.dispatch('connection.create', { kind: 'comm', fromId: inv.id, toId: mtr.id, reason: 'x' }, emp).error, 'forbidden', 'technicians do not change topology');
 });
 
 test('disconnect ends the link (history kept) and the path stops there; reconnecting creates a new record', async () => {
