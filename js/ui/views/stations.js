@@ -33,12 +33,11 @@ export function render(app, _p, q = {}) {
     { key: 'faults', priority: 2, label: t('stn.openFaults'), num: true },
     { key: 'next', label: t('stn.nextMaintenance'), render: (r) => (r.next ? i18n.date(r.next) : '—') },
   ];
-  const sel = (key, label, opts) => html`<div class="field"><label for="stf-${key}">${label}</label><select class="select" id="stf-${key}" data-change="stationFilter" data-k="${key}"><option value="">${t('stn.all')}</option>${opts.map(([v, text]) => html`<option value="${v}" ${v === (q[key] || '') ? 'selected' : ''}>${text}</option>`)}</select></div>`;
+  const sel = (key, label, opts) => html`<label><span class="sr-only">${label}</span><select class="select" id="stf-${key}" data-change="stationFilter" data-k="${key}"><option value="">${label}: ${t('stn.all')}</option>${opts.map(([v, text]) => html`<option value="${v}" ${v === (q[key] || '') ? 'selected' : ''}>${text}</option>`)}</select></label>`;
   const statuses = app.settings().statuses.map((s) => [s.id, statusInfo(app, s.id).label]);
   const add = app.can('directEquipment') && stationTypes(repo).length ? html`<button class="btn btn-primary" type="button" data-action="newStation">${icon('plus', 16)}${t('stn.register')}</button>` : '';
   return html`<div class="page-head"><div><h1>${t('stn.title')}</h1><div class="sub">${t('stn.sub', { n: all.length })}</div></div><div class="page-actions">${add}</div></div>
-  <section class="card"><div class="cost-filters">${sel('site', t('common.site'), sites.map((s) => [s.id, `${s.code} · ${s.name}`]))}${sel('status', t('common.status'), statuses)}</div></section>
-  <section class="card flush">${dataTable(app, { id: 'stations', columns: cols, rows, state: app.tableState('stations', { sort: 'code' }), empty: t('stn.none') })}</section>`;
+  <section class="card flush">${dataTable(app, { id: 'stations', columns: cols, rows, toolbar: html`${sel('site', t('common.site'), sites.map((s) => [s.id, `${s.code} · ${s.name}`]))}${sel('status', t('common.status'), statuses)}`, state: app.tableState('stations', { sort: 'code' }), empty: t('stn.none') })}</section>`;
 }
 
 export const actions = {

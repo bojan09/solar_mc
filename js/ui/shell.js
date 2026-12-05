@@ -116,9 +116,14 @@ export function startShell(app) {
     }
     // keep the tab strip where it was and make sure the active tab is visible
     main.querySelectorAll('.tabs').forEach((strip, i) => { if (samePage && i === 0) strip.scrollLeft = tabsLeft; const a = strip.querySelector('[aria-current="page"]'); if (a && (a.offsetLeft < strip.scrollLeft || a.offsetLeft + a.offsetWidth > strip.scrollLeft + strip.clientWidth)) strip.scrollLeft = a.offsetLeft - 16; });
-    const act = root.querySelector('.nav-item[aria-current="page"]');
-    const grp = act?.closest('.nav-items');
-    if (grp?.hidden) { grp.hidden = false; grp.parentElement.querySelector('.nav-group-label')?.setAttribute('aria-expanded', 'true'); }
+    // Accordion: the area of the current page is open, plus any area the person opened themselves.
+    const saved = prefs.get('navOpen') || {};
+    root.querySelectorAll('.sidebar .nav-group').forEach((g) => {
+      const items = g.querySelector('.nav-items');
+      const open = saved[g.dataset.group] === true || !!items.querySelector('.nav-item[aria-current="page"]');
+      items.hidden = !open;
+      g.querySelector('.nav-group-label')?.setAttribute('aria-expanded', String(open));
+    });
     closeNav();
     const ms = performance.now() - t0;
     app.metrics.render.push(ms); if (app.metrics.render.length > 300) app.metrics.render.shift();
