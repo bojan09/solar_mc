@@ -94,3 +94,25 @@ test('Owner: reads the Owner manual; every article in both languages opens witho
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test('Help Center: quick-answer accordions, troubleshooting, highlighted search', async () => {
+  const { page, ctx, errors } = await open({}, { user: 'usr_e1' });
+  await page.goto(`${base}#/kb`);
+  await page.waitForSelector('.kb-start');
+  await page.click('.kb-tile:has-text("FAQ")');
+  await page.waitForSelector('details.kb-qa');
+  assert.equal(await page.locator('details.kb-qa').count() >= 4, true);
+  await page.click('details.kb-qa summary >> nth=0');
+  assert.ok(await page.isVisible('details.kb-qa[open] .kb-body'));
+  await page.fill('#kb-q', 'attachment');
+  await page.press('#kb-q', 'Enter');
+  await page.waitForSelector('details.kb-qa summary mark');
+  assert.ok((await page.locator('details.kb-qa').count()) >= 1);
+  await page.goto(`${base}#/kb?kind=troubleshooting`);
+  await page.waitForSelector('details.kb-qa');
+  assert.ok((await page.locator('details.kb-qa summary').allTextContents()).some((x) => /PIN/.test(x)));
+  await page.goto(`${base}#/kb?q=fault`);
+  await page.waitForSelector('.kb-list mark');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

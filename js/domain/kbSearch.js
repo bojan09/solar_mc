@@ -44,3 +44,40 @@ export function excerpt(text, query, len = 140) {
   const from = Math.max(0, at - 40);
   return (from ? '…' : '') + plain.slice(from, from + len) + (plain.length > from + len ? '…' : '');
 }
+
+// ---- V3.7 Help Center helpers ----
+// Question-and-answer pairs from FAQ and troubleshooting articles: every "##" heading is a question, the text under it the answer.
+export function qaItems(repo, user, manage, lang, query = '', kinds = ['faq', 'troubleshooting']) {
+  const words = tokens(query);
+  const out = [];
+  for (const a of readable(repo, user, manage)) {
+    if (!kinds.includes(a.kind)) continue;
+    const x = articleText(repo, a, lang, manage);
+    if (!x.rev) continue;
+    const parts = String(x.body).split(/^##\s+/m);
+    for (const part of parts.slice(1)) {
+      const nl = part.indexOf('\n');
+      const q = (nl < 0 ? part : part.slice(0, nl)).trim();
+      const ans = nl < 0 ? '' : part.slice(nl + 1).trim();
+      if (!q || !ans) continue;
+      const hay = norm(`${q} ${plainText(ans)}`);
+      if (words.every((w) => hay.includes(w))) out.push({ a, q, answer: ans, articleTitle: x.title });
+    }
+  }
+  return out;
+}
+// Wraps matches in <mark>; everything else is escaped. Returns an HTML string for use with raw().
+const MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const escHtml = (s) => String(s).replace(/[&<>"']/g, (c) => MAP[c]);
+export function highlight(text, query) {
+  const words = [...new Set(tokens(query))].sort((a, b) => b.length - a.length);
+  const src = String(text ?? '');
+  if (!words.length) return escHtml(src);
+  const low = norm(src);
+  const marks = [];
+  for (const w of words) for (let i = low.indexOf(w); i >= 0; i = low.indexOf(w, i + w.length)) marks.push([i, i + w.length]);
+  marks.sort((a, b) => a[0] - b[0]);
+  let out = '', pos = 0;
+  for (const [s, e] of marks) { if (s < pos) continue; out += escHtml(src.slice(pos, s)) + `<mark>${escHtml(src.slice(s, e))}</mark>`; pos = e; }
+  return out + escHtml(src.slice(pos));
+}
