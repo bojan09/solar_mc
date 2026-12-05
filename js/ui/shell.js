@@ -223,6 +223,8 @@ export function startShell(app) {
   const find = (table, name) => current?.view.actions?.[name] || table[name] || app.extraActions?.[name];
 
   document.addEventListener('click', (e) => {
+    const row = e.target.closest('tr[data-href]');
+    if (row && root.contains(row) && !e.target.closest('a, button, input, select, textarea, label, summary') && !window.getSelection()?.toString()) { location.hash = row.dataset.href.replace(/^#/, ''); return; }
     const el = e.target.closest('[data-action]');
     if (!el || !root.contains(el)) {
       if (!e.target.closest('.menu')) closeMenus();

@@ -2,13 +2,15 @@ import { html } from '../html.js';
 import { icon } from '../icons.js';
 import { applyTableState } from './tableState.js';
 
-// columns: {key, label, render?(row), text?(row), sortValue?(row), num?, sortable?, searchable?}
-export function dataTable(app, { id, columns, rows, state, toolbar = '', searchable = true, empty }) {
+// columns: {key, label, render?(row), text?(row), sortValue?(row), num?, sortable?, searchable?, priority?}
+//   priority 2 = hidden below 1200px, 3 = hidden below 1440px (V5 list template: the essentials stay, details open the record).
+// rowHref(row): the whole row opens the record (links and buttons inside keep their own behaviour).
+export function dataTable(app, { id, columns, rows, state, toolbar = '', searchable = true, empty, rowHref = null }) {
   const { t, i18n } = app;
   const res = applyTableState(rows, columns, state);
   state.page = res.page;
   const head = columns.map((c) => {
-    const cls = c.num ? 'num' : '';
+    const cls = [c.num ? 'num' : '', c.priority ? `p${c.priority}` : ''].filter(Boolean).join(' ');
     if (c.sortable === false) return html`<th class="${cls}" scope="col">${c.label}</th>`;
     const sorted = state.sort === c.key;
     const aria = sorted ? (state.dir === 'desc' ? 'descending' : 'ascending') : 'none';
@@ -21,7 +23,7 @@ export function dataTable(app, { id, columns, rows, state, toolbar = '', searcha
     return c.num && typeof v === 'number' ? i18n.num(v) : v;
   };
   const body = res.rows.length
-    ? res.rows.map((r) => html`<tr>${columns.map((c) => html`<td class="${c.num ? 'num' : ''}">${cell(c, r)}</td>`)}</tr>`)
+    ? res.rows.map((r) => { const href = rowHref ? rowHref(r) : ''; return html`<tr${href ? html` class="row-link-tr" data-href="${href}"` : ''}>${columns.map((c) => html`<td class="${[c.num ? 'num' : '', c.priority ? `p${c.priority}` : ''].filter(Boolean).join(' ')}">${cell(c, r)}</td>`)}</tr>`; })
     : html`<tr><td class="empty" colspan="${columns.length}">${empty || t('common.noResults')}</td></tr>`;
   const search = searchable
     ? html`<label class="grow"><span class="sr-only">${t('common.search')}</span><input class="input" style="width:100%" type="search" id="${id}-q" data-input="tsearch" data-table="${id}" value="${state.q || ''}" placeholder="${t('common.searchTable')}"></label>`

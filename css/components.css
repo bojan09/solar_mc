@@ -131,3 +131,16 @@ table.dt { width: 100%; border-collapse: collapse; font-size: var(--fs-md); }
 .av-3 { background: #6D28D9; } .av-4 { background: #BE185D; } .av-5 { background: #0F766E; }
 .person { display: inline-flex; align-items: center; gap: 6px; min-width: 0; vertical-align: middle; }
 .person-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---- V5 list template ---- */
+tr.row-link-tr { cursor: pointer; }
+tr.row-link-tr:hover td { background: var(--surface-2); }
+@media (max-width: 1439px) { .dt .p3 { display: none; } }
+@media (max-width: 1199px) { .dt .p2 { display: none; } }
+.dt td .mono, .dt td.nowrap { white-space: nowrap; }
+.dt thead th { position: sticky; top: 0; z-index: 1; background: var(--surface); }
+.form-section { font-size: var(--fs-sm); text-transform: none; color: var(--text-2); font-weight: 600; margin: var(--sp-3) 0 var(--sp-1); padding-top: var(--sp-2); border-top: 1px solid var(--border); }
+.form-section:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
+.form-more { margin-top: var(--sp-3); border-top: 1px solid var(--border); padding-top: var(--sp-2); }
+.form-more > summary { cursor: pointer; color: var(--primary); font-weight: 500; min-height: 40px; display: flex; align-items: center; }
+.dt td.num { white-space: nowrap; }

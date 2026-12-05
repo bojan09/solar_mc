@@ -140,19 +140,19 @@ export function woColumns(app) {
   return [
     { key: 'number', label: t('wo.number'), render: (r) => html`<a class="mono nowrap" href="#/work-orders/${r.id}">${r.number}</a>` },
     { key: 'title', label: t('wo.title') },
-    { key: 'type', label: t('wo.type'), text: (r) => t(`wo.types.${r.type}`) },
+    { key: 'type', label: t('wo.type'), priority: 3, text: (r) => t(`wo.types.${r.type}`) },
     { key: 'code', label: t('common.position'), render: (r) => html`<span class="mono">${r.code}</span>` },
     { key: 'priority', label: t('wo.priority'), text: (r) => t(`priority.${r.priority}`), sortValue: (r) => PRIORITIES.indexOf(r.priority), render: (r) => priorityBadge(app, r.priority) },
     { key: 'status', label: t('common.status'), text: (r) => t(`wo.status.${r.status}`), render: (r) => html`${woStatusBadge(app, r.status)}${r.overdue ? html` <span class="badge badge-danger">${t('wo.overdue')}</span>` : ''}` },
     { key: 'assignee', label: t('wo.assignee'), render: (r) => person(app, r.assigneeId) },
-    { key: 'reportedAt', label: t('wo.reported'), searchable: false, render: (r) => i18n.date(r.reportedAt) },
+    { key: 'reportedAt', label: t('wo.reported'), priority: 3, searchable: false, render: (r) => i18n.date(r.reportedAt) },
     { key: 'dueDate', label: t('wo.due'), searchable: false, render: (r) => i18n.date(r.dueDate) },
-    { key: 'total', label: t('wo.cost'), num: true, searchable: false, render: (r) => i18n.money(r.total) },
+    { key: 'total', label: t('wo.cost'), priority: 2, num: true, searchable: false, render: (r) => i18n.money(r.total) },
   ];
 }
 
 export function woTable(app, wos, id) {
-  return html`<section class="card flush">${dataTable(app, { id, columns: woColumns(app), rows: woRows(app, wos), state: app.tableState(id, { sort: 'reportedAt', dir: 'desc', pageSize: 15 }), empty: app.t('wo.none') })}</section>`;
+  return html`<section class="card flush">${dataTable(app, { id, columns: woColumns(app), rows: woRows(app, wos), rowHref: (r) => `#/work-orders/${r.id}`, state: app.tableState(id, { sort: 'reportedAt', dir: 'desc', pageSize: 15 }), empty: app.t('wo.none') })}</section>`;
 }
 
 // ---- QR ----

@@ -3,15 +3,21 @@
 //  - on the dashboard, secondary cards start collapsed (the "needs attention" card stays open) and open on tap.
 const isPhone = () => typeof matchMedia === 'function' && matchMedia('(max-width: 767px)').matches;
 const opened = new Set();
+// one listener closes any open "More" menu when the person clicks elsewhere
+if (typeof document !== 'undefined') document.addEventListener('click', (e) => document.querySelectorAll('details.act-more[open]').forEach((d) => { if (!d.contains(e.target)) d.open = false; }));
 
-// Page actions on a phone: the main action stays visible, the rest go into one "More" menu (overflow-menu pattern).
+// Page actions: the main action stays visible, the rest go into one "More" menu (overflow-menu pattern).
 export function foldActions(root, t) {
-  if (!isPhone()) return;
+  // Phone: the main action + "More". Wider screens: up to three visible actions, the rest in "More" (V5 detail template).
+  const phone = isPhone();
   root.querySelectorAll('.page-head .page-actions').forEach((bar) => {
     const items = [...bar.children].filter((el) => el.matches('a.btn, button.btn') && !el.classList.contains('btn-icon'));
-    if (items.length <= 2) return;
-    const keep = items.find((el) => el.classList.contains('btn-primary')) || items[0];
-    const rest = items.filter((el) => el !== keep);
+    const limit = phone ? 2 : 4;
+    if (items.length <= limit) return;
+    const primary = items.find((el) => el.classList.contains('btn-primary')) || items[0];
+    const keepN = phone ? 1 : 3;
+    const keep = [primary, ...items.filter((el) => el !== primary && !el.classList.contains('btn-danger'))].slice(0, keepN);
+    const rest = items.filter((el) => !keep.includes(el));
     rest.sort((a, b) => (a.classList.contains('btn-danger') ? 1 : 0) - (b.classList.contains('btn-danger') ? 1 : 0));
     const more = document.createElement('details');
     more.className = 'act-more';

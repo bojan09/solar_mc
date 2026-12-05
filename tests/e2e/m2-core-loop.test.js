@@ -216,9 +216,9 @@ test('QR scan page resolves codes; unknown codes are rejected; download controls
 
 test('work order list chips, dashboard maintenance KPIs, mobile report form', async () => {
   const { page, ctx } = await open();
-  const openCount = Number((await page.locator('.kpi', { hasText: 'Open work orders' }).locator('.kpi-value').textContent()).replace(/\D/g, ''));
+  const openCount = Number((await page.locator('.kpi', { hasText: 'Open work orders' }).first().locator('.kpi-value').textContent()).replace(/\D/g, ''));
   assert.ok(openCount >= 10);
-  await page.click('.kpi:has-text("Overdue")');
+  await page.click('.kpi:has(.kpi-label:text-is("Overdue"))');
   await page.waitForSelector('.chips button[aria-pressed="true"]:has-text("Overdue")');
   await page.click('.chips button:has-text("Done")');
   await page.waitForSelector('[data-role="range"]');

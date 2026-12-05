@@ -25,10 +25,15 @@ export function formDialog(app, { title, body = '', fields = [], submitLabel, da
     if (f.type === 'textarea') return html`<textarea class="input" id="${id}" name="${f.name}" rows="4" ${req}>${f.value ?? ''}</textarea>`;
     return html`<input class="input" id="${id}" name="${f.name}" type="${f.type || 'text'}" value="${f.value ?? ''}" ${req}>`;
   };
-  const fieldsHtml = fields.map((f) => {
+  // V5 form template: fields grouped by `section` (a heading), optional fields marked `advanced` go into a closed
+  // "More options" group, so the form is short by default. Required fields carry an asterisk; errors appear under the field.
+  const one = (f) => {
     const id = `f-${f.name}`;
-    return html`<div class="field"><label for="${id}">${f.label}${f.required ? html`<span class="req" aria-hidden="true">*</span>` : ''}</label>${ctrl(f, id)}${f.help ? html`<small class="muted">${f.help}</small>` : ''}<span class="err" id="${id}-err"></span></div>`;
-  });
+    return html`<div class="field"><label for="${id}">${f.label}${f.required ? html`<span class="req" aria-hidden="true">*</span>` : ''}</label>${ctrl(f, id)}${f.help ? html`<small class="muted" id="${id}-help">${f.help}</small>` : ''}<span class="err" id="${id}-err" role="alert"></span></div>`;
+  };
+  const basic = fields.filter((f) => !f.advanced), adv = fields.filter((f) => f.advanced);
+  let lastSection = null;
+  const fieldsHtml = html`${basic.map((f) => { const head = f.section && f.section !== lastSection ? html`<h3 class="form-section">${f.section}</h3>` : ''; lastSection = f.section || lastSection; return html`${head}${one(f)}`; })}${adv.length ? html`<details class="form-more"><summary>${t('common.moreOptions')}</summary>${adv.map(one)}</details>` : ''}`;
   dlg.innerHTML = String(html`<form novalidate><header><h2>${title}</h2></header><div class="body">${body}${fieldsHtml}</div><footer><button class="btn" type="button" data-dlg="cancel">${t('common.cancel')}</button><button class="btn ${danger ? 'btn-danger' : 'btn-primary'}" type="submit">${submitLabel || t('common.save')}</button></footer></form>`);
   return new Promise((resolve) => {
     const form = dlg.querySelector('form');
@@ -47,6 +52,7 @@ export function formDialog(app, { title, body = '', fields = [], submitLabel, da
         const bad = !!code;
         dlg.querySelector(`#f-${f.name}-err`).textContent = bad ? t(`err.${code}`) : '';
         el.setAttribute('aria-invalid', bad ? 'true' : 'false');
+        if (bad) { const d = el.closest('details'); if (d) d.open = true; }
         if (bad && !firstBad) firstBad = el;
       }
       if (firstBad) { firstBad.focus(); return; }
