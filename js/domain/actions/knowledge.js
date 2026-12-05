@@ -1,4 +1,4 @@
-import { KINDS, LANGS, FEATURES, MAX_BODY, MAX_IMAGE_BYTES, stampFeatures, FEATURE_VERSIONS, revisionId, revisionsOf, revisionOf, validAudience, normAudience, normTags } from '../knowledge.js';
+import { KINDS, LANGS, FEATURES, validRoutes, normRoutes, MAX_BODY, MAX_IMAGE_BYTES, stampFeatures, FEATURE_VERSIONS, revisionId, revisionsOf, revisionOf, validAudience, normAudience, normTags } from '../knowledge.js';
 import { dataUrlBytes } from '../documents.js';
 
 // V3.6 documentation management. Owner only (manageKnowledge cannot be delegated).
@@ -26,6 +26,7 @@ function metaError(ctx, m) {
   if ('kind' in m && !KINDS.includes(m.kind)) return 'invalid_kind';
   if ('audience' in m && !validAudience(m.audience)) return 'invalid_role';
   if ('tags' in m && !Array.isArray(m.tags)) return 'invalid_field';
+  if ('contextRoutes' in m && !validRoutes(m.contextRoutes)) return 'invalid_field';
   if ('related' in m && (!Array.isArray(m.related) || m.related.length > 8 || m.related.some((id) => !ctx.repo.get('kbArticles', id)))) return 'not_found';
   if ('features' in m && (!Array.isArray(m.features) || m.features.some((f) => !FEATURES.includes(f)))) return 'invalid_feature';
   return null;
@@ -45,6 +46,7 @@ function applyMeta(a, m, prevFeatures) {
   if ('kind' in m) out.kind = m.kind;
   if ('audience' in m) out.audience = normAudience(m.audience);
   if ('tags' in m) out.tags = normTags(m.tags);
+  if ('contextRoutes' in m) out.contextRoutes = normRoutes(m.contextRoutes);
   if ('related' in m) out.related = [...new Set(m.related)].filter((id) => id !== a.id);
   if ('features' in m) {
     const keep = new Map((prevFeatures || []).map((f) => [f.id, f.v]));
@@ -91,7 +93,7 @@ export const create = {
   },
   apply(ctx, p) {
     const id = ctx.newId('kba');
-    const a = applyMeta({ id, orgId: ctx.actor.orgId, status: 'draft', draftRev: 1, publishedRev: null, lastRev: 1, tags: [], related: [], features: [], createdAt: ctx.now, createdBy: ctx.actor.id, updatedAt: ctx.now, updatedBy: ctx.actor.id, reviewedAt: null }, { ...p, features: p.features || [] });
+    const a = applyMeta({ id, orgId: ctx.actor.orgId, status: 'draft', draftRev: 1, publishedRev: null, lastRev: 1, tags: [], related: [], contextRoutes: [], features: [], createdAt: ctx.now, createdBy: ctx.actor.id, updatedAt: ctx.now, updatedBy: ctx.actor.id, reviewedAt: null }, { ...p, features: p.features || [] });
     const rev = { id: revisionId(id, 1), orgId: a.orgId, articleId: id, n: 1, content: Object.fromEntries(Object.entries(cleanContent(p.content)).map(([l, c]) => [l, { title: '', summary: '', body: '', ...c }])), note: str(p.note, 300), createdAt: ctx.now, createdBy: ctx.actor.id, publishedAt: null };
     return { writes: [{ collection: 'kbArticles', record: a }, { collection: 'kbRevisions', record: rev }], ...audit(a, 'audit.kb.create', { title: titleOf(rev, a) }), result: { id, rev: 1 } };
   },

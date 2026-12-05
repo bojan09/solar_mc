@@ -116,3 +116,24 @@ test('Help Center: quick-answer accordions, troubleshooting, highlighted search'
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test('Contextual help: button on screens and "Help for this page" in the Help menu follow the role', async () => {
+  const { page, ctx, errors } = await open({}, { user: 'usr_e1' });
+  await page.goto(`${base}#/work-orders`);
+  await page.waitForSelector('#main .ctx-help');
+  await page.click('[data-menu="help"]');
+  assert.ok(await page.isVisible('#help-context a:has-text("Reading work orders")'));
+  await page.click('#help-context a:has-text("Reading work orders")');
+  await page.waitForSelector('article.kb-article h1:has-text("Reading work orders")');
+  assert.equal(await page.locator('.ctx-help').count(), 0, 'no help button on help pages');
+  await page.goto(`${base}#/backups`);
+  await page.waitForSelector('#main');
+  assert.equal(await page.locator('#main .ctx-help').count(), 0, 'technician has no Owner help (and no access)');
+  await ctx.close();
+  const o = await open({}, { user: 'usr_admin' });
+  await o.page.goto(`${base}#/backups`);
+  await o.page.waitForSelector('#main .ctx-help');
+  assert.match(await o.page.getAttribute('#main .ctx-help', 'href'), /kba_man_owner-backup/);
+  assert.deepEqual([...errors, ...o.errors], []);
+  await o.ctx.close();
+});

@@ -13,6 +13,7 @@ export const KB_CATEGORIES = [
 export const kbCategories = (orgId, at) => KB_CATEGORIES.map(([k, mk, en, audience], i) => ({ id: `kbc_${k}`, orgId, order: i + 1, name: { mk, en }, audience, createdAt: at, updatedAt: at }));
 
 import { MANUALS } from '../content/manuals.js';
+import { contextRoutesOf } from '../content/context.js';
 import { stampFeatures, revisionId } from '../domain/knowledge.js';
 
 export const manualId = (slug) => `kba_man_${slug}`;
@@ -22,7 +23,7 @@ export function kbManuals(orgId, at) {
   const articles = [], revisions = [];
   for (const m of MANUALS) {
     const id = manualId(m.slug);
-    articles.push({ id, orgId, categoryId: `kbc_${m.cat}`, kind: m.kind, audience: m.audience, tags: m.tags, related: (m.related || []).map(manualId), features: stampFeatures(m.features), status: 'published', draftRev: null, publishedRev: 1, lastRev: 1, reviewedAt: at, createdAt: at, createdBy: 'system', updatedAt: at, updatedBy: 'system', starter: true });
+    articles.push({ id, orgId, categoryId: `kbc_${m.cat}`, kind: m.kind, audience: m.audience, tags: m.tags, related: (m.related || []).map(manualId), contextRoutes: contextRoutesOf(m.slug), features: stampFeatures(m.features), status: 'published', draftRev: null, publishedRev: 1, lastRev: 1, reviewedAt: at, createdAt: at, createdBy: 'system', updatedAt: at, updatedBy: 'system', starter: true });
     revisions.push({ id: revisionId(id, 1), orgId, articleId: id, n: 1, content: { mk: { title: m.mk.title, summary: m.mk.summary, body: fixLinks(m.mk.body) }, en: { title: m.en.title, summary: m.en.summary, body: fixLinks(m.en.body) } }, note: 'Starter content', createdAt: at, createdBy: 'system', publishedAt: at });
   }
   return { articles, revisions };

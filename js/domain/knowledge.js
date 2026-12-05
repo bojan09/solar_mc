@@ -48,3 +48,8 @@ export const normAudience = (arr) => {
 };
 export const validAudience = (arr) => Array.isArray(arr) && arr.length > 0 && arr.every((r) => ROLE_IDS.includes(r));
 export const normTags = (arr) => [...new Set((arr || []).map((x) => String(x).trim().toLowerCase().slice(0, 30)).filter(Boolean))].slice(0, 12);
+
+// Screens an article explains (route paths such as /work-orders/:id), in the Owner's editor. Stored lower-case, no query.
+export const ROUTE_PATH = /^(\/|\/[a-z0-9-]+(\/(:[a-z]+|[a-z0-9-]+))*)$/;
+export const normRoutes = (arr) => [...new Set((arr || []).map((r) => String(r).trim()).filter(Boolean))].slice(0, 20);
+export const validRoutes = (arr) => Array.isArray(arr) && arr.length <= 20 && arr.every((r) => ROUTE_PATH.test(String(r).trim()));

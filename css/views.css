@@ -503,3 +503,4 @@ a.kpi.kpi-compact:hover .kpi-value { color: var(--primary); }
 .kb-qas { display: grid; gap: 8px; padding: 0 var(--sp-4, 16px) var(--sp-4, 16px); }
 .kb-qa { border: 1px solid var(--border, #d6dbe3); border-radius: 8px; padding: 8px 12px; } .kb-qa summary { cursor: pointer; font-weight: 600; }
 mark { background: color-mix(in srgb, var(--warn, #d98e04) 35%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+.page-head .ctx-help { align-self: flex-start; margin-left: auto; }

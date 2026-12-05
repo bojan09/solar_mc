@@ -5,6 +5,7 @@ import { loginHtml } from './login.js';
 import { session } from './session.js';
 import { PIN_RE } from '../domain/auth.js';
 import { rules } from '../core/validate.js';
+import { applyContextHelp } from './contextHelp.js';
 import { ROUTES, NAV, BOTTOM, BOTTOM_FIELD, FIELD_NAV } from './routes.js';
 import { isFieldRole } from '../domain/workbench.js';
 import { toast, formDialog, confirmDialog } from './overlay.js';
@@ -66,6 +67,7 @@ export function startShell(app) {
     main.innerHTML = String(out);
     const title = current.view.title ? current.view.title(app, m.params, m.query) : '';
     document.title = title ? `${title} · SolarOps` : 'SolarOps';
+    applyContextHelp(app, m.route.path);
     root.querySelectorAll('[data-nav]').forEach((a) => {
       if (a.dataset.nav === m.route.nav) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
@@ -253,6 +255,8 @@ function shellHtml(app) {
         <button class="btn btn-ghost btn-icon" type="button" data-action="toggleMenu" data-menu="help" aria-haspopup="menu" aria-expanded="false" aria-label="${t('tour.help')}">${icon('circle-help', 20)}</button>
         <div class="menu-pop" id="menu-help" role="menu" hidden>
           <div class="lbl">${t('tour.help')}</div>
+          <div id="help-context"></div>
+          <hr>
           <button class="mi" type="button" data-action="tourHere">${icon('play', 16)}${t('tour.thisPage')}</button>
           <a class="mi" href="#/kb">${icon('book-open', 16)}${t('kb.helpTitle')}</a>
           <a class="mi" href="#/tours">${icon('compass', 16)}${t('tour.all')}</a>
