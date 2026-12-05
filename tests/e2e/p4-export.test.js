@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startServer } from '../../tools/serve.mjs';
-import { prepareContext, signIn } from './helpers.js';
+import { prepareContext, signIn, navTo } from './helpers.js';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -41,7 +41,7 @@ const sheet = (buf, n = 0) => readXlsx(buf.buffer.slice(buf.byteOffset, buf.byte
 
 test('owner: filtered Excel export matches the records and is logged', async () => {
   const { page, ctx, errors } = await open();
-  await page.click('.sidebar a[href="#/export"]');
+  await navTo(page, '#/export');
   await page.waitForSelector('h1:has-text("Data export")');
   const site = await ev(page, () => window.__app.repo.all('positions').find((p) => p.code === 'SK01').id);
   await page.selectOption('#ex-site', site);
@@ -96,7 +96,7 @@ test('several datasets become sheets; relationships are in the file; CSV for a s
 
 test('technician and viewer cannot reach or run exports; the owner can grant one person', async () => {
   const t = await open({}, { user: 'usr_e1' });
-  assert.equal(await t.page.isVisible('.sidebar a[href="#/export"]'), false);
+  assert.equal(await t.page.locator('.sidebar a[href="#/export"]').count(), 0);
   await t.page.goto(`${base}#/export`);
   await t.page.waitForSelector('.empty-state[role="alert"]');
   const denied = await ev(t.page, () => window.__app.run('export.record', { format: 'xlsx', generatedName: 'x.xlsx', dataUrl: 'data:application/octet-stream;base64,AA==' }));
@@ -104,14 +104,14 @@ test('technician and viewer cannot reach or run exports; the owner can grant one
   assert.equal(await ev(t.page, () => window.__app.repo.all('operations').length), 0);
   await t.ctx.close();
   const v = await open({}, { user: 'usr_v1' });
-  assert.equal(await v.page.isVisible('.sidebar a[href="#/export"]'), false);
+  assert.equal(await v.page.locator('.sidebar a[href="#/export"]').count(), 0);
   await v.ctx.close();
   const o = await open();
   await o.page.evaluate(() => window.__app.run('employee.setOverrides', { userId: 'usr_e1', overrides: { exportData: true } }));
   await o.page.click('[data-menu="user"]');
   await o.page.click('[data-action="signOut"]');
   await signIn(o.page, 'usr_e1');
-  await o.page.waitForSelector('.sidebar a[href="#/export"]');
+  await o.page.waitForSelector('.sidebar a[href="#/export"]', { state: 'attached' });
   await o.page.goto(`${base}#/export`);
   const { buf } = await download(o.page, () => o.page.click('button[data-action="exDownload"]'));
   assert.ok((await sheet(buf)).length > 1);

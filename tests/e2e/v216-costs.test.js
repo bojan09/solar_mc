@@ -90,7 +90,7 @@ test('technician has no access to costs and no menu entry or cards', async () =>
   await page.goto(`${base}#/costs`);
   await page.waitForSelector('#main .empty-state, #main [role="alert"], #main h1');
   assert.equal(await page.isVisible('.cost-cards'), false);
-  assert.equal(await page.isVisible('.sidebar a[href="#/costs"]'), false);
+  assert.equal(await page.locator('.sidebar a[href="#/costs"]').count(), 0);
   const unit = await ev(page, () => window.__app.repo.all('equipment')[0].id);
   await page.goto(`${base}#/units/${unit}`);
   await page.waitForSelector('#main h1');

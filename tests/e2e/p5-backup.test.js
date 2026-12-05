@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startServer } from '../../tools/serve.mjs';
-import { prepareContext, signIn } from './helpers.js';
+import { prepareContext, signIn, navTo } from './helpers.js';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -40,7 +40,7 @@ const download = async (page, click) => {
 
 test('owner: create, verify and list a backup; the file is a real zip with the manifest', async () => {
   const { page, ctx, errors } = await open();
-  await page.click('.sidebar a[href="#/backups"]');
+  await navTo(page, '#/backups');
   await page.waitForSelector('h1:has-text("Backup & restore")');
   const dl = await download(page, async () => { await page.click('button[data-action="bkCreate"]'); await submit(page); });
   assert.match(dl.name, /^solarops-backup-\d{8}-\d{4}\.zip$/);
@@ -174,7 +174,7 @@ test('restore from an uploaded file; a damaged or foreign file is refused with t
 
 test('technician and viewer: no backup pages; creating can be granted, restoring cannot', async () => {
   const t = await open({}, { user: 'usr_e1' });
-  assert.equal(await t.page.isVisible('.sidebar a[href="#/backups"]'), false);
+  assert.equal(await t.page.locator('.sidebar a[href="#/backups"]').count(), 0);
   await t.page.goto(`${base}#/backups`);
   await t.page.waitForSelector('.empty-state[role="alert"]');
   await t.ctx.close();
@@ -202,7 +202,7 @@ test('Import & export history: filters, detail with counts, retained file, error
   await download(page, () => page.click('button[data-action="exDownload"]'));
   await toast(page, 'recorded');
   await ev(page, () => window.__app.dispatcher.dispatch('import.fail', { kind: 'units', fileName: 'bad.csv', total: 3, errors: [{ row: 2, ref: 'X-1', reason: 'serial: required' }, { row: 3, ref: 'X-2', reason: 'model: unknown model' }] }, window.__app.user));
-  await page.click('.sidebar a[href="#/history"]');
+  await navTo(page, '#/history');
   await page.waitForSelector('h1:has-text("Import & export history")');
   await page.waitForSelector('table.dt tbody tr');
   assert.equal(await page.locator('table.dt tbody tr').count(), 2);
@@ -234,7 +234,7 @@ test('Import & export history: filters, detail with counts, retained file, error
 
 test('history needs its own permission and nobody can edit a record through the actions', async () => {
   const t = await open({}, { user: 'usr_e1' });
-  assert.equal(await t.page.isVisible('.sidebar a[href="#/history"]'), false);
+  assert.equal(await t.page.locator('.sidebar a[href="#/history"]').count(), 0);
   await t.page.goto(`${base}#/history`);
   await t.page.waitForSelector('.empty-state[role="alert"]');
   const r = await ev(t.page, () => window.__app.run('op.delete', { id: 'x' }));

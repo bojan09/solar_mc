@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startServer } from '../../tools/serve.mjs';
-import { prepareContext, signIn, switchUser } from './helpers.js';
+import { prepareContext, signIn, switchUser, navTo } from './helpers.js';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -32,7 +32,7 @@ const progress = (page) => page.locator('.acad-path .onb-bar').first().getAttrib
 
 test('Technician: learns step by step, locked module, tour lesson completes by finishing the tour, progress survives a reload', async () => {
   const { page, ctx, errors } = await open({}, { user: 'usr_e1' });
-  await page.click('.sidebar a[href="#/academy"]');
+  await navTo(page, '#/academy');
   await page.waitForSelector('.acad-path[data-path="technician"]');
   assert.equal(await page.locator('.acad-path').count(), 1, 'only the technician path');
   assert.equal(await progress(page), '0');

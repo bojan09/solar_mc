@@ -4,6 +4,25 @@
 const isPhone = () => typeof matchMedia === 'function' && matchMedia('(max-width: 767px)').matches;
 const opened = new Set();
 
+// Page actions on a phone: the main action stays visible, the rest go into one "More" menu (overflow-menu pattern).
+export function foldActions(root, t) {
+  if (!isPhone()) return;
+  root.querySelectorAll('.page-head .page-actions').forEach((bar) => {
+    const items = [...bar.children].filter((el) => el.matches('a.btn, button.btn') && !el.classList.contains('btn-icon'));
+    if (items.length <= 2) return;
+    const keep = items.find((el) => el.classList.contains('btn-primary')) || items[0];
+    const rest = items.filter((el) => el !== keep);
+    rest.sort((a, b) => (a.classList.contains('btn-danger') ? 1 : 0) - (b.classList.contains('btn-danger') ? 1 : 0));
+    const more = document.createElement('details');
+    more.className = 'act-more';
+    more.innerHTML = `<summary class="btn" aria-label="${t('common.moreActions')}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>${t('common.moreActions')}</summary><div class="act-more-pop" role="menu"></div>`;
+    const pop = more.querySelector('.act-more-pop');
+    rest.forEach((el) => { el.classList.add('act-more-item'); pop.appendChild(el); });
+    pop.addEventListener('click', (e) => { if (e.target.closest('a, button')) more.open = false; });
+    bar.appendChild(more);
+  });
+}
+
 export function labelTables(root) {
   root.querySelectorAll('table.dt').forEach((tb) => {
     const heads = [...tb.querySelectorAll('thead th')].map((th) => th.textContent.replace(/[⇅↑↓]/g, '').trim());

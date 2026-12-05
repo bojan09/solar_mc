@@ -85,7 +85,7 @@ test('updates and links imports work in the wizard; technicians cannot import', 
   assert.deepEqual(errors, []);
   await ctx.close();
   const t = await open({}, { user: 'usr_e1' });
-  assert.equal(await t.page.isVisible('.sidebar a[href="#/imports"]'), false);
+  assert.equal(await t.page.locator('.sidebar a[href="#/imports"]').count(), 0);
   const r = await ev(t.page, () => window.__app.run('import.stations', { items: [{ row: 2, values: {}, excluded: false }], fileName: 'x.csv' }));
   assert.equal(r.error, 'forbidden');
   await t.ctx.close();

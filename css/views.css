@@ -594,3 +594,32 @@ a.acad-row:hover { background: var(--surface-2, rgba(127,127,127,.1)); } .acad-r
 .tree-kind { font-size: .6875rem; }
 .tree-name { color: var(--text-2); }
 @media (prefers-reduced-motion: reduce) { .tree-btn svg { transition: none; } }
+
+/* Phone: overflow menu for page actions, compact search */
+.act-more { position: relative; }
+.act-more > summary { list-style: none; cursor: pointer; }
+.act-more > summary::-webkit-details-marker { display: none; }
+.act-more-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: var(--z-menu, 50); min-width: 220px; max-width: calc(100vw - 24px); display: grid; gap: 2px; padding: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 10px 30px rgba(2, 6, 23, .18); }
+.act-more-pop .btn { justify-content: flex-start !important; text-align: left; border: 0; background: none; min-height: 44px; width: 100%; }
+.act-more-pop .btn:hover { background: var(--surface-2, rgba(127,127,127,.12)); }
+.act-more-pop .btn-danger { color: var(--danger, #b91c1c); }
+@media (max-width: 767px) {
+  .page-actions .act-more { flex: 0 0 auto; }
+  .page-actions .act-more > summary { flex: none; }
+  .topbar { position: relative; }
+  .topbar .search { flex: 0 0 40px; }
+  .topbar .search input { width: 40px; padding: 0; color: transparent; cursor: pointer; }
+  .topbar .search input::placeholder { color: transparent; }
+  .topbar .search:focus-within { position: absolute; left: 8px; right: 8px; top: 50%; transform: translateY(-50%); z-index: 5; flex: none; max-width: none; }
+  .topbar .search:focus-within input { width: 100%; padding: 0 var(--sp-3) 0 38px; color: var(--text); cursor: text; }
+  .topbar .search:focus-within input::placeholder { color: var(--text-3); }
+  .topbar .search:not(:focus-within) { margin-right: auto; }
+}
+@media (max-width: 767px) {
+  .tree ul { margin-left: 10px; padding-left: 4px; }
+  .tree-row { flex-wrap: nowrap; gap: 6px; min-height: 44px; overflow: hidden; }
+  .tree-row > * { flex-shrink: 0; }
+  .tree-row > a, .tree-row .tree-name { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tree-module .tree-kind, .tree-mppt .tree-kind, .tree-module .tree-row .mono.muted, .tree-row .tree-name { display: none; }
+  .tree-row .badge { font-size: .6875rem; }
+}

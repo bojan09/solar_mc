@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startServer } from '../../tools/serve.mjs';
-import { prepareContext, signIn } from './helpers.js';
+import { prepareContext, signIn, navTo } from './helpers.js';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -46,8 +46,8 @@ test('owner changes the permission matrix: a role grant opens the export page fo
   await page.click('[data-menu="user"]');
   await page.click('[data-action="signOut"]');
   await signIn(page, 'usr_e1');
-  await page.waitForSelector('.sidebar a[href="#/export"]');
-  await page.click('.sidebar a[href="#/export"]');
+  await page.waitForSelector('.sidebar a[href="#/export"]', { state: 'attached' });
+  await navTo(page, '#/export');
   await page.waitForSelector('button[data-action="exDownload"]:not([disabled])');
   assert.equal(await page.isDisabled('button[data-action="exPdf"]'), true, 'PDF is a separate permission');
   await page.click('[data-menu="user"]');

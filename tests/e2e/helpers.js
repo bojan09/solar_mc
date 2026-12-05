@@ -23,3 +23,13 @@ export async function switchUser(page, userId, name) {
   await signIn(page, userId);
   if (name) await page.waitForSelector(`.userbtn:has-text("${name}")`);
 }
+
+// Sidebar groups fold (V4 UI pass): open the group that holds a link, then click it.
+export async function navTo(page, href) {
+  await page.evaluate((h) => {
+    const a = document.querySelector(`.sidebar a[href="${h}"]`);
+    const items = a?.closest('.nav-items');
+    if (items?.hidden) items.parentElement.querySelector('.nav-group-label').click();
+  }, href);
+  await page.click(`.sidebar a[href="${href}"]`);
+}

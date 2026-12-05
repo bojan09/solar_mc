@@ -95,7 +95,7 @@ test('admin: dashboard stays, My work in the menu, field mode toggled on the Rol
   const { page, ctx, errors } = await open({}, { lang: 'mk' });
   await page.waitForSelector('.attn-card');
   assert.ok(await page.isVisible('.sidebar a[href="#/my"]'));
-  assert.equal(await page.isVisible('.sidebar a[href="#/faults/new"]'), false, 'field-only entry hidden');
+  assert.equal(await page.locator('.sidebar a[href="#/faults/new"]').count(), 0, 'field-only entry hidden');
   await page.goto(`${base}#/roles`);
   await page.waitForSelector('#rf-technician');
   assert.equal(await page.isChecked('#rf-technician'), true);

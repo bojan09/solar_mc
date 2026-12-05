@@ -21,13 +21,17 @@ function meta(app, p, src) {
   return c.module ? html`<span class="muted small">${t('tree.panels', { n: i18n.num(c.module) })}</span>` : '';
 }
 
+// Short code inside its parent: SK01-A-INV01-S01-07 under SK01-A-INV01-S01 reads as 07 (full code in the tooltip).
+const short = (code, parentCode) => (parentCode && String(code).startsWith(`${parentCode}-`) ? String(code).slice(parentCode.length + 1) : code);
+
 function node(app, p) {
   const { repo, t } = app;
   const s = sole(repo, p);
   const src = s || p; // whose children are shown when opened
   const has = kidsOf(repo, src.id).length > 0;
   const e = ['inverter', 'module'].includes(p.kind) ? H.currentEquipment(repo, p.id) : null;
-  const label = html`<a class="mono" href="#/positions/${p.id}">${p.code}</a>${s ? html` <span class="muted">›</span> <a class="mono" href="#/positions/${s.id}">${s.code}</a>` : ''}`;
+  const parentCode = ['site', 'block'].includes(p.kind) ? '' : repo.get('positions', p.parentId)?.code;
+  const label = html`<a class="mono" href="#/positions/${p.id}" title="${p.code}">${short(p.code, parentCode)}</a>${s ? html` <span class="muted">›</span> <a class="mono" href="#/positions/${s.id}" title="${s.code}">${short(s.code, parentCode)}</a>` : ''}`;
   return html`<li class="tree-node tree-${p.kind}" data-id="${p.id}" data-src="${src.id}"><div class="tree-row">
     ${has ? html`<button class="tree-btn" type="button" data-action="treeToggle" aria-expanded="false" aria-label="${t('tree.toggle', { name: p.code })}">${icon('chevron-right', 16)}</button>` : html`<span class="tree-btn tree-gap"></span>`}
     <span class="badge badge-info tree-kind">${t(`kind.${p.kind}`)}</span>${label}${p.kind !== 'module' && p.name && p.name !== p.code ? html`<span class="tree-name">${p.name}</span>` : ''}${meta(app, p, src)}${e ? statusBadge(app, e.status) : ''}</div></li>`;

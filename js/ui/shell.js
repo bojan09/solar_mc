@@ -1,4 +1,4 @@
-import { labelTables, foldCards } from './phone.js';
+import { labelTables, foldCards, foldActions } from './phone.js';
 import { html } from './html.js';
 import { icon } from './icons.js';
 import { compile, matchRoute, access } from './router.js';
@@ -79,7 +79,7 @@ export function startShell(app) {
     main.innerHTML = String(out);
     const title = current.view.title ? current.view.title(app, m.params, m.query) : '';
     document.title = title ? `${title} · SolarOps` : 'SolarOps';
-    labelTables(main); foldCards(main, m.route.path);
+    labelTables(main); foldCards(main, m.route.path); foldActions(main, app.t);
     applyContextHelp(app, m.route.path);
     updateTrainingPanel(app);
     updateNewsDot(app);

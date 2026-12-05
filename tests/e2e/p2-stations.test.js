@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startServer } from '../../tools/serve.mjs';
-import { prepareContext, signIn } from './helpers.js';
+import { prepareContext, signIn, navTo } from './helpers.js';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -34,7 +34,7 @@ const toast = (page, text) => page.waitForSelector(`.toast:has-text("${text}")`)
 
 test('owner: list, filters, profile tabs, associated inverter opens its profile', async () => {
   const { page, ctx, errors } = await open();
-  await page.click('.sidebar a[href="#/stations"]');
+  await navTo(page, '#/stations');
   await page.waitForSelector('h1:has-text("Transformer stations")');
   await page.waitForSelector('table.dt tbody tr');
   assert.equal(await page.locator('table.dt tbody tr').count(), 5, 'one transformer station per plant');

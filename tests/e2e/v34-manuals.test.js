@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startServer } from '../../tools/serve.mjs';
-import { prepareContext, signIn } from './helpers.js';
+import { prepareContext, signIn, navTo } from './helpers.js';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -32,7 +32,7 @@ const titles = (page) => page.locator('.kb-list li a strong').allTextContents();
 
 test('Technician: sees their manual only, searches, reads, follows a related link, downloads a PDF', async () => {
   const { page, ctx, errors } = await open({}, { user: 'usr_e1' });
-  await page.click('.nav-group a[href="#/kb"], .sidebar a[href="#/kb"]');
+  await navTo(page, '#/kb');
   await page.waitForSelector('h1:has-text("Help and manuals")');
   const all = await titles(page);
   assert.ok(all.includes('Reporting a fault') && all.includes('Updating and completing a work order'));

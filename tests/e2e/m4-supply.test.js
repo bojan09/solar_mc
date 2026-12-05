@@ -119,7 +119,7 @@ test('technicians see stock read-only and no purchasing; a technician granted vi
   const po = await page.evaluate(() => window.__app.repo.all('purchaseOrders').find((p) => p.status === 'ordered').id);
   // V2.2: technicians have no purchasing access at all; coordinators see orders read-only.
   await go(page, `#/purchase-orders/${po}`, '.empty-state[role="alert"]');
-  assert.equal(await page.isVisible('.sidebar a[data-nav="purchaseOrders"]'), false);
+  assert.equal(await page.locator('.sidebar a[data-nav="purchaseOrders"]').count(), 0);
   await switchUser(page, 'usr_mc1', 'Ана Стојановска');
   await go(page, `#/purchase-orders/${po}`);
   assert.equal(await page.isVisible('button[data-action="receive"]'), false);
