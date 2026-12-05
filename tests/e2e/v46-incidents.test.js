@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { startServer } from '../../tools/serve.mjs';
+import { prepareContext, signIn } from './helpers.js';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+let server, browser, base;
+test.before(async () => { server = await startServer({ root: process.cwd(), port: 0 }); base = `http://localhost:${server.address().port}/`; browser = await chromium.launch(); });
+test.after(async () => { await browser?.close(); server?.close(); });
+async function open(user, lang = 'en') {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'en-GB' });
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  await prepareContext(ctx, lang);
+  const page = await ctx.newPage(); const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(base); await signIn(page, user);
+  return { page, ctx, errors };
+}
+test('Owner reports an incident, records downtime, resolves it with root cause; downtime report counts it; technician reads only', async () => {
+  const { page, ctx, errors } = await open('usr_admin');
+  await page.goto(`${base}#/incidents/new`);
+  await page.waitForSelector('form[data-submit="incCreate"]');
+  const pos = await page.evaluate(() => window.__app.repo.all('positions').find((p) => p.kind === 'inverter').id);
+  await page.selectOption('#i-pos', pos);
+  await page.selectOption('#i-sev', 'major');
+  await page.fill('#i-start', '2026-12-01T08:00');
+  await page.fill('#i-title', 'Inverter tripped on overtemperature');
+  await page.click('form button[type="submit"]');
+  await page.waitForSelector('h1:has-text("Inverter tripped")');
+  await page.selectOption('#dt-scope', 'equipment');
+  await page.fill('#dt-s', '2026-12-01T08:00');
+  await page.fill('#dt-e', '2026-12-01T11:30');
+  await page.fill('#dt-c', 'Overtemperature trip');
+  await page.click('form[data-submit="dtRecord"] button[type="submit"]');
+  await page.waitForSelector('tr[data-downtime]:has-text("3.5 h")');
+  await page.fill('#d-rc', 'Clogged air filter');
+  await page.fill('#d-ca', 'Filter cleaned, schedule added');
+  await page.click('[data-action="incResolve"]');
+  await page.click('dialog button[type="submit"]');
+  await page.waitForSelector('.page-head .sub:has-text("Resolved")');
+  await page.goto(`${base}#/incidents?tab=downtime`);
+  await page.waitForSelector('tr[data-dt]:has-text("3.5 h")');
+  // technician: sees it, cannot administer
+  await page.click('[data-menu="user"]'); await page.click('[data-action="signOut"]'); await signIn(page, 'usr_e1');
+  await page.goto(`${base}#/incidents`);
+  await page.waitForSelector('a:has-text("INC-")');
+  assert.equal(await page.locator('a:has-text("Report incident")').count(), 0);
+  await page.goto(`${base}#/incidents/new`);
+  await page.waitForSelector('#main h1, #main .empty-state, #main [role="alert"]');
+  assert.equal(await page.locator('form[data-submit="incCreate"]').count(), 0);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

@@ -1,0 +1,12 @@
+export default {
+  nav: { incidents: 'Incidents and downtime' },
+  err: { incident_closed: 'This incident is resolved or closed.', root_cause_required: 'Major and critical incidents need a root cause and corrective actions (at least 5 characters each).' },
+  audit: { incident: { create: 'Incident {number} created: {title}', update: 'Incident {number} updated', linkWo: 'Incident {number} linked to work order {wo}', resolve: 'Incident {number} resolved', close: 'Incident {number} closed', downtime: 'Downtime recorded for incident {number}' }, downtime: { record: 'Downtime recorded: {cause}', end: 'Downtime ended: {cause}' } },
+  docs: { owners: { incident: 'Incident' } },
+  inc: { title: 'Incidents and downtime', sub: 'Faults that interrupted operation, what caused them and how long. Owner administers; everyone permitted can read.', downtime: 'Downtime', downtimeSub: 'Calculated from recorded start and end times. Overlaps are merged.', new: 'Report incident', create: 'Create incident', none: 'No incidents recorded.', createdToast: 'Incident {number} created.',
+    class: 'Classification', classes: { equipment_failure: 'Equipment failure', maintenance_interruption: 'Maintenance interruption', grid: 'Grid event', weather: 'Weather', safety: 'Safety', other: 'Other' }, severity: 'Severity', sev: { minor: 'Minor', major: 'Major', critical: 'Critical' },
+    status: { open: 'Open', investigating: 'Investigating', resolved: 'Resolved', closed: 'Closed' }, started: 'Started', resolved: 'Resolved', duration: 'Duration', details: 'Details', analysis: 'Root cause and actions', rootCause: 'Root cause', actions: 'Corrective actions',
+    resolve: 'Resolve', close: 'Close incident', endNow: 'End now', endOptional: 'Ended (leave empty if ongoing)', cause: 'Cause', addDowntime: 'Add downtime', noDowntime: 'No downtime recorded.', relatedWo: 'Related work orders', noWo: 'No work orders linked.', linkWo: 'Link', history: 'History',
+    hist: { created: 'Created', updated: 'Updated', wo_linked: 'Work order linked', resolved: 'Resolved', closed: 'Closed' }, scope: { plant: 'Whole plant', equipment: 'Equipment' }, scopeCol: 'Scope', ongoing: 'Ongoing', events: 'Events',
+    totals: 'Plant downtime {plant}; equipment downtime {eq}.', method: 'Downtime = recorded end minus start, clipped to the date filter; an ongoing record counts until now; overlapping records of the same plant or unit are merged, so no hour is counted twice. Plant and equipment downtime are reported separately and are not added together.' },
+};

@@ -23,7 +23,8 @@ function details(app, a) {
   }
   if (isReview(a.type)) {
     const wo = repo.get('workOrders', p.woId);
-    rows.push([t('approvals.reviewOf'), wo ? html`<a class="mono" href="#/work-orders/${p.woId}">${wo.number}</a> ${wo.title}` : '—']);
+    if (p.woId) rows.push([t('approvals.reviewOf'), wo ? html`<a class="mono" href="#/work-orders/${p.woId}">${wo.number}</a> ${wo.title}` : '—']);
+    if (p.incidentId) { const inc = repo.get('incidents', p.incidentId); rows.push([t('approvals.reviewOf'), inc ? html`<a class="mono" href="#/incidents/${inc.id}">${inc.number}</a> ${inc.title}` : '—']); }
     if (p.amount !== undefined) rows.push([t('approvals.amount'), i18n.money(p.amount)]);
   }
   if (a.type === 'create_equipment') rows.push([t('approvals.newUnit'), html`${model(p.modelId)} · <span class="mono">${p.serial}</span>`]);

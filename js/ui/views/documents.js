@@ -20,6 +20,7 @@ export function ownerInfo(app, type, id) {
     case 'condition': { const c = repo.get('conditionReports', id); return { label: c?.number || '—', code: c?.number || '', href: c ? `#/units/${c.equipmentId}?tab=condition` : null }; }
     case 'connection': { const c = repo.get('connections', id); const a = c && p(c.fromId), b = c && p(c.toId); return { label: c ? `${a?.code || '?'} → ${b?.code || '?'}` : '—', code: a?.code || '', href: a ? hrefFor(a) : null }; }
     case 'plan': { const x = repo.get('pmTemplates', id); return { label: x?.name || '—', code: x?.name || '', href: `#/maintenance/plans/${id}` }; }
+    case 'incident': { const i = repo.get('incidents', id); return { label: i ? `${i.number} · ${i.title}` : '—', code: i?.number || '', href: `#/incidents/${id}` }; }
     case 'workOrder': { const w = repo.get('workOrders', id); return { label: w ? `${w.number} · ${w.title}` : '—', code: w?.number || '', href: `#/work-orders/${id}` }; }
     case 'inspection': { const i = repo.get('inspections', id); return { label: i ? `${i.number} · ${i.templateName}` : '—', code: i?.number || '', href: `#/inspections/${id}` }; }
     case 'org': return { label: t('docs.companyLibrary'), code: '', href: '#/documents?owner=org' };

@@ -9,7 +9,7 @@ export function where(repo, type, id) {
   const rec = owner(repo, type, id);
   if (!rec || type === 'org' || type === 'model' || type === 'plan') return { siteId: null, positionId: null };
   if (type === 'connection') return { siteId: rec.siteId ?? null, positionId: rec.fromId ?? null };
-  if (['fault', 'condition', 'workOrder', 'inspection'].includes(type)) return { siteId: rec.siteId ?? null, positionId: rec.positionId ?? null };
+  if (['fault', 'condition', 'workOrder', 'inspection', 'incident'].includes(type)) return { siteId: rec.siteId ?? null, positionId: rec.positionId ?? null };
   const pos = type === 'position' ? rec : currentPosition(repo, id);
   return { siteId: pos ? siteOf(repo, pos.id)?.id ?? null : null, positionId: pos?.id ?? null };
 }

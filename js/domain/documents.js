@@ -4,7 +4,7 @@ export const DOC_KINDS = ['manual', 'datasheet', 'electrical_diagram', 'single_l
   'inspection_report', 'maintenance_report', 'photo', 'procedure', 'layout', 'contract', 'other'];
 export const DOC_OWNERS = {
   position: 'positions', equipment: 'equipment', model: 'models', fault: 'faults', condition: 'conditionReports',
-  connection: 'connections', plan: 'pmTemplates', workOrder: 'workOrders', inspection: 'inspections', org: 'orgs',
+  connection: 'connections', plan: 'pmTemplates', workOrder: 'workOrders', inspection: 'inspections', incident: 'incidents', org: 'orgs',
 };
 export const DOC_MIME = /^data:(application\/pdf|image\/png|image\/jpeg|image\/webp);base64,/;
 const DXF_MIME = /^data:(application\/dxf|image\/vnd\.dxf|image\/x-dxf|application\/octet-stream|text\/plain|);base64,/;

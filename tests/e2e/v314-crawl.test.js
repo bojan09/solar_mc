@@ -27,7 +27,7 @@ const SOURCE = [
   [/^\/imports\//, 'imports'], [/^\/work-orders\//, 'workOrders'], [/^\/faults\//, 'faults'], [/^\/maintenance\/plans\//, 'pmTemplates'], [/^\/inspections\/templates\//, 'inspectionTemplates'],
   [/^\/inspections\//, 'inspections'], [/^\/documents\//, 'documents'], [/^\/q\//, 'equipment'], [/^\/parts\//, 'parts'], [/^\/warehouses\//, 'warehouses'], [/^\/suppliers\//, 'suppliers'],
   [/^\/purchase-orders\//, 'purchaseOrders'], [/^\/employees\//, 'users'], [/^\/backups\//, 'backups'], [/^\/history\//, 'operations'], [/^\/kb\//, 'kbArticles'], [/^\/knowledge\//, 'kbArticles'],
-  [/^\/academy\/path\//, 'lrnPaths'], [/^\/academy\/lesson\//, 'lrnLessons'], [/^\/academy\/certificate\//, 'lrnCertificates'], [/^\/support\//, 'supportRequests'],
+  [/^\/academy\/path\//, 'lrnPaths'], [/^\/academy\/lesson\//, 'lrnLessons'], [/^\/academy\/certificate\//, 'lrnCertificates'], [/^\/support\//, 'supportRequests'], [/^\/incidents\//, 'incidents'],
 ];
 
 async function crawl(role, user, lang, opts) {
