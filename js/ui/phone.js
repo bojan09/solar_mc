@@ -3,6 +3,16 @@
 //  - on the dashboard, secondary cards start collapsed (the "needs attention" card stays open) and open on tap.
 const isPhone = () => typeof matchMedia === 'function' && matchMedia('(max-width: 767px)').matches;
 const opened = new Set();
+// the tab strip scrolls sideways, so its "More" list is placed in the viewport under its button
+if (typeof document !== 'undefined') document.addEventListener('toggle', (e) => {
+  const d = e.target;
+  if (!(d instanceof HTMLDetailsElement) || !d.classList.contains('tabs-more') || !d.open) return;
+  const r = d.querySelector('summary').getBoundingClientRect(), pop = d.querySelector('.tabs-more-pop');
+  const w = Math.max(200, pop.offsetWidth);
+  pop.style.left = `${Math.max(8, Math.min(r.left, innerWidth - w - 8))}px`;
+  pop.style.top = `${r.bottom + 4}px`;
+}, true);
+if (typeof window !== 'undefined') window.addEventListener('scroll', () => document.querySelectorAll('details.tabs-more[open]').forEach((d) => { d.open = false; }), { passive: true });
 // one listener closes any open "More" menu when the person clicks elsewhere
 if (typeof document !== 'undefined') document.addEventListener('click', (e) => document.querySelectorAll('details.act-more[open], details.tabs-more[open]').forEach((d) => { if (!d.contains(e.target)) d.open = false; }));
 
