@@ -3,7 +3,7 @@
 // any later change to a stored record is detectable. Generated files are kept in `opFiles` under a retention policy.
 import { sha256 } from '../core/sha256.js';
 
-export const OP_TYPES = ['export', 'import', 'backup', 'restore'];
+export const OP_TYPES = ['export', 'import'];
 export const OP_STATUS = ['success', 'partial', 'failed'];
 export const FORMATS = ['xlsx', 'csv', 'pdf', 'json', 'zip', 'dxf'];
 export const FILE_RETENTION = { count: 25, bytes: 50 * 1024 * 1024, maxFile: 25 * 1024 * 1024 };
@@ -15,8 +15,10 @@ const stable = (v) => (Array.isArray(v) ? `[${v.map(stable).join(',')}]` : v && 
 const body = (op) => { const { hash: _h, ...rest } = op; return rest; };
 export const hashOf = (op) => sha256(stable(body(op)));
 
-export const chain = (repo) => repo.all('operations').sort((a, b) => a.seq - b.seq);
-export const lastHash = (repo) => chain(repo).at(-1)?.hash || GENESIS;
+export const chainIn = (repo, coll) => repo.all(coll).sort((a, b) => a.seq - b.seq);
+export const lastHashIn = (repo, coll) => chainIn(repo, coll).at(-1)?.hash || GENESIS;
+export const chain = (repo) => chainIn(repo, 'operations');
+export const lastHash = (repo) => lastHashIn(repo, 'operations');
 
 // Number and sequence come from the organisation counters (written by the caller together with the record).
 export function nextOp(ctx) {
@@ -44,8 +46,8 @@ export function buildOp(ctx, fields) {
 }
 
 // Tamper check: sequence is contiguous, links match and every hash recomputes.
-export function verifyChain(repo) {
-  const ops = chain(repo);
+export function verifyChain(repo, coll = 'operations') {
+  const ops = chainIn(repo, coll);
   let prev = GENESIS;
   for (let i = 0; i < ops.length; i++) {
     const op = ops[i];

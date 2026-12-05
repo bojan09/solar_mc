@@ -82,7 +82,7 @@ export async function verifyBackup(input, passphrase = '', { currentSchema = SCH
   let opened;
   try { opened = await openBackup(input, passphrase); checks.push(ok('file')); } catch (e) {
     checks.push(bad('file', e.code || e.message));
-    return { ok: false, checks, manifest: null, data: null, encrypted: isEncrypted(input) };
+    return { ok: false, restorable: false, checks, manifest: null, data: null, encrypted: isEncrypted(input) };
   }
   const { zip, manifest } = opened;
   const data = new Map();
@@ -102,15 +102,15 @@ export async function verifyBackup(input, passphrase = '', { currentSchema = SCH
   }
   checks.push(problems.length ? bad('hashes', problems.join('; ')) : ok('hashes', `${BACKUP_COLLECTIONS.length}`));
   checks.push(countBad.length ? bad('counts', countBad.join('; ')) : ok('counts', String(manifest.totalRecords)));
-  if (problems.length || countBad.length) return { ok: false, checks, manifest, data: null, encrypted: isEncrypted(input) };
+  if (problems.length || countBad.length) return { ok: false, restorable: false, checks, manifest, data: null, encrypted: isEncrypted(input) };
   checks.push(manifest.schemaVersion <= currentSchema ? ok('schema', `${manifest.schemaVersion} → ${currentSchema}`) : bad('schema', `${manifest.schemaVersion} is newer than ${currentSchema}`));
-  if (manifest.schemaVersion > currentSchema) return { ok: false, checks, manifest, data: null, encrypted: isEncrypted(input) };
+  if (manifest.schemaVersion > currentSchema) return { ok: false, restorable: false, checks, manifest, data: null, encrypted: isEncrypted(input) };
 
   // Load into a scratch store, bring it to the current schema and run the integrity checker.
   const scratch = createRepo();
   for (const [c, rows] of data) await scratch.bulkPut(c, rows);
   if (!scratch.get('meta', 'schemaVersion')) scratch.put('meta', { id: 'schemaVersion', value: manifest.schemaVersion });
-  try { migrate(scratch); checks.push(ok('migrate', `v${schemaVersion(scratch)}`)); } catch (e) { checks.push(bad('migrate', e.message)); return { ok: false, checks, manifest, data: null, encrypted: isEncrypted(input) }; }
+  try { migrate(scratch); checks.push(ok('migrate', `v${schemaVersion(scratch)}`)); } catch (e) { checks.push(bad('migrate', e.message)); return { ok: false, restorable: false, checks, manifest, data: null, encrypted: isEncrypted(input) }; }
   const found = checkIntegrity(scratch);
   const crit = critical(found);
   checks.push(crit.length ? bad('integrity', `${crit.length}: ${crit.slice(0, 3).map((f) => f.message || f.code || JSON.stringify(f)).join('; ')}`) : ok('integrity', `${found.length}`));
@@ -120,7 +120,9 @@ export async function verifyBackup(input, passphrase = '', { currentSchema = SCH
   const admins = scratch.all('users').filter((u) => u.role === 'admin' && u.active);
   checks.push(admins.length ? ok('admin', String(admins.length)) : bad('admin', 'no active owner'));
   const migrated = new Map(BACKUP_COLLECTIONS.map((c) => [c, scratch.all(c)]));
-  return { ok: checks.every((c) => c.ok), checks, manifest, data: migrated, encrypted: isEncrypted(input) };
+  // restorable: the file is intact and loads into the current schema. clean: the data inside also passes the integrity checks.
+  const RESTORABLE = ['file', 'hashes', 'counts', 'schema', 'migrate'];
+  return { ok: checks.every((c) => c.ok), restorable: RESTORABLE.every((k) => checks.find((c) => c.key === k)?.ok), checks, manifest, data: migrated, encrypted: isEncrypted(input) };
 }
 
 // How many records a restore would change, per collection.
@@ -138,5 +140,5 @@ export function restoreDiff(repo, data) {
 // Re-reads a backup from its own bytes, which is what "verified" means.
 export async function verifiedFromBytes(bytes, passphrase = '') {
   const r = await verifyBackup(bytes, passphrase);
-  return { ok: r.ok, checks: r.checks, manifest: r.manifest };
+  return { ok: r.ok, restorable: r.restorable, checks: r.checks, manifest: r.manifest };
 }

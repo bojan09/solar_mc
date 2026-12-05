@@ -80,7 +80,7 @@ test('expiry thresholds and migration v14', () => {
   repo.put('documents', { id: 'a', ownerType: 'position', ownerId: 'p', kind: 'report', name: 'Report 2024.pdf', dataUrl: PDF, createdAt: '2024-01-01' });
   repo.put('documents', { id: 'b', ownerType: 'workOrder', ownerId: 'w', kind: 'photo', name: 'p.jpg', dataUrl: 'data:image/jpeg;base64,AAAA', createdAt: '2024-01-01' });
   repo.put('documents', { id: 'c', ownerType: 'position', ownerId: 'p', kind: 'contract', name: 'C.pdf', dataUrl: PDF, createdAt: '2024-01-01' });
-  assert.deepEqual(migrate(repo), [14, 15, 16, 17, 18, 19, 20]);
+  assert.deepEqual(migrate(repo), [14, 15, 16, 17, 18, 19, 20, 21]);
   const a = repo.get('documents', 'a');
   assert.deepEqual([a.kind, a.title, a.version, a.current, a.seriesId], ['maintenance_report', 'Report 2024', 1, true, 'a']);
   assert.equal(repo.get('documents', 'b').mime, 'image/jpeg');

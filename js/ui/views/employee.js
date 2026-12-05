@@ -6,7 +6,7 @@ import { tabsNav } from '../components/tabs.js';
 import { auditTimeline, notFound, byAtDesc, woTable } from './common.js';
 import { inspectionTable } from './inspections.js';
 import { employeeFields } from './employees.js';
-import { CAPABILITIES, DEFAULT_ROLES, ROLE_IDS, can } from '../../domain/permissions.js';
+import { CAPABILITIES, DEFAULT_ROLES, ROLE_IDS, NON_DELEGABLE, can } from '../../domain/permissions.js';
 import { ACTIVE } from '../../domain/workorders.js';
 import { INS_OPEN } from '../../domain/inspections.js';
 
@@ -68,7 +68,7 @@ function permissions(app, u) {
   const yes = (b) => (b ? html`<span class="badge badge-ok">${icon('check', 12)}${t('common.yes')}</span>` : html`<span class="muted">—</span>`);
   const rows = Object.entries(CAPABILITIES).map(([mod, caps]) => html`<tr class="group"><th colspan="4" scope="colgroup">${t(`perm.modules.${mod}`)}</th></tr>${caps.map((c) => {
     const ov = u.permOverrides?.[c];
-    const ctrl = edit ? html`<select class="select select-sm" id="ov-${c}" data-change="override" data-id="${u.id}" data-cap="${c}" aria-label="${t(`perm.caps.${c}`)}">
+    const ctrl = edit && !NON_DELEGABLE.includes(c) ? html`<select class="select select-sm" id="ov-${c}" data-change="override" data-id="${u.id}" data-cap="${c}" aria-label="${t(`perm.caps.${c}`)}">
       <option value="" ${ov === undefined ? 'selected' : ''}>${t('emp.ovRole')}</option><option value="1" ${ov === true ? 'selected' : ''}>${t('emp.ovAllow')}</option><option value="0" ${ov === false ? 'selected' : ''}>${t('emp.ovDeny')}</option></select>`
       : ov === undefined ? html`<span class="muted">—</span>` : pill(t(ov ? 'emp.ovAllow' : 'emp.ovDeny'), ov ? 'ok' : 'danger');
     return html`<tr><td>${t(`perm.caps.${c}`)}</td><td>${u.role === 'admin' ? yes(true) : yes(roleCaps.includes(c))}</td><td>${ctrl}</td><td>${yes(can(u, c, settings))}</td></tr>`;

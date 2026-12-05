@@ -6,7 +6,7 @@ export const CAPABILITIES = {
   documents: ['uploadPhotos', 'uploadDocs', 'replaceAttachments', 'delete'],
   supply: ['manageInventory', 'viewPurchasing', 'managePOs'],
   insights: ['viewCosts'],
-  data: ['exportData', 'exportReports', 'viewOpsHistory'],
+  data: ['exportData', 'exportReports', 'viewOpsHistory', 'createBackup', 'restoreBackup'],
   administration: ['viewEmployees', 'manageEmployees', 'manageRoles', 'viewAudit', 'configure'],
 };
 export const ALL_CAPS = Object.values(CAPABILITIES).flat();
@@ -22,10 +22,14 @@ export const DEFAULT_ROLES = {
 // Roles removed in V2.5 and where their users land (migration v17).
 export const RETIRED_ROLES = { management: 'viewer', maintenance_manager: 'technician', maintenance_coordinator: 'technician', warehouse_manager: 'technician' };
 
-// Resolution: inactive → no; admin → yes; per-user override; role capabilities.
+// Capabilities only the Owner can hold; roles and per-person overrides cannot grant them.
+export const NON_DELEGABLE = ['restoreBackup'];
+
+// Resolution: inactive → no; admin → yes; non-delegable → no; per-user override; role capabilities.
 export function can(user, cap, settings) {
   if (!user || !user.active) return false;
   if (user.role === 'admin') return true;
+  if (NON_DELEGABLE.includes(cap)) return false;
   const override = user.permOverrides?.[cap];
   if (override !== undefined && override !== null) return !!override;
   const role = (settings?.roles || DEFAULT_ROLES)[user.role];

@@ -1,4 +1,4 @@
-import { ROLE_IDS, ALL_CAPS, can } from '../permissions.js';
+import { ROLE_IDS, ALL_CAPS, NON_DELEGABLE, can } from '../permissions.js';
 import { withDemoPin } from '../auth.js';
 import { rules, check } from '../../core/validate.js';
 
@@ -105,6 +105,7 @@ export const setOverrides = {
     if (!u) return 'not_found';
     if (u.role === 'admin') return 'role_locked';
     for (const [k, v] of Object.entries(overrides)) if (!ALL_CAPS.includes(k) || ![true, false, null].includes(v)) return 'invalid_field';
+    for (const [k, v] of Object.entries(overrides)) if (v === true && NON_DELEGABLE.includes(k)) return 'not_delegable';
     return null;
   },
   apply(ctx, { userId, overrides }) {
@@ -176,6 +177,7 @@ export const roleSetCap = {
     if (!role) return 'invalid_role';
     if (role.locked) return 'role_locked';
     if (!ALL_CAPS.includes(cap)) return 'invalid_field';
+    if (granted && NON_DELEGABLE.includes(cap)) return 'not_delegable';
     return role.caps.includes(cap) === !!granted ? 'no_change' : null;
   },
   apply(ctx, { roleId, cap, granted }) {

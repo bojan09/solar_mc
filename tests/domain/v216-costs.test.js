@@ -77,7 +77,7 @@ test('viewCosts: owner only by default (grantable by override); migration v16 ad
   const repo = createRepo();
   repo.put('meta', { id: 'schemaVersion', value: 15 });
   repo.put('orgs', { id: 'o', settings: { roles: { admin: { caps: ['view'] }, management: { caps: ['view'] }, technician: { caps: ['view'] } } } });
-  assert.deepEqual(migrate(repo), [16, 17, 18, 19, 20]);
+  assert.deepEqual(migrate(repo), [16, 17, 18, 19, 20, 21]);
   const r = repo.get('orgs', 'o').settings.roles;
   assert.ok(r.admin.caps.includes('viewCosts') && !r.technician.caps.includes('viewCosts') && !('management' in r), 'v16 grants it, v17 retires the management role');
 });

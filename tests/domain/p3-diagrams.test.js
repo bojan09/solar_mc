@@ -152,7 +152,7 @@ test('migration v19 gives existing documents an empty marker list, idempotently'
   const repo = createRepo();
   repo.put('meta', { id: 'schemaVersion', value: 18 });
   repo.put('documents', { id: 'a', ownerType: 'org', ownerId: 'o', kind: 'layout', name: 'a.png', dataUrl: PNG });
-  assert.deepEqual(migrate(repo), [19, 20]);
+  assert.deepEqual(migrate(repo), [19, 20, 21]);
   assert.deepEqual(repo.get('documents', 'a').hotspots, []);
   assert.deepEqual(migrate(repo), []);
 });
