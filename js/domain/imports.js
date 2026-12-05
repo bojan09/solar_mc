@@ -71,7 +71,9 @@ export function detectKind(headers) {
 // mapped by name like any other file and must be checked on the mapping step; nothing is read that is not in the file.
 export function isFusionSolar(headers) {
   const hs = headers.map(norm);
-  return hs.includes('device name') && (hs.includes('sn') || hs.includes('esn') || hs.includes('device sn')) && hs.some((h) => h.includes('plant'));
+  // Huawei documents the SmartPVMS "Export Basic Info" device file (Device Management) and its "Device Name_New" rename column;
+  // the full header list is not published, so recognition needs only a device name and a serial (SN/ESN) column.
+  return (hs.includes('device name') || hs.includes('device name new')) && (hs.includes('sn') || hs.includes('esn') || hs.includes('device sn'));
 }
 
 // { fieldKey: columnIndex | null } from header names (exact synonym, then contains).

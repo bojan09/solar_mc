@@ -659,3 +659,32 @@ a.acad-row:hover { background: var(--surface-2, rgba(127,127,127,.1)); } .acad-r
 .imp-package { display: block; margin-bottom: var(--sp-3); color: var(--text); border-left: 3px solid var(--primary); } .imp-package:hover { text-decoration: none; border-color: var(--primary); } .imp-package h2 { display: flex; align-items: center; gap: var(--sp-2); }
 .ex-scope { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--sp-3) var(--sp-4); margin-bottom: var(--sp-3); }
 .ex-scope ul { margin: var(--sp-1) 0; padding-left: 1.2rem; }
+
+/* V5: the work order uses the standard page head (title, identity + status line, actions with "More") */
+.page-head.wo-head { padding: 0; background: none; border: 0; box-shadow: none; border-radius: 0; margin-bottom: var(--sp-4); }
+.page-head.wo-head h1 { font-size: var(--fs-2xl); margin: 0 0 var(--sp-1); }
+.page-head.wo-head .wo-head-num { font-size: var(--fs-sm); color: var(--text-2); }
+.page-head.wo-head .wo-head-meta { gap: var(--sp-2); }
+/* V5 single filter pattern: quick-view chips above, then ONE filter bar fused to the top of the list it filters
+   (same look as the search/filter toolbar inside data tables). */
+.wo-filters { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--sp-3) var(--sp-4); margin-bottom: var(--sp-3); align-items: center; }
+.wo-filters:has(+ section.card), .wo-filters:has(+ .card) { border-bottom: 1px dashed var(--border); border-radius: var(--r-md) var(--r-md) 0 0; margin-bottom: 0; }
+.wo-filters + section.card, .wo-filters + .card { border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+.card-body .wo-filters, .card .wo-filters { border: 0; padding: 0; background: none; margin-bottom: var(--sp-3); border-radius: 0; }
+.wo-filters .select { height: 38px; }
+.dt-box .toolbar .select, .wo-filters .select { min-width: 160px; }
+/* V5 dark-mode contrast fixes (WCAG AA): counters and the account avatar */
+.bell-badge, .news-dot { background: var(--badge-bg, #B91C1C); }
+:root[data-theme="dark"] { --badge-bg: #DC2626; }
+.userbtn .avatar { background: var(--primary); color: var(--primary-fg); }
+/* compact search (icon that expands) also on tablets and phones held sideways */
+@media (max-width: 1023px) {
+  .topbar { position: relative; }
+  .topbar .search { flex: 0 0 40px; }
+  .topbar .search:not(:focus-within) { margin-right: auto; }
+  .topbar .search input { width: 40px; padding: 0; color: transparent; cursor: pointer; }
+  .topbar .search input::placeholder { color: transparent; }
+  .topbar .search:focus-within { position: absolute; left: 8px; right: 8px; top: 50%; transform: translateY(-50%); z-index: 5; flex: none; max-width: none; }
+  .topbar .search:focus-within input { width: 100%; padding: 0 var(--sp-3) 0 38px; color: var(--text); cursor: text; }
+  .topbar .search:focus-within input::placeholder { color: var(--text-3); }
+}
