@@ -229,7 +229,7 @@ function shellHtml(app) {
     <a class="brand" href="#/" aria-label="SolarOps — ${t('nav.dashboard')}">${icon('sun', 26, 'logo')}<span>SolarOps</span></a>
     <nav>${(field ? fieldNav(app) : NAV.map((g) => ({ ...g, items: g.items.filter((it) => (!it.cap || app.can(it.cap)) && !it.fieldOnly) }))).filter((g) => g.items.length).map((g) => html`<div class="nav-group"><div class="nav-group-label">${t(`nav.group.${g.group}`)}</div>${g.items.map((it) =>
       html`<a class="nav-item" href="${it.href}" data-nav="${it.key}">${icon(it.icon, 18)}<span>${t(`nav.${it.key}`)}</span></a>`)}</div>`)}</nav>
-    <div class="sidebar-foot">SolarOps V2 · ${t('app.prototype')}</div>
+    <div class="sidebar-foot">SolarOps V2.5 · ${t('app.prototype')}</div>
   </aside>
   <div class="scrim" data-action="closeNav"></div>
   <div class="main-col">
