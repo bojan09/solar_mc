@@ -35,6 +35,8 @@ export const PATHS = [
       { id: 'help', title: T('Помош и следни чекори', 'Help and next steps'), goal: T('Знаете каде да побарате помош.', 'Know where to get help.'), requires: ['workorders'], lessons: [
         { id: 'faq', kind: 'read', ref: 'faq-technician', minutes: 4, goal: T('Ги знаете границите на улогата.', 'Know the limits of your role.') },
         { id: 'missing', kind: 'read', ref: 'trouble-missing', minutes: 3, goal: T('Знаете зошто нешто не се гледа.', 'Know why something is not shown.') } ] },
+      { id: 'assessment', title: T('Завршна проверка', 'Final assessment'), goal: T('Го проверувате знаењето и добивате сертификат.', 'Check what you learned and earn a certificate.'), requires: ['practice', 'equipment', 'help'], lessons: [
+        { id: 'quiz', kind: 'quiz', ref: 'technician', minutes: 10, goal: T('Положувате проверка со најмалку 80%.', 'Pass the assessment with at least 80%.') } ] },
     ] },
   { id: 'viewer', roles: ['viewer'], order: 2, title: T('Набљудувач', 'Viewer'), summary: T('Како да ги читате централите, опремата, налозите и показателите.', 'How to read plants, equipment, work orders and figures.'),
     modules: [
@@ -58,6 +60,8 @@ export const PATHS = [
       { id: 'help', title: T('Помош', 'Help'), goal: T('Знаете границите на улогата.', 'Know the limits of your role.'), requires: ['work'], lessons: [
         { id: 'faq', kind: 'read', ref: 'faq-viewer', minutes: 3, goal: T('Знаете што не може да се прави.', 'Know what is not possible.') },
         { id: 'missing', kind: 'read', ref: 'trouble-missing', minutes: 3, goal: T('Знаете зошто нешто не се гледа.', 'Know why something is not shown.') } ] },
+      { id: 'assessment', title: T('Завршна проверка', 'Final assessment'), goal: T('Го проверувате знаењето и добивате сертификат.', 'Check what you learned and earn a certificate.'), requires: ['practice', 'help'], lessons: [
+        { id: 'quiz', kind: 'quiz', ref: 'viewer', minutes: 10, goal: T('Положувате проверка со најмалку 80%.', 'Pass the assessment with at least 80%.') } ] },
     ] },
   { id: 'owner', roles: ['admin'], order: 3, title: T('Сопственик', 'Owner'), summary: T('Поставување на екипата, одржувањето, набавките, документите и безбедноста на податоците.', 'Setting up the team, maintenance, supply, documents and data safety.'),
     modules: [
@@ -85,5 +89,7 @@ export const PATHS = [
         { id: 'docs-mgmt', kind: 'read', ref: 'owner-docs-mgmt', minutes: 7, goal: T('Пишувате и објавувате написи.', 'Write and publish articles.') },
         { id: 'academy', kind: 'read', ref: 'owner-academy', minutes: 4, goal: T('Доделувате патеки и поставувате лекции.', 'Assign paths and tune lessons.') },
         { id: 'trouble', kind: 'read', ref: 'owner-trouble', minutes: 5, goal: T('Решавате типични проблеми.', 'Solve typical problems.') } ] },
+      { id: 'assessment', title: T('Завршна проверка', 'Final assessment'), goal: T('Го проверувате знаењето и добивате сертификат.', 'Check what you learned and earn a certificate.'), requires: ['practice', 'supply', 'safety', 'knowledge'], lessons: [
+        { id: 'quiz', kind: 'quiz', ref: 'owner', minutes: 10, goal: T('Положувате проверка со најмалку 80%.', 'Pass the assessment with at least 80%.') } ] },
     ] },
 ];

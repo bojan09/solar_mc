@@ -43,6 +43,7 @@ import * as kbIndex from './views/kb.js';
 import * as academy from './views/academy.js';
 import * as academyPath from './views/academyPath.js';
 import * as lesson from './views/lesson.js';
+import * as certificate from './views/certificate.js';
 import * as backups from './views/backups.js';
 import * as backupDetail from './views/backupDetail.js';
 import * as history from './views/history.js';
@@ -121,6 +122,7 @@ export const ROUTES = [
   { path: '/academy', view: academy, nav: 'academy' },
   { path: '/academy/path/:id', view: academyPath, nav: 'academy' },
   { path: '/academy/lesson/:id', view: lesson, nav: 'academy' },
+  { path: '/academy/certificate/:id', view: certificate, nav: 'academy' },
   { path: '/kb', view: kbIndex, nav: 'kb' },
   { path: '/kb/:id', view: kbArticle, nav: 'kb' },
   { path: '/export', view: exportPage, nav: 'export', cap: ['exportData', 'exportReports'] },

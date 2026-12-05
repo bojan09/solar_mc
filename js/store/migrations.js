@@ -236,6 +236,12 @@ MIGRATIONS.push({ version: 26, name: 'training academy: practice modules (add th
     for (const [c, list] of [['lrnPaths', a.paths], ['lrnModules', a.modules], ['lrnLessons', a.lessons]]) for (const r of list) if (!repo.get(c, r.id)) repo.put(c, r);
   }
 } });
+MIGRATIONS.push({ version: 27, name: 'training academy: assessments and final-assessment modules', up(repo) {
+  for (const org of repo.all('orgs')) {
+    const a = academyRecords(org.id, '2026-12-05T00:00:00Z');
+    for (const [c, list] of [['lrnPaths', a.paths], ['lrnModules', a.modules], ['lrnLessons', a.lessons], ['lrnAssessments', a.assessments]]) for (const r of list) if (!repo.get(c, r.id)) repo.put(c, r);
+  }
+} });
 export const SCHEMA_VERSION = MIGRATIONS.at(-1).version;
 // Stores older than this seed version predate migrations and are re-seeded once.
 export const MIN_MIGRATABLE_SEED = 5;

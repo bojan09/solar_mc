@@ -524,3 +524,11 @@ a.acad-row:hover { background: var(--surface-2, rgba(127,127,127,.1)); } .acad-r
 .train-checks { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 4px; } .train-checks li { display: flex; gap: 6px; align-items: center; color: var(--text-muted, #667); } .train-checks li.is-ok { color: var(--ok, #15803d); font-weight: 600; }
 .train-ctx { background: var(--surface-2, rgba(127,127,127,.1)); padding: 6px 10px; border-radius: 8px; }
 @media (max-width: 767px) { .train-panel { right: 8px; left: 8px; width: auto; bottom: 64px; max-height: 55vh; } }
+
+/* V3.11 assessments and certificates */
+.quiz-q { border: 1px solid var(--border, #d6dbe3); border-radius: 10px; padding: 10px 14px; margin: 0 0 12px; } .quiz-q legend { font-weight: 600; padding: 0 6px; }
+.quiz-opt { display: flex; gap: 8px; align-items: flex-start; padding: 4px 0; } .quiz-review { display: grid; gap: 10px; padding-left: 1.2em; }
+.quiz-result h2 { display: flex; gap: 8px; align-items: center; }
+.cert-frame { border: 3px double var(--primary, #2f6fed); border-radius: 12px; padding: 28px 24px; text-align: center; margin-bottom: 16px; }
+.cert-frame h1 { margin: .2em 0; } .cert-name { font-size: 1.6rem; font-weight: 700; margin: .4em 0; }
+.cert-meta { display: flex; flex-wrap: wrap; gap: 8px 28px; justify-content: center; margin: 16px 0; } .cert-meta dt { color: var(--text-muted, #667); font-size: .8rem; } .cert-meta dd { margin: 0; font-weight: 600; }

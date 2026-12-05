@@ -6,7 +6,7 @@ import { save } from './exportFile.js';
 
 // Documentation PDFs are help text, not data exports: any reader may save the articles they can read. No operation log entry.
 let fontBytes = null;
-async function fonts() {
+export async function fonts() {
   if (!fontBytes) {
     const get = async (n) => { const r = await fetch(`fonts/${n}`); if (!r.ok) throw Object.assign(new Error('font_missing'), { code: 'font_missing' }); return new Uint8Array(await r.arrayBuffer()); };
     fontBytes = [await get('LiberationSans-Regular.ttf'), await get('LiberationSans-Bold.ttf')];

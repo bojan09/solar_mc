@@ -204,7 +204,7 @@ export function generateSeed({ seed = 20261203, today = '2026-12-03' } = {}) {
   });
   C.kbCategories = kbCategories(ORG_ID, `${today}T07:00:00Z`);
   { const m = kbManuals(ORG_ID, `${today}T07:00:00Z`); C.kbArticles = m.articles; C.kbRevisions = m.revisions; C.kbImages = []; }
-  { const a = academyRecords(ORG_ID, `${today}T07:00:00Z`); C.lrnPaths = a.paths; C.lrnModules = a.modules; C.lrnLessons = a.lessons; C.lrnProgress = []; C.lrnAssignments = []; }
+  { const a = academyRecords(ORG_ID, `${today}T07:00:00Z`); C.lrnPaths = a.paths; C.lrnModules = a.modules; C.lrnLessons = a.lessons; C.lrnAssessments = a.assessments; C.lrnProgress = []; C.lrnAssignments = []; }
   for (const name of Object.keys(C)) {
     if (['orgs', 'users', 'models', 'meta'].includes(name)) continue;
     for (const r of C[name]) if (!r.orgId) r.orgId = ORG_ID;

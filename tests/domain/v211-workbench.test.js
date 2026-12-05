@@ -86,7 +86,7 @@ test('role.setField toggles field mode; admin locked; migration v13 sets the tec
   const repo = createRepo();
   repo.put('meta', { id: 'schemaVersion', value: 12 });
   repo.put('orgs', { id: 'o', settings: { roles: { technician: { caps: ['view'] }, viewer: { caps: ['view'] } } } });
-  assert.deepEqual(migrate(repo), [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]);
+  assert.deepEqual(migrate(repo), [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27]);
   assert.equal(repo.get('orgs', 'o').settings.roles.technician.field, true);
   assert.equal(repo.get('orgs', 'o').settings.roles.viewer.field, undefined);
 });

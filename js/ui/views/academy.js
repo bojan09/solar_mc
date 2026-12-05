@@ -2,8 +2,9 @@ import { html } from '../html.js';
 import { icon } from '../icons.js';
 import { card } from '../components/cards.js';
 import { pill } from '../components/badge.js';
-import { pathsFor, pathProgress, modulesOf, lessonsOf, moduleState, moduleLocked, lessonDone, assignmentsOf, allPaths, fmtMinutes, doneAt } from '../../domain/academy.js';
+import { certificatesOf, pathsFor, pathProgress, modulesOf, lessonsOf, moduleState, moduleLocked, lessonDone, assignmentsOf, allPaths, fmtMinutes, doneAt } from '../../domain/academy.js';
 import { localized, publishedRevision } from '../../domain/knowledge.js';
+import { exerciseById } from '../../training/exercises.js';
 
 // V3.9 Training Academy: my learning (home), a path with modules, and the Owner's assignment and lesson settings.
 export const title = (app) => app.t('acad.title');
@@ -13,6 +14,8 @@ export const bar = (pct, label) => html`<div class="onb-bar" role="progressbar" 
 export const lessonTitle = (app, l) => {
   if (l.kind === 'read') { const a = app.repo.get('kbArticles', l.ref); return a ? localized(publishedRevision(app.repo, a), app.i18n.lang).title || l.key : l.key; }
   if (l.kind === 'tour') return app.t(`tour.${l.ref}.name`);
+  if (l.kind === 'exercise') return L(app, exerciseById(l.ref)?.title) || l.key;
+  if (l.kind === 'quiz') return L(app, app.repo.get('lrnAssessments', l.ref)?.title) || l.key;
   return l.key;
 };
 const KIND_ICON = { read: 'book-open', tour: 'play', exercise: 'wrench', quiz: 'clipboard-check' };
@@ -42,7 +45,9 @@ function mine(app) {
   const list = pathsFor(repo, user);
   if (!list.length) return html`<div class="empty-state">${t('acad.none')}</div>`;
   const mineFirst = [...list].sort((a, b) => (a.via === 'owner') - (b.via === 'owner') || a.path.order - b.path.order);
-  return html`<div class="acad-grid">${mineFirst.map((x) => pathCard(app, x))}</div>`;
+  const certs = certificatesOf(repo, user.id);
+  const certCard = certs.length ? card({ title: t('cert.mine'), icon: 'graduation-cap', body: html`<ul class="plain-list">${certs.map((c) => html`<li data-cert-row="${c.number}"><a href="#/academy/certificate/${c.id}"><strong>${c.number}</strong></a> · ${L(app, c.pathTitle)} · ${app.i18n.date(c.issuedAt)}${c.revokedAt ? html` ${pill(t('cert.revoked'), 'warn')}` : ''}</li>`)}</ul>` }) : '';
+  return html`<div class="acad-grid">${mineFirst.map((x) => pathCard(app, x))}</div>${certCard}`;
 }
 
 export function pathPage(app, { id }) {
@@ -87,7 +92,9 @@ function manageTab(app) {
   const asgCard = card({ title: t('acad.assignments'), icon: 'clipboard-list', flush: true, body: rows.length ? html`<div class="table-wrap"><table class="dt"><thead><tr><th>${t('acad.person')}</th><th>${t('acad.path')}</th><th>${t('acad.progressCol')}</th><th>${t('acad.dueDate')}</th><th>${t('acad.assignedOn')}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : html`<p class="muted" style="padding:16px">${t('acad.noAssignments')}</p>` });
   const lessonRows = paths.flatMap((p) => modulesOf(repo, p.id).flatMap((m) => repo.where('lrnLessons', (l) => l.moduleId === m.id).sort((a, b) => a.order - b.order).map((l) => html`<tr data-lesson-row="${l.id}"><td>${L(app, p.title)}</td><td>${L(app, m.title)}</td><td>${lessonTitle(app, l)}</td><td>${t(`acad.kind.${l.kind}`)}</td><td class="num">${l.minutes}</td><td>${l.active ? pill(t('acad.active'), 'ok') : pill(t('acad.hidden'), 'warn')}</td><td><button class="btn btn-sm" type="button" data-action="acadLessonEdit" data-id="${l.id}">${t('kb.edit')}</button></td></tr>`)));
   const lessonCard = card({ title: t('acad.lessons'), icon: 'book-open', flush: true, body: html`<div class="table-wrap"><table class="dt"><thead><tr><th>${t('acad.path')}</th><th>${t('acad.module')}</th><th>${t('acad.lesson')}</th><th>${t('acad.type')}</th><th class="num">${t('acad.min')}</th><th>${t('kb.statusCol')}</th><th></th></tr></thead><tbody>${lessonRows}</tbody></table></div>` });
-  return html`${assignCard}${asgCard}${lessonCard}`;
+  const certRows = repo.all('lrnCertificates').sort((a, b) => b.issuedAt.localeCompare(a.issuedAt)).map((c) => html`<tr><td><a href="#/academy/certificate/${c.id}">${c.number}</a></td><td>${c.userName}</td><td>${L(app, c.pathTitle)}</td><td class="nowrap">${i18n.date(c.issuedAt)}</td><td>${c.revokedAt ? pill(t('cert.revoked'), 'warn') : pill(t('cert.valid'), 'ok')}</td></tr>`);
+  const certCard = card({ title: t('cert.all'), icon: 'graduation-cap', flush: true, body: certRows.length ? html`<div class="table-wrap"><table class="dt"><thead><tr><th>${t('cert.number')}</th><th>${t('acad.person')}</th><th>${t('acad.path')}</th><th>${t('cert.issued')}</th><th>${t('kb.statusCol')}</th></tr></thead><tbody>${certRows}</tbody></table></div>` : html`<p class="muted" style="padding:16px">${t('cert.none')}</p>` });
+  return html`${assignCard}${asgCard}${lessonCard}${certCard}`;
 }
 
 export const actions = {

@@ -27,6 +27,7 @@ import { onboardingActions } from './ui/views/onboarding.js';
 import { tourActions } from './ui/tour.js';
 import { kbPdfActions } from './ui/kbPdf.js';
 import { trainingActions } from './ui/trainingPanel.js';
+import { certActions } from './ui/certificatePdf.js';
 
 async function reseed(repo) {
   await repo.clear();
@@ -58,7 +59,7 @@ export async function boot() {
   let cur = live;
   const tables = new Map();
   const app = {
-    bus, i18n, extraActions: { ...qrActions, ...docActions, ...topoActions, ...faultActions, ...notifActions, ...reportActions, ...onboardingActions, ...tourActions, ...kbPdfActions, ...trainingActions },
+    bus, i18n, extraActions: { ...qrActions, ...docActions, ...topoActions, ...faultActions, ...notifActions, ...reportActions, ...onboardingActions, ...tourActions, ...kbPdfActions, ...trainingActions, ...certActions },
     get repo() { return cur.repo; },
     get clock() { return cur.clock; },
     get dispatcher() { return cur.dispatcher; },

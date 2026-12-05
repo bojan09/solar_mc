@@ -55,6 +55,7 @@ export function lessonContent(repo, user, lesson) {
     return a && canRead(user, a, false) ? { article: a } : null;
   }
   if (lesson.kind === 'tour') { const t = tourById(lesson.ref); return t && t.roles.includes(user.role) ? { tour: t } : null; }
+  if (lesson.kind === 'quiz') { const a = repo.get('lrnAssessments', lesson.ref); return a && a.active ? { assessment: a } : null; }
   if (lesson.kind === 'exercise') { const e = exerciseFor(lesson.ref, user); return e ? { exercise: e } : null; }
   return null;
 }
@@ -68,3 +69,21 @@ export function lessonAccess(repo, user, lesson) {
   return null;
 }
 export const fmtMinutes = (n) => (n >= 60 ? `${Math.floor(n / 60)} h ${n % 60 ? `${n % 60} min` : ''}`.trim() : `${n} min`);
+
+// ---- V3.11 assessments and certificates ----
+export const quizAttemptsOf = (repo, userId, assessmentId) => repo.where('lrnQuizAttempts', (a) => a.userId === userId && a.assessmentId === assessmentId).sort((a, b) => b.takenAt.localeCompare(a.takenAt));
+export const certificatesOf = (repo, userId) => repo.where('lrnCertificates', (c) => c.userId === userId).sort((a, b) => b.issuedAt.localeCompare(a.issuedAt));
+export const activeCertificate = (repo, userId, pathId) => repo.where('lrnCertificates', (c) => c.userId === userId && c.pathId === pathId && !c.revokedAt)[0] || null;
+export const certNumber = (repo) => `CRT-${String(1 + Math.max(0, ...repo.all('lrnCertificates').map((c) => Number(String(c.number).replace(/\D/g, '')) || 0))).padStart(6, '0')}`;
+
+// Grades one attempt. A question is right only when the chosen options are exactly the correct ones.
+export function gradeQuiz(assessment, answers) {
+  const wrong = [];
+  for (const q of assessment.questions) {
+    const given = [...new Set(answers?.[q.id] || [])].sort().join('|');
+    if (given !== [...q.correct].sort().join('|')) wrong.push(q.id);
+  }
+  const total = assessment.questions.length, correct = total - wrong.length;
+  const pct = total ? Math.round((correct / total) * 100) : 0;
+  return { wrong, correct, total, pct, passed: pct >= assessment.passPct };
+}
