@@ -254,6 +254,7 @@ function shellHtml(app) {
         <div class="menu-pop" id="menu-help" role="menu" hidden>
           <div class="lbl">${t('tour.help')}</div>
           <button class="mi" type="button" data-action="tourHere">${icon('play', 16)}${t('tour.thisPage')}</button>
+          <a class="mi" href="#/kb">${icon('book-open', 16)}${t('kb.helpTitle')}</a>
           <a class="mi" href="#/tours">${icon('compass', 16)}${t('tour.all')}</a>
           <a class="mi" href="#/onboarding">${icon('graduation-cap', 16)}${t('onb.title')}</a>
         </div>

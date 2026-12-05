@@ -9,7 +9,7 @@ import { DEFAULT_ROLES, RETIRED_ROLES, ALL_CAPS } from '../domain/permissions.js
 import { DEFAULT_DEPARTMENTS, EMPLOYEE_DEFAULTS } from '../domain/org.js';
 import { DEFAULT_TYPES, assignAssetCodes } from '../domain/catalog.js';
 import { buildTopology } from '../seed/topology.js';
-import { kbCategories } from '../seed/knowledge.js';
+import { kbCategories, kbManuals } from '../seed/knowledge.js';
 
 // Ordered, idempotent upgrades of stored data. Each step runs once and records meta.schemaVersion.
 // Production translates the same list into SQL migrations.
@@ -212,6 +212,14 @@ MIGRATIONS.push({ version: 23, name: 'documentation: categories and the Owner-on
     for (const r of Object.values(roles)) r.caps = (r.caps || []).filter((c) => c !== 'manageKnowledge' || r === roles.admin);
     repo.put('orgs', { ...org, settings: { ...org.settings, roles } });
     if (!repo.where('kbCategories', (c) => c.orgId === org.id).length) for (const c of kbCategories(org.id, '2026-12-05T00:00:00Z')) repo.put('kbCategories', c);
+  }
+} });
+MIGRATIONS.push({ version: 24, name: 'documentation: starter manuals (employee and Owner)', up(repo) {
+  for (const org of repo.all('orgs')) {
+    if (repo.where('kbArticles', (a) => a.orgId === org.id).length) continue;
+    const m = kbManuals(org.id, '2026-12-05T00:00:00Z');
+    for (const a of m.articles) repo.put('kbArticles', a);
+    for (const r of m.revisions) repo.put('kbRevisions', r);
   }
 } });
 export const SCHEMA_VERSION = MIGRATIONS.at(-1).version;

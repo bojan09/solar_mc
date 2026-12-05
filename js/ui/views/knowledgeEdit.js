@@ -4,7 +4,7 @@ import { card } from '../components/cards.js';
 import { pill } from '../components/badge.js';
 import { KINDS, FEATURES, LANGS, MAX_IMAGE_BYTES, revisionsOf, revisionOf, publishedRevision, needsUpdate, staleFeatures, translated } from '../../domain/knowledge.js';
 import { ROLE_IDS } from '../../domain/permissions.js';
-import { catName, bodyHtml, staleLabel } from './kbCommon.js';
+import { catName, bodyHtml, staleLabel, titleOf } from './kbCommon.js';
 import { localized } from '../../domain/knowledge.js';
 import { readFile } from './documents.js';
 
@@ -39,6 +39,7 @@ export function render(app, { id }, q = {}) {
     </div>
     <fieldset class="field role-checks"><legend>${t('kb.audience')}</legend><small class="muted">${t('kb.audienceHelp')}</small>
       <div class="check-list">${ROLE_IDS.map((r) => html`<label class="check"><input type="checkbox" name="audience" value="${r}" ${(a?.audience || ['admin', 'technician', 'viewer']).includes(r) ? 'checked' : ''}><span>${t(`role.${r}`)}</span></label>`)}</div></fieldset>
+    ${field('kb-related', t('kb.relatedField'), html`<select class="select" id="kb-related" name="related" multiple size="5">${repo.all('kbArticles').filter((x) => x.id !== a?.id).map((x) => html`<option value="${x.id}" ${(a?.related || []).includes(x.id) ? 'selected' : ''}>${titleOf(app, x)}</option>`)}</select>`, t('kb.relatedHelp'))}
     <details class="kb-features" ${stale.length ? 'open' : ''}><summary>${t('kb.features')} (${features.size})</summary><small class="muted">${t('kb.featuresHelp')}</small>
       <div class="check-list">${FEATURES.map((f) => html`<label class="check"><input type="checkbox" name="features" value="${f}" ${features.has(f) ? 'checked' : ''}><span>${t(`kb.feature.${f}`)}${stale.includes(f) ? html` ${pill(t('kb.changed'), 'warn')}` : ''}</span></label>`)}</div></details></div>
     <div class="kb-langs">${LANGS.map(langBox)}</div>
@@ -77,7 +78,7 @@ const readForm = (form) => {
   const fd = new FormData(form);
   const content = {};
   for (const l of LANGS) content[l] = { title: fd.get(`${l}_title`) || '', summary: fd.get(`${l}_summary`) || '', body: fd.get(`${l}_body`) || '' };
-  return { meta: { categoryId: fd.get('categoryId'), kind: fd.get('kind'), audience: fd.getAll('audience'), tags: String(fd.get('tags') || '').split(','), features: fd.getAll('features') }, content, note: fd.get('note') || '' };
+  return { meta: { categoryId: fd.get('categoryId'), kind: fd.get('kind'), audience: fd.getAll('audience'), tags: String(fd.get('tags') || '').split(','), features: fd.getAll('features'), related: fd.getAll('related') }, content, note: fd.get('note') || '' };
 };
 const saveCurrent = (app) => {
   const form = document.getElementById('kb-form');
@@ -92,7 +93,7 @@ export const actions = {
     const f = readForm(form);
     const { t } = app;
     if (form.dataset.article === 'new') {
-      const r = app.run('kb.create', { categoryId: f.meta.categoryId, kind: f.meta.kind, audience: f.meta.audience, tags: f.meta.tags, features: f.meta.features, content: f.content, note: f.note });
+      const r = app.run('kb.create', { categoryId: f.meta.categoryId, kind: f.meta.kind, audience: f.meta.audience, tags: f.meta.tags, features: f.meta.features, related: f.meta.related, content: f.content, note: f.note });
       if (r.ok) { app.toast(t('kb.savedToast')); app.navigate(`#/knowledge/${r.result.id}`); }
       return;
     }

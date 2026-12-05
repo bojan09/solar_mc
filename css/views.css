@@ -493,3 +493,7 @@ a.kpi.kpi-compact:hover .kpi-value { color: var(--primary); }
 .kb-imgs { list-style: none; padding: 0; display: grid; gap: 10px; } .kb-imgs li { display: flex; gap: 12px; align-items: center; }
 .kb-thumb { width: 72px; height: 54px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border, #d6dbe3); }
 .notice { padding: .55em .8em; border-radius: 8px; background: var(--surface-2, rgba(127,127,127,.1)); } .notice.warn { border-left: 3px solid var(--warn, #d98e04); }
+.kb-search { display: grid; grid-template-columns: auto 1fr; gap: 8px 10px; align-items: center; margin-bottom: var(--sp-4, 16px); }
+.kb-search .chips { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.kb-cats { display: grid; gap: var(--sp-4, 16px); } .kb-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.kb-related { margin-top: var(--sp-5, 24px); } .kb-related h2 { font-size: 1rem; }
