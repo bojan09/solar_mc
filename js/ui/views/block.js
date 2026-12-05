@@ -6,6 +6,7 @@ import { orderedCounts } from '../components/badge.js';
 import { statusPanel } from '../components/statusPanel.js';
 import { tabsNav } from '../components/tabs.js';
 import { crumbs, auditTimeline, notFound, editButton, editPosition, invertersTable, byAtDesc, woTable, qrPanel, qrButton } from './common.js';
+import { structureTree } from '../components/structureTree.js';
 import { documentsPanel } from './documents.js';
 
 export const title = (app, { id }) => app.repo.get('positions', id)?.code || app.t('notfound.title');
@@ -44,6 +45,7 @@ export function render(app, { id }, query) {
       <dt>${t('common.notes')}</dt><dd>${b.notes || '—'}</dd></dl>` })}
     ${card({ title: t('dash.statusTitle'), icon: 'zap', body: statusPanel(app, inv, t('dash.inverters')) })}
   </div>
+  ${card({ title: t('tree.card'), icon: 'layers', body: html`<p class="muted small">${t('tree.sub')}</p>${structureTree(app, b.id)}` })}
   <h2 class="section-title">${t('dash.inverters')}</h2>
   ${invertersTable(app, b.id, `block-inv-${b.id}`)}`;
 }

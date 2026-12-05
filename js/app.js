@@ -20,6 +20,7 @@ import { dicts } from './i18n/dict.js';
 import { prefs } from './ui/prefs.js';
 import { startShell } from './ui/shell.js';
 import { qrActions } from './ui/qrActions.js';
+import { treeActions } from './ui/components/structureTree.js';
 import { docActions } from './ui/views/documents.js';
 import { topoActions } from './ui/views/topology.js';
 import { faultActions } from './ui/views/faultCommon.js';
@@ -62,7 +63,7 @@ export async function boot() {
   let cur = live;
   const tables = new Map();
   const app = {
-    bus, i18n, extraActions: { ...qrActions, ...docActions, ...topoActions, ...faultActions, ...notifActions, ...reportActions, ...onboardingActions, ...tourActions, ...kbPdfActions, ...trainingActions, ...certActions },
+    bus, i18n, extraActions: { ...treeActions, ...qrActions, ...docActions, ...topoActions, ...faultActions, ...notifActions, ...reportActions, ...onboardingActions, ...tourActions, ...kbPdfActions, ...trainingActions, ...certActions },
     get repo() { return cur.repo; },
     get clock() { return cur.clock; },
     get dispatcher() { return cur.dispatcher; },

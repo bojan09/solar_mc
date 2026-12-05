@@ -77,6 +77,7 @@ import * as replenishment from './views/replenishment.js';
 import * as system from './views/system.js';
 import * as dataQuality from './views/dataQuality.js';
 import * as integrations from './views/integrations.js';
+import * as structure from './views/structure.js';
 import * as incidents from './views/incidents.js';
 import * as incidentNew from './views/incidentNew.js';
 import * as incidentDetail from './views/incidentDetail.js';
@@ -91,6 +92,7 @@ export const ROUTES = [
   { path: '/replenishment', view: replenishment, nav: 'replenishment', cap: 'viewPurchasing' },
   { path: '/warranty', view: warranty, nav: 'warranty' },
   { path: '/workload', view: workload, nav: 'workload', cap: 'assignWO' },
+  { path: '/structure', view: structure, nav: 'structure' },
   { path: '/integrations', view: integrations, nav: 'integrations', cap: 'configure' },
   { path: '/data-quality', view: dataQuality, nav: 'dataQuality', cap: 'configure' },
   { path: '/system', view: system, nav: 'system', cap: 'configure' },
@@ -169,7 +171,7 @@ export const ROUTES = [
 // Only modules that exist are listed; later milestones append entries (no dead links).
 export const NAV = [
   { group: 'overview', items: [{ key: 'dashboard', href: '#/', icon: 'layout-dashboard' }, { key: 'overview', href: '#/overview', icon: 'layers' }] },
-  { group: 'assets', items: [{ key: 'sites', href: '#/sites', icon: 'map-pin' }, { key: 'equipment', href: '#/equipment', icon: 'cpu' }, { key: 'warranty', href: '#/warranty', icon: 'shield-check' }, { key: 'condition', href: '#/condition', icon: 'activity' }, { key: 'stations', href: '#/stations', icon: 'zap' }, { key: 'scan', href: '#/scan', icon: 'qr-code' }, { key: 'qrLabels', href: '#/qr', icon: 'printer', cap: 'editRecords' }, { key: 'imports', href: '#/imports', icon: 'upload', cap: 'importData' }, { key: 'documents', href: '#/documents', icon: 'file-text' }] },
+  { group: 'assets', items: [{ key: 'sites', href: '#/sites', icon: 'map-pin' }, { key: 'structure', href: '#/structure', icon: 'layers' }, { key: 'equipment', href: '#/equipment', icon: 'cpu' }, { key: 'warranty', href: '#/warranty', icon: 'shield-check' }, { key: 'condition', href: '#/condition', icon: 'activity' }, { key: 'stations', href: '#/stations', icon: 'zap' }, { key: 'scan', href: '#/scan', icon: 'qr-code' }, { key: 'qrLabels', href: '#/qr', icon: 'printer', cap: 'editRecords' }, { key: 'imports', href: '#/imports', icon: 'upload', cap: 'importData' }, { key: 'documents', href: '#/documents', icon: 'file-text' }] },
   { group: 'maintenance', items: [{ key: 'myWork', href: '#/my', icon: 'clipboard-check', cap: 'updateWO' }, { key: 'workOrders', href: '#/work-orders', icon: 'wrench' }, { key: 'workload', href: '#/workload', icon: 'calendar', cap: 'assignWO' }, { key: 'incidents', href: '#/incidents', icon: 'alert-triangle' }, { key: 'faults', href: '#/faults', icon: 'alert-triangle' }, { key: 'report', href: '#/faults/new', icon: 'plus-circle', cap: 'reportFault', fieldOnly: true }, { key: 'pm', href: '#/maintenance', icon: 'calendar-check' }, { key: 'inspections', href: '#/inspections', icon: 'clipboard-list' }, { key: 'approvals', href: '#/approvals', icon: 'user-check' }] },
   { group: 'supply', items: [{ key: 'inventory', href: '#/inventory', icon: 'package' }, { key: 'replenishment', href: '#/replenishment', icon: 'truck', cap: 'viewPurchasing' }, { key: 'suppliers', href: '#/suppliers', icon: 'truck', cap: 'viewPurchasing' }, { key: 'purchaseOrders', href: '#/purchase-orders', icon: 'shopping-cart', cap: 'viewPurchasing' }] },
   { group: 'insights', items: [{ key: 'reliability', href: '#/reliability', icon: 'activity' }, { key: 'costs', href: '#/costs', icon: 'clipboard-list', cap: 'viewCosts' }, { key: 'activity', href: '#/activity', icon: 'activity', cap: 'viewAudit' }] },
@@ -178,7 +180,7 @@ export const NAV = [
 ];
 
 // Field roles (V2.11) see only these menu entries; other pages stay reachable by link.
-export const FIELD_NAV = ['myWork', 'workOrders', 'inspections', 'equipment', 'stations', 'export', 'documents', 'scan', 'report', 'kb', 'academy', 'news', 'support'];
+export const FIELD_NAV = ['myWork', 'workOrders', 'inspections', 'structure', 'equipment', 'stations', 'export', 'documents', 'scan', 'report', 'kb', 'academy', 'news', 'support'];
 
 export const BOTTOM_FIELD = [
   { key: 'myWork', href: '#/my', icon: 'clipboard-check', nav: 'myWork' },

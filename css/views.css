@@ -581,3 +581,16 @@ a.acad-row:hover { background: var(--surface-2, rgba(127,127,127,.1)); } .acad-r
   .dash-tier2 { display: grid; gap: var(--sp-2); }
 }
 @media (prefers-reduced-motion: reduce) { .phone-fold > .card-head::after { transition: none; } }
+
+/* Plant structure tree */
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.tree ul { margin-left: var(--sp-4); padding-left: var(--sp-2); border-left: 1px solid var(--border); }
+.tree-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); min-height: 44px; padding: 2px 0; }
+.tree-btn { flex: 0 0 auto; width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; background: none; border: 0; color: var(--text-2); cursor: pointer; border-radius: 8px; }
+.tree-btn svg { transition: transform var(--dur, .2s) var(--ease, ease); }
+.tree-btn[aria-expanded="true"] svg { transform: rotate(90deg); }
+.tree-btn:hover { background: var(--surface-2, rgba(127,127,127,.12)); }
+.tree-gap { cursor: default; }
+.tree-kind { font-size: .6875rem; }
+.tree-name { color: var(--text-2); }
+@media (prefers-reduced-motion: reduce) { .tree-btn svg { transition: none; } }

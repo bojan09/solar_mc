@@ -17,6 +17,7 @@ function meta(app, p, src) {
   const c = H.countByKind(repo, src.id);
   if (p.kind === 'site') return html`<span class="muted small">${t('tree.blocks', { n: i18n.num(c.block) })} · ${t('tree.inverters', { n: i18n.num(c.inverter) })}</span>`;
   if (p.kind === 'block') return html`<span class="muted small">${t('tree.inverters', { n: i18n.num(c.inverter) })}${c.module ? html` · ${t('tree.panels', { n: i18n.num(c.module) })}` : ''}</span>`;
+  if (p.kind === 'inverter' && !c.module) return html`<span class="muted small">${t('tree.notTracked')}</span>`;
   return c.module ? html`<span class="muted small">${t('tree.panels', { n: i18n.num(c.module) })}</span>` : '';
 }
 

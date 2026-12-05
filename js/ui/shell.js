@@ -15,6 +15,10 @@ import { toast, formDialog, confirmDialog } from './overlay.js';
 import { prefs } from './prefs.js';
 import { bell } from './components/bell.js';
 
+// Sidebar groups fold: the everyday ones start open, the rest on demand; the group of the current page is always open.
+const NAV_DEFAULT_OPEN = ['overview', 'assets', 'maintenance', 'field'];
+const navOpen = (g) => { const saved = prefs.get('navOpen'); return saved && g in saved ? !!saved[g] : NAV_DEFAULT_OPEN.includes(g); };
+
 export function startShell(app) {
   const compiled = compile(ROUTES);
   const root = document.getElementById('app');
@@ -93,6 +97,9 @@ export function startShell(app) {
     }
     // keep the tab strip where it was and make sure the active tab is visible
     main.querySelectorAll('.tabs').forEach((strip, i) => { if (samePage && i === 0) strip.scrollLeft = tabsLeft; const a = strip.querySelector('[aria-current="page"]'); if (a && (a.offsetLeft < strip.scrollLeft || a.offsetLeft + a.offsetWidth > strip.scrollLeft + strip.clientWidth)) strip.scrollLeft = a.offsetLeft - 16; });
+    const act = root.querySelector('.nav-item[aria-current="page"]');
+    const grp = act?.closest('.nav-items');
+    if (grp?.hidden) { grp.hidden = false; grp.parentElement.querySelector('.nav-group-label')?.setAttribute('aria-expanded', 'true'); }
     closeNav();
     const ms = performance.now() - t0;
     app.metrics.render.push(ms); if (app.metrics.render.length > 300) app.metrics.render.shift();
@@ -102,6 +109,12 @@ export function startShell(app) {
   app.renderShell = renderShell;
 
   const actions = {
+    navGroup(_, el) {
+      const g = el.dataset.group, open = el.getAttribute('aria-expanded') !== 'true';
+      el.setAttribute('aria-expanded', String(open));
+      el.parentElement.querySelector('.nav-items').hidden = !open;
+      prefs.set('navOpen', { ...(prefs.get('navOpen') || {}), [g]: open });
+    },
     skip: () => document.getElementById('main').focus(),
     openNav: () => root.querySelector('.app').setAttribute('data-nav-open', 'true'),
     closeNav,
@@ -256,8 +269,8 @@ function shellHtml(app) {
   <button class="skip-link" type="button" data-action="skip">${t('nav.skip')}</button>
   <aside class="sidebar" aria-label="${t('nav.main')}">
     <a class="brand" href="#/" aria-label="SolarOps — ${t('nav.dashboard')}">${icon('sun', 26, 'logo')}<span>SolarOps</span></a>
-    <nav>${(field ? fieldNav(app) : NAV.map((g) => ({ ...g, items: g.items.filter((it) => (!it.cap || app.can(it.cap)) && !it.fieldOnly) }))).filter((g) => g.items.length).map((g) => html`<div class="nav-group"><div class="nav-group-label">${t(`nav.group.${g.group}`)}</div>${g.items.map((it) =>
-      html`<a class="nav-item" href="${it.href}" data-nav="${it.key}">${icon(it.icon, 18)}<span>${t(`nav.${it.key}`)}</span></a>`)}</div>`)}</nav>
+    <nav>${(field ? fieldNav(app) : NAV.map((g) => ({ ...g, items: g.items.filter((it) => (!it.cap || app.can(it.cap)) && !it.fieldOnly) }))).filter((g) => g.items.length).map((g) => html`<div class="nav-group" data-group="${g.group}"><button class="nav-group-label" type="button" data-action="navGroup" data-group="${g.group}" aria-expanded="${navOpen(g.group)}">${t(`nav.group.${g.group}`)}${icon('chevron-right', 14)}</button><div class="nav-items" ${navOpen(g.group) ? '' : 'hidden'}>${g.items.map((it) =>
+      html`<a class="nav-item" href="${it.href}" data-nav="${it.key}">${icon(it.icon, 18)}<span>${t(`nav.${it.key}`)}</span></a>`)}</div></div>`)}</nav>
     <div class="sidebar-foot">SolarOps V4.0 · ${t('app.prototype')}</div>
   </aside>
   <div class="scrim" data-action="closeNav"></div>

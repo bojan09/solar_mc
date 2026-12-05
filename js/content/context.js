@@ -6,6 +6,7 @@ export const CONTEXT = {
   '/condition': ['v4-overview', 'owner-v4-condition'],
   '/warranty': ['v4-overview', 'equipment-unit'],
   '/workload': ['owner-v4-incidents', 'owner-maintenance'],
+  '/structure': ['plants', 'equipment-unit', 'owner-plants'],
   '/integrations': ['owner-v4-system', 'owner-v4-condition'],
   '/data-quality': ['owner-v4-system', 'owner-trouble'],
   '/system': ['owner-v4-system', 'owner-backup'],
