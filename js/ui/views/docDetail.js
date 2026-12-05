@@ -21,7 +21,9 @@ export function render(app, { id }, query = {}) {
   const o = ownerInfo(app, d.ownerType, d.ownerId);
   const canEdit = app.can('uploadDocs') && app.can(docCap(d.kind));
   const isImg = /^image\/(png|jpeg|webp)$/.test(d.mime);
-  const head = html`<nav class="crumbs" aria-label="${t('common.breadcrumb')}"><a href="#/documents">${t('docs.library')}</a>${icon('chevron-right', 12)}<span aria-current="page">${d.title}</span></nav>
+  // V5: opened from a site's Diagrams tab → the breadcrumb leads back to that site.
+  const fromSite = query?.from && repo.get('positions', query.from);
+  const head = html`<nav class="crumbs" aria-label="${t('common.breadcrumb')}">${fromSite ? html`<a href="#/sites/${fromSite.id}">${fromSite.name}</a>${icon('chevron-right', 12)}<a href="#/sites/${fromSite.id}?tab=diagrams">${t('conn.diagrams')}</a>` : html`<a href="#/documents">${t('docs.library')}</a>`}${icon('chevron-right', 12)}<span aria-current="page">${d.title}</span></nav>
   <div class="page-head"><div><h1>${d.title}</h1><div class="sub doc-sub">${pill(t(`docs.kinds.${d.kind}`), 'info')}${d.number ? html`<span class="mono">${d.number}</span>` : ''}${d.revision ? html`<span>${t('docs.rev', { rev: d.revision })}</span>` : ''}<span>v${d.version || 1}</span>${expiryBadge(app, d)}${lockBadge(app, d)}</div></div>
     <div class="page-actions">
       <button class="btn" type="button" data-action="docOpen" data-id="${d.id}">${icon(isDxfName(d.name) ? 'download' : 'eye', 16)}${t(isDxfName(d.name) ? 'docs.download' : 'docs.open')}</button>

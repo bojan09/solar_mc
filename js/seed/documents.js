@@ -1,3 +1,4 @@
+import { layoutDoc } from './layout.js';
 import { normaliseDoc } from '../domain/documents.js';
 // SYNTHETIC placeholder documents: a valid one-page PDF per file, so open/download works offline.
 // Standard PDF fonts have no Cyrillic, so the page text is transliterated.
@@ -50,6 +51,8 @@ export function addDocuments({ C, ORG_ID, today = new Date().toISOString().slice
       }
     });
   }
+  // V5: one layout drawing per site, generated from the recorded blocks and inverters, with a marker per inverter.
+  for (const site of C.positions.filter((p) => p.kind === 'site')) C.documents.push(normaliseDoc(layoutDoc(C.positions, site, ORG_ID, `${site.commissionedAt}T09:00:00Z`)));
   // Model manuals and datasheets (inverters).
   for (const m of C.models.filter((x) => x.type === 'inverter' || x.typeId === 'type_inverter')) {
     for (const [kind, label] of [['manual', 'Упатство за инсталација и одржување'], ['datasheet', 'Технички лист']]) {

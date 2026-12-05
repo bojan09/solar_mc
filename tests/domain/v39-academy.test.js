@@ -41,7 +41,7 @@ test('seed and migration v25: structure exists once, per organisation, idempoten
   const r = createRepo();
   r.put('meta', { id: 'schemaVersion', value: 24 });
   r.put('orgs', { id: 'o', settings: { roles: {} } });
-  assert.deepEqual(migrate(r), [25, 26, 27, 28, 29]);
+  assert.deepEqual(migrate(r), [25, 26, 27, 28, 29, 30]);
   assert.equal(r.all('lrnPaths').length, 3);
   assert.deepEqual(migrate(r), []);
 });

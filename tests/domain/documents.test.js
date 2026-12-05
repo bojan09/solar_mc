@@ -42,7 +42,7 @@ test('seed: three placeholder PDFs per site, each a valid PDF', async () => {
   const f = await fixture();
   const sites = f.repo.all('positions').filter((p) => p.kind === 'site');
   for (const s of sites) {
-    const docs = docsOf(f.repo, 'position', s.id);
+    const docs = docsOf(f.repo, 'position', s.id).filter((d) => d.mime === 'application/pdf');
     assert.equal(docs.length, 3, s.code);
     for (const x of docs) assert.match(atob(x.dataUrl.split(',')[1]), /^%PDF-1\.4[\s\S]*%%EOF\n$/);
   }

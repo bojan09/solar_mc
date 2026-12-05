@@ -1,3 +1,4 @@
+import { relationsCard } from '../components/relations.js';
 import { conditionPanel, latestRatingBadge } from './faultCommon.js';
 import { html } from '../html.js';
 import { icon } from '../icons.js';
@@ -94,8 +95,8 @@ function overview(app, p, eq, m) {
   }
   add(t('common.notes'), p.notes || '—');
   const unitCard = card({ title: t('profile.installedUnit'), icon: 'cpu', body: unit });
-  if (p.kind === 'device') return html`<div class="grid-2">${unitCard}${eq ? specsCard(app, m, eq) : card({ title: t('catalog.specs'), icon: 'sliders', body: html`<p class="muted">${t('profile.noUnit')}</p>` })}</div>`;
-  return html`<div class="grid-2">${unitCard}${card({ title: t('profile.specs'), icon: 'zap', body: html`<dl class="dl">${specs}</dl>` })}</div>${eq ? specsCard(app, m, eq) : ''}`;
+  if (p.kind === 'device') return html`${relationsCard(app, p.id)}<div class="grid-2">${unitCard}${eq ? specsCard(app, m, eq) : card({ title: t('catalog.specs'), icon: 'sliders', body: html`<p class="muted">${t('profile.noUnit')}</p>` })}</div>`;
+  return html`<div class="grid-2">${unitCard}${card({ title: t('profile.specs'), icon: 'zap', body: html`<dl class="dl">${specs}</dl>` })}</div>${relationsCard(app, p.id)}${eq ? specsCard(app, m, eq) : ''}`;
 }
 
 function contents(app, p, kids) {

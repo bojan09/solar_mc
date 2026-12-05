@@ -1,3 +1,4 @@
+import { relationsCard } from '../components/relations.js';
 import { costCard } from './costs.js';
 import { conditionPanel, latestRatingBadge } from './faultCommon.js';
 import { html } from '../html.js';
@@ -60,7 +61,7 @@ export function render(app, { id }, query) {
   if (tab === 'history') return html`${head}${card({ title: t('common.history'), icon: 'activity', body: auditTimeline(app, repo.all('audit').filter((a) => a.entityId === e.id).sort(byAtDesc)) })}`;
   const ins = repo.all('installations').filter((i) => i.equipmentId === e.id);
   const link = (uid) => { const u = uid && repo.get('equipment', uid); return u ? html`<a class="mono" href="#/units/${u.id}">${u.serial}</a>` : '—'; };
-  return html`${head}<div class="grid-2">
+  return html`${head}${pos ? relationsCard(app, pos.id) : ''}<div class="grid-2">
     ${card({ title: t('common.details'), icon: 'cpu', body: html`<dl class="dl">
       <dt>${t('common.manufacturer')}</dt><dd>${m.manufacturer}</dd>
       <dt>${t('common.model')}</dt><dd>${m.model}</dd>

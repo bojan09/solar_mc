@@ -1,3 +1,4 @@
+import { layoutDoc } from '../seed/layout.js';
 import { normaliseTemplates, faultsFromInspections } from '../seed/faults.js';
 import { centralWarehouseRecord } from '../seed/warehouses.js';
 import { normalisePlans } from '../seed/plans.js';
@@ -250,6 +251,13 @@ MIGRATIONS.push({ version: 29, name: 'parts compatibility: existing model links 
   for (const part of repo.all('parts')) for (const modelId of part.compatibleModelIds || []) {
     const id = `pc_${part.id}_${modelId}`;
     if (!repo.get('partCompat', id) && repo.get('models', modelId)) repo.put('partCompat', { id, orgId: part.orgId, partId: part.id, modelId, status: 'unverified', source: '', note: 'Existing link; not yet confirmed from a source', decidedBy: 'system', decidedAt: '2026-12-05T00:00:00Z', history: [] });
+  }
+} });
+MIGRATIONS.push({ version: 30, name: 'V5: site layout drawings generated from the recorded structure', up(repo) {
+  const positions = repo.all('positions');
+  for (const site of positions.filter((p) => p.kind === 'site')) {
+    const d = layoutDoc(positions, site, site.orgId, new Date().toISOString());
+    if (!repo.get('documents', d.id)) repo.put('documents', normaliseDoc(d));
   }
 } });
 export const SCHEMA_VERSION = MIGRATIONS.at(-1).version;

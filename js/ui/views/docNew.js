@@ -33,7 +33,7 @@ export function render(app, _, query) {
       <optgroup label="${t('docs.owners.plan')}">${repo.all('pmTemplates').map((p) => html`<option value="plan:${p.id}">${p.name}</option>`)}</optgroup></select>
       <small class="muted">${t('docs.ownerHelp')}</small></div>`;
   const back = query.back ? decodeURIComponent(query.back) : '#/documents';
-  const def = kinds.includes('manual') ? 'manual' : kinds[0];
+  const def = kinds.includes(query.kind) ? query.kind : kinds.includes('manual') ? 'manual' : kinds[0];
   return html`<nav class="crumbs" aria-label="${t('common.breadcrumb')}"><a href="#/documents">${t('docs.library')}</a>${icon('chevron-right', 12)}<span aria-current="page">${t('docs.newTitle')}</span></nav>
   <div class="page-head"><div><h1>${t('docs.newTitle')}</h1><div class="sub">${t('docs.help')}</div></div></div>
   <form class="card stack" id="doc-new" data-submit="docCreate" data-back="${back}">

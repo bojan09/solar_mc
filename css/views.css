@@ -654,3 +654,5 @@ a.acad-row:hover { background: var(--surface-2, rgba(127,127,127,.1)); } .acad-r
 .dash-grid .attn { min-height: 44px; padding-top: 6px; padding-bottom: 6px; }
 
 @media (max-width: 767px) { .phone-fold > .card-head { flex-wrap: nowrap; } .phone-fold > .card-head h2 { flex: 1; min-width: 0; } }
+.rel-path { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.rel-dl dd { margin-bottom: var(--sp-1); }

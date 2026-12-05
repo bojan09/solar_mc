@@ -1,3 +1,5 @@
+import { structureTree } from '../components/structureTree.js';
+import { siteDiagrams } from './siteDiagrams.js';
 import { donut, barChart } from '../components/charts.js';
 import { faultDistribution, maintenanceHistory } from '../../domain/reliability.js';
 import { presetRange } from '../../domain/costs.js';
@@ -23,11 +25,13 @@ export function render(app, { id }, query) {
   const { repo, t } = app;
   const s = repo.get('positions', id);
   if (!s || s.kind !== 'site') return notFound(app);
-  const tabs = [['overview', t('common.overview')], ['blocks', t('dash.blocks')], ['inverters', t('dash.inverters')], ['topology', t('topo.tab')], ['pm', t('pm.tab')], ['inspections', t('nav.inspections')], ['documents', t('docs.title')], ['qr', t('qr.title')], ['history', t('common.history')]];
+  const tabs = [['overview', t('common.overview')], ['structure', t('tree.title')], ['diagrams', t('conn.diagrams')], ['blocks', t('dash.blocks')], ['inverters', t('dash.inverters')], ['topology', t('topo.tab')], ['pm', t('pm.tab')], ['inspections', t('nav.inspections')], ['documents', t('docs.title')], ['qr', t('qr.title')], ['history', t('common.history')]];
   const tab = tabs.some(([k]) => k === query.tab) ? query.tab : 'overview';
   const head = html`${crumbs(app, s)}<div class="page-head"><div><h1>${s.name}</h1><div class="sub"><span class="mono">${s.code}</span>${plantStatusBadge(app, s.status || 'operational')}${icon('map-pin', 14)}<span>${s.city}</span></div></div><div class="page-actions">${qrButton(app, `#/sites/${s.id}`)}${editButton(app, s.id)}</div></div>${tabsNav(tabs, tab, `#/sites/${s.id}`)}`;
   let body;
   if (tab === 'blocks') body = blocksTable(app, s.id);
+  else if (tab === 'structure') body = card({ title: t('tree.title'), icon: 'layers', body: html`<p class="muted small">${t('tree.sub')}</p>${structureTree(app, s.id)}` });
+  else if (tab === 'diagrams') body = siteDiagrams(app, s);
   else if (tab === 'inverters') body = invertersTable(app, s.id, `site-inv-${s.id}`);
   else if (tab === 'documents') body = documentsPanel(app, 'position', s.id);
   else if (tab === 'pm') body = pmPanel(app, s.id);
