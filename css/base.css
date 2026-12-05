@@ -18,3 +18,4 @@ button { cursor: pointer; touch-action: manipulation; }
 svg.i { flex: none; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0s !important; transition-duration: 0s !important; } }
 h1.mono { font-size: var(--fs-2xl); }
+[hidden] { display: none !important; }
