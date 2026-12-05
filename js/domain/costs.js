@@ -44,7 +44,8 @@ export function costRows(repo) {
 // filters: {site, eq (asset code or id), from, to (inclusive dates), type, tech, status}
 export function applyFilters(repo, rows, f = {}) {
   const eq = f.eq ? repo.all('equipment').find((e) => e.id === f.eq || e.assetCode === f.eq)?.id || '__none__' : null;
-  return rows.filter((r) => (!f.site || r.siteId === f.site) && (!eq || r.equipmentId === eq) && (!f.from || r.date >= f.from) && (!f.to || r.date <= f.to)
+  const catOf = (id) => { const e = id && repo.get('equipment', id); return e ? repo.get('equipmentTypes', repo.get('models', e.modelId)?.typeId)?.category || 'other' : null; };
+  return rows.filter((r) => (!f.site || r.siteId === f.site) && (!eq || r.equipmentId === eq) && (!f.cat || catOf(r.equipmentId) === f.cat) && (!f.from || r.date >= f.from) && (!f.to || r.date <= f.to)
     && (!f.type || r.type === f.type) && (!f.tech || r.assigneeId === f.tech) && (!f.status || r.status === f.status));
 }
 
@@ -118,7 +119,25 @@ export function filtersFromQuery(q, today) {
   const custom = q.from || q.to;
   const range = RANGES.includes(q.range) ? q.range : 'last12';
   const r = custom ? { from: q.from || '', to: q.to || '' } : presetRange(range, today);
-  return { site: q.site || '', eq: q.eq || '', type: q.type || '', tech: q.tech || '', status: q.status || '', from: r.from, to: r.to, range: custom ? 'custom' : range };
+  return { site: q.site || '', eq: q.eq || '', cat: q.cat || '', type: q.type || '', tech: q.tech || '', status: q.status || '', from: r.from, to: r.to, range: custom ? 'custom' : range };
 }
 
 export const costOf = (repo, filter) => totals(applyFilters(repo, costRows(repo), filter));
+
+// V4.15 comparison with the period just before (same length). Only for periods with a start date. Every figure is a sum of recorded
+// cost lines; nothing is estimated here.
+export function comparison(repo, f, today) {
+  if (!f.from) return null;
+  const to = f.to || today;
+  const days = Math.round((Date.parse(to) - Date.parse(f.from)) / 86400000) + 1;
+  const prevTo = new Date(Date.parse(f.from) - 86400000).toISOString().slice(0, 10);
+  const prevFrom = new Date(Date.parse(f.from) - days * 86400000).toISOString().slice(0, 10);
+  const all = costRows(repo);
+  const cur = applyFilters(repo, all, { ...f, from: f.from, to });
+  const prev = applyFilters(repo, all, { ...f, from: prevFrom, to: prevTo });
+  const split = (rows) => ({ preventive: totals(rows.filter((r) => r.type === 'preventive')).net, corrective: totals(rows.filter((r) => r.type === 'corrective')).net, other: totals(rows.filter((r) => r.type !== 'preventive' && r.type !== 'corrective')).net });
+  const pct = (a, b) => (b ? Math.round(((a - b) / Math.abs(b)) * 1000) / 10 : null);
+  const c = totals(cur), p = totals(prev);
+  return { range: { from: f.from, to, prevFrom, prevTo, days }, current: c, previous: p, split: { current: split(cur), previous: split(prev) },
+    delta: Object.fromEntries(['labour', 'part', 'external', 'replacement', 'credit', 'net'].map((k) => [k, { abs: c[k] - p[k], pct: pct(c[k], p[k]) }])) };
+}

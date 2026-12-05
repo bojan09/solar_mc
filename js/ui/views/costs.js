@@ -5,7 +5,8 @@ import { barChart } from '../components/charts.js';
 import { deliverCsv } from '../exportFile.js';
 import { userName } from './common.js';
 import { WO_STATUSES, WO_TYPES } from '../../domain/workorders.js';
-import { costRows, applyFilters, totals, groupBy, labourByUser, monthly, filtersFromQuery, GROUPS, RANGES } from '../../domain/costs.js';
+import { downtimeReport } from '../../domain/incidents.js';
+import { comparison, costRows, applyFilters, totals, groupBy, labourByUser, monthly, filtersFromQuery, GROUPS, RANGES } from '../../domain/costs.js';
 
 export const title = (app) => app.t('costs.title');
 
@@ -47,6 +48,7 @@ export function render(app, _p, q = {}) {
     <div class="field"><label for="cf-to">${t('costs.to')}</label><input class="input" type="date" id="cf-to" data-change="costFilter" data-k="to" value="${f.to}"></div>
     ${select('cf-site', 'site', t('costs.plant'), f.site, [['', t('costs.allPlants')], ...sites.map((s) => [s.id, s.name])])}
     ${select('cf-eq', 'eq', t('costs.equipment'), f.eq, [['', t('costs.allEquipment')], ...assets.map((e) => [e.assetCode, `${e.assetCode} · ${e.serial}`])])}
+    ${select('cf-cat', 'cat', t('ov.category'), f.cat, [['', t('rel.all')], ...[...new Set(repo.all('equipmentTypes').map((x) => x.category))].filter(Boolean).sort().map((c) => [c, t(`catalog.categories.${c}`)])])}
     ${select('cf-type', 'type', t('costs.type'), f.type, [['', t('costs.allTypes')], ...WO_TYPES.map((x) => [x, t(`wo.types.${x}`)])])}
     ${select('cf-tech', 'tech', t('costs.technician'), f.tech, [['', t('costs.allTechs')], ...techs.map((u) => [u.id, u.name])])}
     ${select('cf-status', 'status', t('costs.status'), f.status, [['', t('costs.allStatuses')], ...WO_STATUSES.map((x) => [x, t(`wo.status.${x}`)])])}
@@ -73,10 +75,20 @@ export function render(app, _p, q = {}) {
     : html`<div class="empty-state">${t('costs.noData')}</div>`;
   const labour = by === 'tech' ? labourByUser(rows) : [];
   const labourCard = labour.length ? card({ title: t('costs.labourBy'), icon: 'clock', flush: true, body: html`<div class="table-wrap"><table class="dt"><thead><tr><th>${t('costs.by.tech')}</th><th class="num">${t('costs.wos')}</th><th class="num">${t('costs.hoursCol')}</th><th class="num">${t('costs.kinds.labour')}</th></tr></thead><tbody>${labour.map((x) => html`<tr><td>${x.key ? userName(app, x.key) : t('costs.none')}</td><td class="num">${i18n.num(x.wos)}</td><td class="num">${i18n.num(Math.round(x.hours * 10) / 10)}</td><td class="num">${m(x.amount)}</td></tr>`)}</tbody></table></div>` }) : '';
+  const cmp = comparison(repo, f, app.clock.todayIso());
+  const dt = downtimeReport(repo, { from: f.from, to: f.to, siteId: f.site, nowIso: app.clock.nowIso() });
+  const dtH = Math.round((dt.plantMinutes + dt.equipmentMinutes) / 6) / 10;
+  const dl = (k) => { const d = cmp.delta[k]; return html`<td class="num">${d.abs ? `${d.abs > 0 ? '+' : ''}${m(d.abs)}` : '—'}</td><td class="num">${d.pct === null ? '—' : `${d.pct > 0 ? '+' : ''}${i18n.num(d.pct, 1)}%`}</td>`; };
+  const cmpCard = cmp ? card({ title: t('fin.compare'), icon: 'activity', flush: true, body: html`<div class="table-wrap"><table class="dt" data-compare><thead><tr><th></th><th class="num">${i18n.date(cmp.range.from)} – ${i18n.date(cmp.range.to)}</th><th class="num">${i18n.date(cmp.range.prevFrom)} – ${i18n.date(cmp.range.prevTo)}</th><th class="num">${t('fin.change')}</th><th class="num">%</th></tr></thead><tbody>
+    ${['labour', 'part', 'external', 'replacement', 'credit', 'net'].map((k) => html`<tr data-row="${k}"><td>${k === 'credit' ? t('fin.warrantyCredit') : k === 'net' ? t('costs.net') : t(`costs.kinds.${k}`)}</td><td class="num">${m(cmp.current[k])}</td><td class="num">${m(cmp.previous[k])}</td>${dl(k)}</tr>`)}
+    <tr data-row="prev"><td>${t('fin.preventive')}</td><td class="num">${m(cmp.split.current.preventive)}</td><td class="num">${m(cmp.split.previous.preventive)}</td><td></td><td></td></tr>
+    <tr data-row="corr"><td>${t('fin.corrective')}</td><td class="num">${m(cmp.split.current.corrective)}</td><td class="num">${m(cmp.split.previous.corrective)}</td><td></td><td></td></tr></tbody></table></div>` }) : html`<p class="muted small">${t('fin.noCompare')}</p>`;
+  const dtCard = html`<p class="muted small" data-downtime>${icon('clock', 14)} ${t('fin.downtime', { h: i18n.num(dtH, 1) })} <a href="#/incidents?tab=downtime">${t('inc.downtime')}</a></p>`;
+  const method = html`<details class="fin-method"><summary>${t('fin.methodTitle')}</summary><ul><li>${t('fin.m1')}</li><li>${t('fin.m2')}</li><li>${t('fin.m3')}</li><li>${t('fin.m4')}</li></ul></details>`;
   return html`<div class="page-head"><div><h1>${t('costs.title')}</h1><div class="sub">${f.from || f.to ? `${f.from ? i18n.date(f.from) : '…'} – ${f.to ? i18n.date(f.to) : '…'}` : t('costs.ranges.all')} · ${t('costs.note')}</div></div>
     <div class="page-actions">${app.can('exportData') ? html`<button class="btn" type="button" data-action="costCsv" data-mode="group">${icon('download', 16)}${t('costs.csvGroup')}</button><button class="btn" type="button" data-action="costCsv" data-mode="lines">${icon('download', 16)}${t('costs.csvLines')}</button>` : ''}</div></div>
-  ${filters}${kpis}
-  ${card({ title: t('costs.breakdown'), icon: 'layers', flush: true, body: html`<div class="cost-tabs">${tabs}</div>${table}` })}${labourCard}`;
+  ${filters}${kpis}${cmpCard}${dtCard}
+  ${card({ title: t('costs.breakdown'), icon: 'layers', flush: true, body: html`<div class="cost-tabs">${tabs}</div>${table}` })}${labourCard}${method}`;
 }
 
 const REVERSE = { site: 'site', equipment: 'eq', type: 'type', tech: 'tech' };
