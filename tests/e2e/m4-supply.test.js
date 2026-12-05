@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startServer } from '../../tools/serve.mjs';
-import { prepareContext, signIn, switchUser } from './helpers.js';
+import { prepareContext, signIn, switchUser, act } from './helpers.js';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -96,7 +96,7 @@ test('low stock: inventory filter, one-click draft POs, no duplicates; adjust wr
 
   await go(page, '#/parts/part_flt_air_01', '#ledger');
   const before = await qty(page, 'part_flt_air_01');
-  await page.click('button[data-action="adjust"]');
+  await act(page, 'button[data-action="adjust"]');
   await page.fill('#f-delta', '-2');
   await page.fill('#f-reason', 'Damaged in storage');
   await submitDialog(page);

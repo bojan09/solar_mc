@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startServer } from '../../tools/serve.mjs';
-import { prepareContext, signIn, switchUser, navTo } from './helpers.js';
+import { prepareContext, signIn, switchUser, navTo, act } from './helpers.js';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -49,7 +49,7 @@ test('drill down to an inverter, change status, see it audited and persisted', a
   const { page, ctx, errors } = await open();
   await navTo(page, '#/sites');
   await page.click('a.mono:text-is("SK01")');
-  await page.click('.tabs a:text-is("Blocks")');
+  await act(page, '.tabs a:text-is("Blocks")');
   await page.click('a.mono:text-is("SK01-A")');
   await page.click('a.mono:text-is("SK01-A-INV01")');
   await page.click('button:has-text("Change status")');
@@ -59,7 +59,7 @@ test('drill down to an inverter, change status, see it audited and persisted', a
   await page.click('dialog button[type="submit"]');
   await page.waitForSelector('.toast:has-text("Status updated")');
   assert.ok((await page.textContent('.page-head .sub')).includes(chosen));
-  await page.click('.tabs a:text-is("History")');
+  await act(page, '.tabs a:text-is("History")');
   assert.ok((await page.textContent('.timeline')).includes('E2E check: fan noise'));
   await page.reload();
   await page.waitForSelector('.page-head');

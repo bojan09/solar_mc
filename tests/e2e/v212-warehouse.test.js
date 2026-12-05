@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { startServer } from '../../tools/serve.mjs';
-import { prepareContext, signIn } from './helpers.js';
+import { prepareContext, signIn, act } from './helpers.js';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -40,7 +40,7 @@ test('transfer to the SK01 store, issue on an SK01 WO from the store, return one
   assert.ok(await page.isVisible('h2:has-text("Stock by warehouse")'));
   assert.ok(await page.isVisible('a:has-text("Huawei SUN2000-100KTL-M2")'), 'compatible model listed');
   const sk0 = await qty(page, FAN, 'wh_sk01');
-  await page.click('button[data-action="transfer"]');
+  await act(page, 'button[data-action="transfer"]');
   await page.selectOption('#f-fromId', 'wh_main');
   await page.selectOption('#f-toId', 'wh_sk01');
   await page.fill('#f-qty', '1');

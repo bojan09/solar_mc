@@ -320,6 +320,7 @@ function shellHtml(app) {
           <hr>
           <button class="mi" type="button" data-action="tourHere">${icon('play', 16)}${t('tour.thisPage')}</button>
           <a class="mi" href="#/kb">${icon('book-open', 16)}${t('kb.helpTitle')}</a>
+          <a class="mi" href="#/academy">${icon('graduation-cap', 16)}${t('nav.academy')}</a>
           <a class="mi" href="#/news">${icon('megaphone', 16)}${t('news.title')}</a>
           <a class="mi" href="#/support">${icon('send', 16)}${t('sup.title')}</a>
           <a class="mi" href="#/tours">${icon('compass', 16)}${t('tour.all')}</a>

@@ -29,13 +29,13 @@ test('block > inverter > panel can be opened step by step; sidebar groups fold a
   await page.waitForSelector('.tree-module');
   assert.ok((await page.locator('.tree-module').count()) >= 1, 'panels are listed');
   // sidebar: a closed group opens on demand and the choice is remembered
-  const grp = page.locator('.nav-group[data-group="supply"]');
-  assert.equal(await grp.locator('.nav-items').isHidden(), true, 'supply starts folded');
+  const grp = page.locator('.nav-group[data-group="stock"]');
+  assert.equal(await grp.locator('.nav-items').isHidden(), true, 'stock starts folded');
   await grp.locator('.nav-group-label').click();
   assert.equal(await grp.locator('.nav-items').isVisible(), true);
   await page.goto(`${base}#/work-orders`);
-  await page.waitForSelector('.nav-group[data-group="maintenance"] .nav-items');
-  assert.equal(await page.locator('.nav-group[data-group="supply"] .nav-items').isVisible(), true, 'remembered');
+  await page.waitForSelector('.nav-group[data-group="maintenanceArea"] .nav-items');
+  assert.equal(await page.locator('.nav-group[data-group="stock"] .nav-items').isVisible(), true, 'remembered');
   // the group of the current page opens by itself
   await page.goto(`${base}#/costs`);
   await page.waitForSelector('.nav-item[data-nav="costs"]', { state: 'visible' });

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startServer } from '../../tools/serve.mjs';
-import { prepareContext, signIn, switchUser } from './helpers.js';
+import { prepareContext, signIn, switchUser, act } from './helpers.js';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -132,7 +132,7 @@ test('scenarios 1–3 and 7: report → assign → permit → diagnose → parts
   assert.ok((await page.textContent('.page-head .sub')).includes('Operational'));
   await page.click('dd a.mono');
   await page.waitForSelector('h1.mono');
-  await page.click('.tabs a:text-is("Lifecycle")');
+  await act(page, '.tabs a:text-is("Lifecycle")');
   await page.waitForSelector(`.timeline :text("${number}")`);
   assert.deepEqual(errors, []);
   await ctx.close();
@@ -145,7 +145,7 @@ test('scenarios 4–5: employee requests replacement, admin approves, histories 
 
   await asUser(page, 'usr_e2', 'Горан Николовски');
   await go(page, `#/positions/${inv.id}`);
-  await page.click('button[data-action="replace"]');
+  await act(page, 'button[data-action="replace"]');
   await page.waitForSelector('dialog[open] .warn-note');
   await page.fill('#f-serial', 'HV21E2E000001');
   await page.fill('#f-reason', 'Power stage failure confirmed');
@@ -186,7 +186,7 @@ test('fault rule "ask": marking Not working offers a prefilled work order', asyn
   const { page, ctx } = await open();
   const inv = await pickInverter(page);
   await go(page, `#/positions/${inv.id}`);
-  await page.click('button[data-action="changeStatus"]');
+  await act(page, 'button[data-action="changeStatus"]');
   await page.selectOption('#f-status', 'not_working');
   await page.fill('#f-reason', 'Offline since morning');
   await submitDialog(page);

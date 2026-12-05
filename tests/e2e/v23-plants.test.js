@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startServer } from '../../tools/serve.mjs';
-import { prepareContext, signIn, switchUser } from './helpers.js';
+import { prepareContext, signIn, switchUser, act } from './helpers.js';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -67,7 +67,7 @@ test('register a new plant with validation, then edit its status', async () => {
   await page.waitForSelector('h1:text-is("Скопје – Визбегово")');
   assert.match(await page.textContent('.page-head .sub'), /SK02.*Commissioning/s);
   assert.match(await page.textContent('.kpi:has-text("AC capacity")'), /0 kW/);
-  await page.click('button[data-action="edit"]');
+  await act(page, 'button[data-action="edit"]');
   await page.selectOption('#f-status', 'operational');
   await page.fill('#f-exportLimitKw', '900');
   await submitDialog(page);

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startServer } from '../../tools/serve.mjs';
-import { prepareContext, signIn, navTo } from './helpers.js';
+import { prepareContext, signIn, navTo, act } from './helpers.js';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -77,7 +77,7 @@ test('QR landing and old position links open the station profile', async () => {
 test('owner registers a station, then moves inverters to it', async () => {
   const { page, ctx, errors } = await open();
   await page.goto(`${base}#/stations`);
-  await page.click('button[data-action="newStation"]');
+  await act(page, 'button[data-action="newStation"]');
   const sk = await ev(page, () => window.__app.repo.all('positions').find((p) => p.code === 'SK01').id);
   await page.selectOption('#f-parentId', sk);
   await page.fill('#f-name', 'Станица 2');

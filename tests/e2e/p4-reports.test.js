@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startServer } from '../../tools/serve.mjs';
-import { prepareContext, signIn } from './helpers.js';
+import { prepareContext, signIn, act } from './helpers.js';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -49,7 +49,7 @@ test('owner: PDF profiles from the station, unit, work order and inspection page
   for (const [hash, selector] of [[`#/stations/${ids.st}`, 'h1:has-text("SK01-TR1")'], [`#/units/${ids.unit}`, 'h1'], [`#/work-orders/${ids.wo}`, '.wo-head'], [`#/inspections/${ids.ins}`, 'h1']]) {
     await page.goto(`${base}${hash}`);
     await page.waitForSelector(selector);
-    const f = await download(page, () => page.click('button[data-action="pdfReport"]'));
+    const f = await download(page, () => act(page, 'button[data-action="pdfReport"]'));
     assert.ok(f.name.endsWith('.pdf'), f.name);
     assert.ok(isPdf(f.buf), `${hash} is a PDF`);
     assert.ok(f.buf.length > 20000 && pages(f.buf) >= 1);
@@ -88,7 +88,7 @@ test('PDF is its own permission: a technician with Excel export still cannot gen
   const st = await ev(o.page, () => window.__app.repo.all('positions').find((p) => p.code === 'SK01-TR1').id);
   await o.page.goto(`${base}#/stations/${st}`);
   await o.page.waitForSelector('h1:has-text("SK01-TR1")');
-  assert.equal(await o.page.isVisible('button[data-action="pdfReport"]'), false);
+  assert.equal(await o.page.locator('button[data-action="pdfReport"]').count(), 0);
   await o.page.goto(`${base}#/export`);
   await o.page.waitForSelector('button[data-action="exPdf"][disabled]');
   const r = await ev(o.page, () => window.__app.run('export.record', { format: 'pdf', generatedName: 'x.pdf', dataUrl: 'data:application/pdf;base64,AA==' }));

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startServer } from '../../tools/serve.mjs';
-import { prepareContext, signIn, navTo } from './helpers.js';
+import { prepareContext, signIn, navTo, act } from './helpers.js';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -87,7 +87,7 @@ test('technician on a phone: scan a station, report a fault with a photo, see it
     assert.ok(h >= 36, `${sel} tap target ${h}`);
   }
   assert.equal(await page.isVisible('button[data-action="replace"]'), false, 'equipment changes stay with the Owner');
-  await page.click('.page-actions a:has-text("Report fault")');
+  await act(page, '.page-actions a:has-text("Report fault")');
   await page.waitForSelector('#fault-form');
   await page.fill('#fr-title', 'Oil seep at the radiator');
   await page.check('input[name="severity"][value="minor"]');

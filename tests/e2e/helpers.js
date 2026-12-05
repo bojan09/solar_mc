@@ -44,6 +44,7 @@ export async function navTo(page, href) {
 
 // V5 detail template: secondary page actions sit in a "More actions" menu. Opens it when needed, then clicks.
 export async function act(page, selector) {
-  await page.evaluate((sel) => { const el = document.querySelector(sel); const d = el?.closest('details'); if (d && !d.open) d.open = true; }, selector);
-  await page.click(selector);
+  const loc = page.locator(selector).first();
+  await loc.evaluate((el) => { const d = el.closest('details'); if (d && !d.open) d.open = true; });
+  await loc.click();
 }

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startServer } from '../../tools/serve.mjs';
-import { prepareContext, signIn, switchUser } from './helpers.js';
+import { prepareContext, signIn, switchUser, act } from './helpers.js';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -82,7 +82,7 @@ test('catalogue: new type with a field, a model with that field required, then i
 test('unit corrections from the unit page; technicians cannot manage the catalogue', async () => {
   const { page, ctx } = await open();
   await go(page, '#/units/eq_dev_sk01_mtr1');
-  await page.click('button[data-action="editUnit"]');
+  await act(page, 'button[data-action="editUnit"]');
   await page.fill('#f-sp_calibrationDue', '2027-06-30');
   await submitDialog(page);
   await toast(page, 'Changes saved');

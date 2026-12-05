@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startServer } from '../../tools/serve.mjs';
-import { prepareContext, signIn, switchUser } from './helpers.js';
+import { prepareContext, signIn, switchUser, act } from './helpers.js';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -86,7 +86,7 @@ test('QR is one click away on sites, blocks, inverters and units', async () => {
   });
   for (const hash of [`#/sites/${ids.site}`, `#/blocks/${ids.block}`, `#/positions/${ids.inv}`, `#/units/${ids.unit}`]) {
     await go(page, hash);
-    await page.click('.page-actions a:has-text("QR code")');
+    await act(page, '.page-actions a:has-text("QR code")');
     await page.waitForSelector('.qr-panel svg');
     assert.ok(page.url().endsWith('?tab=qr'), hash);
   }
