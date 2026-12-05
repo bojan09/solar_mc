@@ -49,13 +49,17 @@ export function startShell(app) {
     renderMain();
   }
 
+  const main_tabsLeft = () => document.querySelector('#main .tabs')?.scrollLeft || 0;
+
   function renderMain() {
     const t0 = performance.now();
     if (!app.user || !document.getElementById('main') || document.querySelector('.login')) { renderShell(); return; }
     const m = matchRoute(compiled, location.hash);
     const key = JSON.stringify([m.route.path, m.params, m.query]);
     const sameRoute = current?.key === key;
-    current = { ...m, key, view: m.route.view };
+    const samePage = current?.m_path === m.route.path && JSON.stringify(current?.m_params) === JSON.stringify(m.params); // only tab/filter changed
+    const tabsLeft = samePage ? main_tabsLeft() : 0;
+    current = { ...m, key, view: m.route.view, m_path: m.route.path, m_params: m.params };
     const main = document.getElementById('main');
     const active = document.activeElement;
     const focusId = active && active.id && main.contains(active) ? active.id : null;
@@ -83,8 +87,10 @@ export function startShell(app) {
       if (sel && el.setSelectionRange) { try { el.setSelectionRange(sel[0], sel[1]); } catch { /* not a text input */ } }
     } else if (!sameRoute) {
       main.focus({ preventScroll: true });
-      window.scrollTo(0, 0);
+      if (!samePage) window.scrollTo(0, 0); // switching a tab or filter on the same page keeps the reader where they were
     }
+    // keep the tab strip where it was and make sure the active tab is visible
+    main.querySelectorAll('.tabs').forEach((strip, i) => { if (samePage && i === 0) strip.scrollLeft = tabsLeft; const a = strip.querySelector('[aria-current="page"]'); if (a && (a.offsetLeft < strip.scrollLeft || a.offsetLeft + a.offsetWidth > strip.scrollLeft + strip.clientWidth)) strip.scrollLeft = a.offsetLeft - 16; });
     closeNav();
     const ms = performance.now() - t0;
     app.metrics.render.push(ms); if (app.metrics.render.length > 300) app.metrics.render.shift();
