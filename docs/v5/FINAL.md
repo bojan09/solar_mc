@@ -28,7 +28,7 @@ V5 keeps the full V4 scope (no route removed, three roles, browser-only) and cha
 
 ## Verification
 - Unit/domain: 406 pass.
-- E2E: full suite run after each phase; results in the session report (see final message). Phase 6 build: 177/177.
+- E2E: full suite run after each phase. Final V5 build: 181/181 pass (phase 6 build: 177/177).
 - Layout audit: every route as Owner in Macedonian at 390, 768 and 1024 px — no page overflow or clipped labels after fixes.
 - Translation audit: en and mk key sets identical; no hardcoded English UI sentences found by scan.
 
