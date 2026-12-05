@@ -232,8 +232,10 @@ export const createWo = {
   },
 };
 
+// Scheduler pass: runs as the system at start-up and after plan changes; people cannot trigger it directly.
 export const evaluate = {
   cap: 'view',
+  validate: (ctx) => (ctx.actor.id === 'system' ? null : 'forbidden'),
   apply(ctx) {
     const { repo } = ctx;
     const plan = planPm(ctx, ctx.today);

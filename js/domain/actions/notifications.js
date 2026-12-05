@@ -67,6 +67,7 @@ export const rules = {
 // Daily housekeeping (system actor, idempotent): warranty-expiring alerts, and pruning of old read rows.
 export const sweep = {
   cap: 'view',
+  validate: (ctx) => (ctx.actor.id === 'system' ? null : 'forbidden'),
   apply(ctx) {
     const { repo, today } = ctx;
     const notify = [];
