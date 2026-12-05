@@ -14,7 +14,7 @@ export function labelTables(root) {
 export function foldCards(root, route) {
   if (!isPhone() || route !== '/') return;
   root.querySelectorAll('.card').forEach((card) => {
-    if (card.classList.contains('attn-card') || card.closest('.attn-card')) return;
+    if (card.classList.contains('attn-card') || card.closest('.attn-card') || card.querySelector('.kpi')) return; // key figures stay visible
     const head = card.querySelector(':scope > .card-head');
     if (!head) return;
     const key = head.querySelector('h2')?.textContent.trim() || '';
