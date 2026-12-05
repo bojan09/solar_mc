@@ -532,3 +532,5 @@ a.acad-row:hover { background: var(--surface-2, rgba(127,127,127,.1)); } .acad-r
 .cert-frame { border: 3px double var(--primary, #2f6fed); border-radius: 12px; padding: 28px 24px; text-align: center; margin-bottom: 16px; }
 .cert-frame h1 { margin: .2em 0; } .cert-name { font-size: 1.6rem; font-weight: 700; margin: .4em 0; }
 .cert-meta { display: flex; flex-wrap: wrap; gap: 8px 28px; justify-content: center; margin: 16px 0; } .cert-meta dt { color: var(--text-muted, #667); font-size: .8rem; } .cert-meta dd { margin: 0; font-weight: 600; }
+.learn-prog { display: flex; align-items: center; gap: 8px; min-width: 130px; } .learn-prog .onb-bar { flex: 1; }
+.learn-content { margin-top: var(--sp-4, 16px); }

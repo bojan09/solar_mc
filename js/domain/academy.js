@@ -71,8 +71,8 @@ export function lessonAccess(repo, user, lesson) {
 export const fmtMinutes = (n) => (n >= 60 ? `${Math.floor(n / 60)} h ${n % 60 ? `${n % 60} min` : ''}`.trim() : `${n} min`);
 
 // ---- V3.11 assessments and certificates ----
-export const quizAttemptsOf = (repo, userId, assessmentId) => repo.where('lrnQuizAttempts', (a) => a.userId === userId && a.assessmentId === assessmentId).sort((a, b) => b.takenAt.localeCompare(a.takenAt));
-export const certificatesOf = (repo, userId) => repo.where('lrnCertificates', (c) => c.userId === userId).sort((a, b) => b.issuedAt.localeCompare(a.issuedAt));
+export const quizAttemptsOf = (repo, userId, assessmentId) => repo.where('lrnQuizAttempts', (a) => a.userId === userId && a.assessmentId === assessmentId).sort((a, b) => b.takenAt.localeCompare(a.takenAt) || b.number - a.number);
+export const certificatesOf = (repo, userId) => repo.where('lrnCertificates', (c) => c.userId === userId).sort((a, b) => b.issuedAt.localeCompare(a.issuedAt) || b.number.localeCompare(a.number));
 export const activeCertificate = (repo, userId, pathId) => repo.where('lrnCertificates', (c) => c.userId === userId && c.pathId === pathId && !c.revokedAt)[0] || null;
 export const certNumber = (repo) => `CRT-${String(1 + Math.max(0, ...repo.all('lrnCertificates').map((c) => Number(String(c.number).replace(/\D/g, '')) || 0))).padStart(6, '0')}`;
 

@@ -2,6 +2,7 @@ import { html } from '../html.js';
 import { icon } from '../icons.js';
 import { card } from '../components/cards.js';
 import { pill } from '../components/badge.js';
+import { progressTab, learnActions } from './learningDashboard.js';
 import { certificatesOf, pathsFor, pathProgress, modulesOf, lessonsOf, moduleState, moduleLocked, lessonDone, assignmentsOf, allPaths, fmtMinutes, doneAt } from '../../domain/academy.js';
 import { localized, publishedRevision } from '../../domain/knowledge.js';
 import { exerciseById } from '../../training/exercises.js';
@@ -23,10 +24,12 @@ const KIND_ICON = { read: 'book-open', tour: 'play', exercise: 'wrench', quiz: '
 export function render(app, _p, q = {}) {
   const { t, repo, i18n } = app;
   const manage = app.can('manageKnowledge');
-  const tab = manage && q.tab === 'manage' ? 'manage' : 'mine';
-  const tabs = manage ? html`<nav class="tabs" aria-label="${t('acad.title')}"><a href="#/academy" ${tab === 'mine' ? 'aria-current="page"' : ''}>${t('acad.mine')}</a><a href="#/academy?tab=manage" ${tab === 'manage' ? 'aria-current="page"' : ''}>${t('acad.manage')}</a></nav>` : '';
-  const head = html`<div class="page-head"><div><h1>${t('acad.title')}</h1><div class="sub">${tab === 'manage' ? t('acad.manageSub') : t('acad.sub', { role: t(`role.${app.user.role}`) })}</div></div></div>${tabs}`;
-  return html`${head}${tab === 'manage' ? manageTab(app) : mine(app)}`;
+  const dash = app.can('viewEmployees');
+  const tab = manage && q.tab === 'manage' ? 'manage' : dash && q.tab === 'progress' ? 'progress' : 'mine';
+  const tabs = manage || dash ? html`<nav class="tabs" aria-label="${t('acad.title')}"><a href="#/academy" ${tab === 'mine' ? 'aria-current="page"' : ''}>${t('acad.mine')}</a>${dash ? html`<a href="#/academy?tab=progress" ${tab === 'progress' ? 'aria-current="page"' : ''}>${t('learn.tab')}</a>` : ''}${manage ? html`<a href="#/academy?tab=manage" ${tab === 'manage' ? 'aria-current="page"' : ''}>${t('acad.manage')}</a>` : ''}</nav>` : '';
+  const sub = tab === 'manage' ? t('acad.manageSub') : tab === 'progress' ? t('learn.sub') : t('acad.sub', { role: t(`role.${app.user.role}`) });
+  const head = html`<div class="page-head"><div><h1>${t('acad.title')}</h1><div class="sub">${sub}</div></div></div>${tabs}`;
+  return html`${head}${tab === 'manage' ? manageTab(app) : tab === 'progress' ? progressTab(app, q) : mine(app)}`;
 }
 
 function pathCard(app, { path, via }) {
@@ -98,6 +101,7 @@ function manageTab(app) {
 }
 
 export const actions = {
+  ...learnActions,
   acadAssign(app, form) {
     const fd = new FormData(form);
     const r = app.run('academy.assign', { userId: fd.get('userId'), pathId: fd.get('pathId'), dueDate: fd.get('dueDate') || undefined });
