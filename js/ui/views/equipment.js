@@ -76,12 +76,12 @@ function register(app) {
   const cols = [
     { key: 'assetCode', label: t('catalog.assetId'), render: (r) => html`<a class="mono" href="#/units/${r.id}">${r.assetCode || '—'}</a>` },
     { key: 'type', label: t('common.type') },
-    { key: 'model', label: t('common.model') },
+    { key: 'model', priority: 3, label: t('common.model') },
     { key: 'serial', label: t('common.serial'), render: (r) => html`<span class="mono">${r.serial}</span>` },
     { key: 'code', label: t('common.position'), render: (r) => (r.pos ? html`<a class="mono" href="${r.pos.kind === 'site' ? `#/sites/${r.pos.id}` : `#/positions/${r.pos.id}`}">${r.code}</a>` : html`<span class="muted">${t('profile.notInstalled')}</span>`) },
     { key: 'status', label: t('common.status'), text: (r) => statusInfo(app, r.status).label, render: (r) => statusBadge(app, r.status) },
-    { key: 'lifecycle', label: t('common.lifecycle'), text: (r) => t(`lifecycle.${r.lifecycle}`), render: (r) => pill(t(`lifecycle.${r.lifecycle}`), r.lifecycle === 'installed' ? 'ok' : 'neutral') },
-    { key: 'commissionedAt', label: t('catalog.commissioned'), searchable: false, render: (r) => html`<span class="nowrap">${i18n.date(r.commissionedAt)}</span>` },
+    { key: 'lifecycle', priority: 2, label: t('common.lifecycle'), text: (r) => t(`lifecycle.${r.lifecycle}`), render: (r) => pill(t(`lifecycle.${r.lifecycle}`), r.lifecycle === 'installed' ? 'ok' : 'neutral') },
+    { key: 'commissionedAt', priority: 3, label: t('catalog.commissioned'), searchable: false, render: (r) => html`<span class="nowrap">${i18n.date(r.commissionedAt)}</span>` },
     { key: 'warrantyEnd', label: t('common.warrantyUntil'), searchable: false, render: (r) => html`<span class="nowrap">${i18n.date(r.warrantyEnd)} ${r.ws === 'expiring' ? warrantyBadge(app, r.ws) : ''}</span>` },
   ];
   return html`<section class="card flush">${dataTable(app, { id: 'register', columns: cols, rows, toolbar, state: app.tableState('register', { sort: 'assetCode' }) })}</section>`;

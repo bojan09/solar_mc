@@ -20,11 +20,11 @@ export function render(app) {
   const cols = [
     { key: 'name', label: t('sup.name'), render: (r) => html`<a href="#/suppliers/${r.id}">${r.name}</a>` },
     { key: 'contact', label: t('sup.contact') },
-    { key: 'phone', label: t('sup.phone'), render: (r) => (r.phone ? html`<a href="tel:${r.phone.replace(/\s/g, '')}">${r.phone}</a>` : '—') },
-    { key: 'email', label: t('sup.email'), render: (r) => (r.email ? html`<a href="mailto:${r.email}">${r.email}</a>` : '—') },
+    { key: 'phone', priority: 3, label: t('sup.phone'), render: (r) => (r.phone ? html`<a href="tel:${r.phone.replace(/\s/g, '')}">${r.phone}</a>` : '—') },
+    { key: 'email', priority: 2, label: t('sup.email'), render: (r) => (r.email ? html`<a href="mailto:${r.email}">${r.email}</a>` : '—') },
     { key: 'parts', label: t('sup.parts'), num: true },
     { key: 'openPos', label: t('sup.openPos'), num: true },
-    { key: 'spend', label: t('sup.spend'), num: true, render: (r) => i18n.money(r.spend) },
+    { key: 'spend', priority: 2, label: t('sup.spend'), num: true, render: (r) => i18n.money(r.spend) },
   ];
   return html`<div class="page-head"><div><h1>${t('nav.suppliers')}</h1><div class="sub">${t('sup.sub')}</div></div>
     <div class="page-actions">${app.can('managePOs') ? html`<button class="btn btn-primary" type="button" data-action="newSupplier">${icon('plus', 16)}${t('sup.new')}</button>` : ''}</div></div>

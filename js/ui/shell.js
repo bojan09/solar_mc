@@ -1,4 +1,5 @@
 import { labelTables, foldCards, foldActions } from './phone.js';
+import { tabsLabels } from './components/tabs.js';
 import { html } from './html.js';
 import { icon } from './icons.js';
 import { compile, matchRoute, access } from './router.js';
@@ -83,6 +84,7 @@ export function startShell(app) {
     const active = document.activeElement;
     const focusId = active && active.id && main.contains(active) ? active.id : null;
     const sel = focusId && typeof active.selectionStart === 'number' ? [active.selectionStart, active.selectionEnd] : null;
+    tabsLabels.more = app.t('common.moreTabs');
     let out;
     try {
       out = access(m.route, app.user, (c) => app.can(c)) === 'forbidden' ? noAccess(app) : current.view.render(app, m.params, m.query);
@@ -223,8 +225,12 @@ export function startShell(app) {
   const find = (table, name) => current?.view.actions?.[name] || table[name] || app.extraActions?.[name];
 
   document.addEventListener('click', (e) => {
-    const row = e.target.closest('tr[data-href]');
-    if (row && root.contains(row) && !e.target.closest('a, button, input, select, textarea, label, summary') && !window.getSelection()?.toString()) { location.hash = row.dataset.href.replace(/^#/, ''); return; }
+    // V5 list template: a click anywhere on a table row opens its record (its data-href, else the row's first record link).
+    const row = e.target.closest('table.dt tbody tr');
+    if (row && root.contains(row) && !e.target.closest('a, button, input, select, textarea, label, summary, details') && !window.getSelection()?.toString()) {
+      const href = row.dataset.href || row.querySelector('td a[href^="#/"]')?.getAttribute('href');
+      if (href) { location.hash = href.replace(/^#/, ''); return; }
+    }
     const el = e.target.closest('[data-action]');
     if (!el || !root.contains(el)) {
       if (!e.target.closest('.menu')) closeMenus();

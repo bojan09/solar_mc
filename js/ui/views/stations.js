@@ -22,15 +22,15 @@ export function render(app, _p, q = {}) {
   const cols = [
     { key: 'code', label: t('common.code'), render: (r) => html`<a class="mono" href="#/stations/${r.id}">${r.code}</a>` },
     { key: 'name', label: t('stn.designation') },
-    { key: 'site', label: t('common.site') },
-    { key: 'block', label: t('kind.block') },
-    { key: 'model', label: t('common.model') },
-    { key: 'serial', label: t('common.serial'), render: (r) => html`<span class="mono">${r.serial}</span>` },
-    { key: 'kva', label: 'kVA', num: true, render: (r) => (r.kva ? i18n.num(r.kva) : '—') },
+    { key: 'site', priority: 2, label: t('common.site') },
+    { key: 'block', priority: 2, label: t('kind.block') },
+    { key: 'model', priority: 3, label: t('common.model') },
+    { key: 'serial', priority: 3, label: t('common.serial'), render: (r) => html`<span class="mono">${r.serial}</span>` },
+    { key: 'kva', priority: 3, label: 'kVA', num: true, render: (r) => (r.kva ? i18n.num(r.kva) : '—') },
     { key: 'status', label: t('common.status'), text: (r) => statusInfo(app, r.status).label, render: (r) => statusBadge(app, r.status) },
-    { key: 'inverters', label: t('stn.inverters'), num: true },
+    { key: 'inverters', priority: 3, label: t('stn.inverters'), num: true },
     { key: 'wos', label: t('stn.openWos'), num: true },
-    { key: 'faults', label: t('stn.openFaults'), num: true },
+    { key: 'faults', priority: 2, label: t('stn.openFaults'), num: true },
     { key: 'next', label: t('stn.nextMaintenance'), render: (r) => (r.next ? i18n.date(r.next) : '—') },
   ];
   const sel = (key, label, opts) => html`<div class="field"><label for="stf-${key}">${label}</label><select class="select" id="stf-${key}" data-change="stationFilter" data-k="${key}"><option value="">${t('stn.all')}</option>${opts.map(([v, text]) => html`<option value="${v}" ${v === (q[key] || '') ? 'selected' : ''}>${text}</option>`)}</select></div>`;

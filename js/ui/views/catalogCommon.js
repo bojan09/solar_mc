@@ -40,10 +40,10 @@ export async function unitEditDialog(app, equipmentId) {
   const v = await app.form({ title: `${t('common.edit')} · ${eq.assetCode || eq.serial}`, body: html`<p class="muted small">${t('catalog.unitEditHelp')}</p>`, fields: [
     { name: 'serial', label: t('common.serial'), required: true, value: eq.serial },
     { name: 'commissionedAt', label: t('catalog.commissioned'), type: 'date', value: eq.commissionedAt || '' },
-    { name: 'warrantyStart', label: t('warr.start'), type: 'date', value: eq.warrantyStart || '' },
+    { name: 'warrantyStart', label: t('warr.start'), type: 'date', value: eq.warrantyStart || '', advanced: true },
     { name: 'warrantyEnd', label: t('common.warrantyUntil'), type: 'date', value: eq.warrantyEnd || '' },
-    { name: 'warrantyProvider', label: t('warr.provider'), value: eq.warrantyProvider || '' },
-    { name: 'purchaseCost', label: t('common.purchaseCost'), type: 'number', value: eq.purchaseCost ?? '' },
+    { name: 'warrantyProvider', label: t('warr.provider'), value: eq.warrantyProvider || '', advanced: true },
+    { name: 'purchaseCost', label: t('common.purchaseCost'), type: 'number', value: eq.purchaseCost ?? '', advanced: true },
     ...(type ? specFields(app, type, 'unit', eq) : []),
   ] });
   if (!v) return;

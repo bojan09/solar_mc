@@ -144,3 +144,18 @@ tr.row-link-tr:hover td { background: var(--surface-2); }
 .form-more { margin-top: var(--sp-3); border-top: 1px solid var(--border); padding-top: var(--sp-2); }
 .form-more > summary { cursor: pointer; color: var(--primary); font-weight: 500; min-height: 40px; display: flex; align-items: center; }
 .dt td.num { white-space: nowrap; }
+.dt tbody tr:has(td a[href^="#/"]) { cursor: pointer; }
+.dt tbody tr:has(td a[href^="#/"]):hover td { background: var(--surface-2); }
+/* V5: sentence-case headers that may wrap to two lines instead of forcing sideways scrolling */
+.dt th { text-transform: none; letter-spacing: 0; font-size: var(--fs-xs); white-space: normal; min-width: 64px; }
+.dt thead th { background: var(--surface-2); }
+.tabs { overflow: visible; flex-wrap: nowrap; }
+@media (max-width: 767px) { .tabs { overflow-x: auto; } }
+.tabs-more { position: relative; flex: none; }
+.tabs-more > summary { list-style: none; cursor: pointer; padding: 10px var(--sp-4); color: var(--text-2); font-weight: 500; border-bottom: 2px solid transparent; white-space: nowrap; }
+.tabs-more > summary::-webkit-details-marker { display: none; }
+.tabs-more > summary::after { content: " ▾"; font-size: .8em; }
+.tabs-more-pop { position: absolute; right: 0; top: 100%; z-index: 30; min-width: 200px; display: grid; padding: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: 0 10px 30px rgba(15, 23, 42, .12); }
+.tabs-more-pop a { border-bottom: 0 !important; padding: 10px 12px; border-radius: var(--r-sm); }
+.tabs-more-pop a:hover { background: var(--surface-2); }
+@media (max-width: 767px) { .tabs-more-pop { position: fixed; left: 12px; right: 12px; top: auto; bottom: calc(var(--bottomnav-h) + 12px); } }

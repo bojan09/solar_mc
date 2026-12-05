@@ -26,9 +26,9 @@ export function render(app, _p, q = {}) {
     { key: 'at', label: t('common.date'), text: (r) => i18n.dateTime(r.at), render: (r) => html`<span class="nowrap">${i18n.dateTime(r.at)}</span>` },
     { key: 'type', label: t('common.type'), text: (r) => t(`hist.type.${r.type}`), render: (r) => t(`hist.type.${r.type}`) },
     { key: 'status', label: t('common.status'), text: (r) => t(`hist.status.${r.status}`), render: (r) => pill(t(`hist.status.${r.status}`), TONE[r.status] || 'neutral') },
-    { key: 'user', label: t('common.user') }, { key: 'file', label: t('bak.fileName'), render: (r) => html`<span class="mono small">${r.file || '—'}</span>` }, { key: 'format', label: t('bak.format') },
-    { key: 'scope', label: t('hist.scope') },
-    { key: 'processed', label: t('hist.processed'), num: true }, { key: 'created', label: t('hist.created'), num: true }, { key: 'updated', label: t('hist.updated'), num: true }, { key: 'skipped', label: t('hist.skipped'), num: true }, { key: 'failed', label: t('hist.failed'), num: true },
+    { key: 'user', label: t('common.user') }, { key: 'file', priority: 2, label: t('bak.fileName'), render: (r) => html`<span class="mono small">${r.file || '—'}</span>` }, { key: 'format', priority: 3, label: t('bak.format') },
+    { key: 'scope', priority: 3, label: t('hist.scope') },
+    { key: 'processed', priority: 3, label: t('hist.processed'), num: true }, { key: 'created', priority: 2, label: t('hist.created'), num: true }, { key: 'updated', priority: 2, label: t('hist.updated'), num: true }, { key: 'skipped', priority: 3, label: t('hist.skipped'), num: true }, { key: 'failed', priority: 2, label: t('hist.failed'), num: true },
   ];
   const sel = (key, label, opts) => html`<div class="field"><label for="hf-${key}">${label}</label><select class="select" id="hf-${key}" data-change="histFilter" data-k="${key}"><option value="">${t('exp.all')}</option>${opts.map(([v, text]) => html`<option value="${v}" ${v === (q[key] || '') ? 'selected' : ''}>${text}</option>`)}</select></div>`;
   const filters = html`<div class="cost-filters">${sel('type', t('common.type'), ['export', 'import'].map((x) => [x, t(`hist.type.${x}`)]))}${sel('status', t('common.status'), ['success', 'partial', 'failed'].map((x) => [x, t(`hist.status.${x}`)]))}${sel('user', t('common.user'), users)}

@@ -32,9 +32,9 @@ export function render(app, { id }, query) {
   const eq = H.currentEquipment(repo, p.id);
   const m = eq && repo.get('models', eq.modelId);
   const kids = H.childrenOf(repo, p.id);
-  const tabs = [['overview', t('common.overview')], ...(kids.length ? [['contents', t('common.contents')]] : []), ['workorders', t('wo.workOrders')],
+  const tabs = [['overview', t('common.overview')], ...(kids.length ? [['contents', t('common.contents')]] : []), ['workorders', t('wo.workOrders')], ['condition', t('flt.historyTab')],
     ...(eq ? [['lifecycle', t('lifecycle.title')]] : []), ...(PM_TARGET_KINDS.includes(p.kind) ? [['pm', t('pm.tab')]] : []), ...(INS_TARGET_KINDS.includes(p.kind) ? [['inspections', t('nav.inspections')]] : []),
-    ['condition', t('flt.historyTab')], ['topology', t('topo.tab')], ['documents', t('docs.title')], ['qr', t('qr.title')], ['history', t('common.history')]];
+    ['topology', t('topo.tab')], ['documents', t('docs.title')], ['qr', t('qr.title')], ['history', t('common.history')]];
   const tab = tabs.some(([k]) => k === query.tab) ? query.tab : 'overview';
   const btns = [];
   if (app.can('reportFault')) btns.push(html`<a class="btn btn-primary" href="#/faults/new?position=${p.id}">${icon('alert-triangle', 16)}${t('profile.reportFault')}</a>`);

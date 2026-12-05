@@ -19,14 +19,14 @@ export function render(app) {
   const cols = [
     { key: 'code', label: t('common.code'), render: (r) => html`<a class="mono" href="#/sites/${r.id}">${r.code}</a>` },
     { key: 'name', label: t('common.name') },
-    { key: 'city', label: t('common.city') },
-    { key: 'status', label: t('plant.status'), text: (r) => t(`plant.statuses.${r.status}`), render: (r) => plantStatusBadge(app, r.status) },
+    { key: 'city', priority: 2, label: t('common.city') },
+    { key: 'status', priority: 3, label: t('plant.status'), text: (r) => t(`plant.statuses.${r.status}`), render: (r) => plantStatusBadge(app, r.status) },
     { key: 'kwp', label: 'DC kWp', num: true, render: (r) => i18n.num(r.kwp, { maximumFractionDigits: 0 }) },
-    { key: 'ac', label: 'AC kW', num: true, render: (r) => i18n.num(r.ac, { maximumFractionDigits: 0 }) },
+    { key: 'ac', priority: 3, label: 'AC kW', num: true, render: (r) => i18n.num(r.ac, { maximumFractionDigits: 0 }) },
     { key: 'blocks', label: t('dash.blocks'), num: true },
     { key: 'inverters', label: t('dash.inverters'), num: true },
-    { key: 'modules', label: t('dash.modules'), num: true, render: (r) => (r.modules ? i18n.num(r.modules) : html`<span class="muted" title="${t('sites.notTracked')}">—</span>`) },
-    { key: 'people', label: t('plant.personnel'), num: true },
+    { key: 'modules', priority: 2, label: t('dash.modules'), num: true, render: (r) => (r.modules ? i18n.num(r.modules) : html`<span class="muted" title="${t('sites.notTracked')}">—</span>`) },
+    { key: 'people', priority: 3, label: t('plant.personnel'), num: true },
     { key: 'st', label: t('dash.statusTitle'), sortable: false, searchable: false, render: (r) => statusBar(app, r.st) },
   ];
   const btn = app.can('configure') ? html`<button class="btn btn-primary" type="button" data-action="newPlant">${icon('plus', 16)}${t('plant.new')}</button>` : '';

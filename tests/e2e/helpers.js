@@ -41,3 +41,9 @@ export async function navTo(page, href) {
   await page.click('#menu-user a[href="#/admin"]');
   await page.click(`.hub-card[href="${href}"]`);
 }
+
+// V5 detail template: secondary page actions sit in a "More actions" menu. Opens it when needed, then clicks.
+export async function act(page, selector) {
+  await page.evaluate((sel) => { const el = document.querySelector(sel); const d = el?.closest('details'); if (d && !d.open) d.open = true; }, selector);
+  await page.click(selector);
+}
