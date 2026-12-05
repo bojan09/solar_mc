@@ -7,7 +7,7 @@ export const COLLECTIONS = [
   'audit', 'notifications', 'meta', 'departments', 'equipmentTypes',
   'locations', 'positionLocations', 'connections', 'imports', 'qrPrints', 'warehouses', 'faults', 'conditionReports',
   'operations', 'opFiles', 'backups', 'backupFiles',
-  'onboarding', 'tourProgress', 'kbCategories', 'kbArticles', 'kbRevisions', 'kbImages', 'lrnPaths', 'lrnModules', 'lrnLessons', 'lrnProgress', 'lrnAssignments',
+  'onboarding', 'tourProgress', 'kbCategories', 'kbArticles', 'kbRevisions', 'kbImages', 'lrnPaths', 'lrnModules', 'lrnLessons', 'lrnProgress', 'lrnAssignments', 'lrnAttempts',
 ];
 // Bump when COLLECTIONS changes so IndexedDB creates the new object stores.
-export const DB_VERSION = 14;
+export const DB_VERSION = 15;

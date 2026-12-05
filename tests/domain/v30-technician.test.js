@@ -64,7 +64,7 @@ test('migration v22 removes the three capabilities from a stored technician role
   repo.put('meta', { id: 'schemaVersion', value: 21 });
   repo.put('orgs', { id: 'o', settings: { roles: { admin: { caps: ['view'] }, technician: { caps: ['view', 'editRecords', 'managePlans', 'uploadDocs', 'createWO', 'uploadPhotos'] } } } });
   repo.put('users', { id: 'u', role: 'technician', permOverrides: { uploadDocs: true } });
-  assert.deepEqual(migrate(repo), [22, 23, 24, 25]);
+  assert.deepEqual(migrate(repo), [22, 23, 24, 25, 26]);
   assert.deepEqual(repo.get('orgs', 'o').settings.roles.technician.caps, ['view', 'createWO', 'uploadPhotos']);
   assert.deepEqual(repo.get('users', 'u').permOverrides, { uploadDocs: true });
   assert.deepEqual(migrate(repo), []);

@@ -248,7 +248,7 @@ test('migration v8 grants importData, v17 retires the manager roles, idempotentl
   for (const r of Object.values(roles)) r.caps = r.caps.filter((c) => c !== 'importData');
   repo.put('orgs', { ...org, settings: { ...org.settings, roles } });
   repo.put('meta', { id: 'schemaVersion', value: 7 });
-  assert.deepEqual(migrate(repo), [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]);
+  assert.deepEqual(migrate(repo), [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]);
   const after = repo.all('orgs')[0].settings.roles;
   assert.ok(!('maintenance_manager' in after) && !('warehouse_manager' in after), 'v17 retires them');
   assert.ok(!after.technician.caps.includes('importData'));

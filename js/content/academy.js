@@ -22,6 +22,11 @@ export const PATHS = [
       { id: 'faults', title: T('Дефекти и инспекции', 'Faults and inspections'), goal: T('Пријавувате дефекти и пополнувате инспекции.', 'Report faults and complete inspections.'), requires: ['workorders'], lessons: [
         { id: 'fault', kind: 'read', ref: 'fault-report', minutes: 5, goal: T('Пријавувате дефект со фотографии.', 'Report a fault with photos.') },
         { id: 'inspection', kind: 'read', ref: 'inspection-run', minutes: 6, goal: T('Пополнувате и поднесувате инспекција.', 'Fill in and submit an inspection.') } ] },
+      { id: 'practice', title: T('Практична вежба', 'Hands-on practice'), goal: T('Вежбате на безбедни податоци за обука.', 'Practise on safe training data.'), requires: ['workorders', 'faults'], lessons: [
+        { id: 'ex-complete', kind: 'exercise', ref: 'tech-complete-wo', minutes: 12, goal: T('Минувате цел налог од прифаќање до завршување.', 'Take a whole order from accepting to completing.') },
+        { id: 'ex-fault', kind: 'exercise', ref: 'tech-fault', minutes: 6, goal: T('Пријавувате дефект.', 'Report a fault.') },
+        { id: 'ex-create', kind: 'exercise', ref: 'tech-create-wo', minutes: 6, goal: T('Создавате јасен налог.', 'Create a clear work order.') },
+        { id: 'ex-inspection', kind: 'exercise', ref: 'tech-inspection', minutes: 10, goal: T('Извршувате и поднесувате инспекција.', 'Run and submit an inspection.') } ] },
       { id: 'equipment', title: T('Опрема и документи', 'Equipment and documents'), goal: T('Ја наоѓате опремата, нејзината историја и документите.', 'Find equipment, its history and documents.'), requires: ['start'], lessons: [
         { id: 'plants', kind: 'read', ref: 'plants', minutes: 5, goal: T('Ја разбирате структурата на централата.', 'Understand the plant structure.') },
         { id: 'unit', kind: 'read', ref: 'equipment-unit', minutes: 6, goal: T('Ја читате страницата на единица.', 'Read a unit page.') },
@@ -48,6 +53,8 @@ export const PATHS = [
         { id: 'overview', kind: 'read', ref: 'viewer-overview', minutes: 5, goal: T('Знаете каде се показателите.', 'Know where the figures are.') },
         { id: 'tour-dash', kind: 'tour', ref: 'dashboard', minutes: 3, goal: T('Ја завршувате турата на прегледот.', 'Complete the overview tour.') },
         { id: 'tour-wo', kind: 'tour', ref: 'workorders', minutes: 3, goal: T('Ја завршувате турата на налозите.', 'Complete the work orders tour.') } ] },
+      { id: 'practice', title: T('Практична вежба', 'Hands-on practice'), goal: T('Наоѓате информации сами.', 'Find information on your own.'), requires: ['plants', 'work'], lessons: [
+        { id: 'ex-find', kind: 'exercise', ref: 'viewer-find', minutes: 8, goal: T('Наоѓате сериски број и централа.', 'Find a serial number and a plant.') } ] },
       { id: 'help', title: T('Помош', 'Help'), goal: T('Знаете границите на улогата.', 'Know the limits of your role.'), requires: ['work'], lessons: [
         { id: 'faq', kind: 'read', ref: 'faq-viewer', minutes: 3, goal: T('Знаете што не може да се прави.', 'Know what is not possible.') },
         { id: 'missing', kind: 'read', ref: 'trouble-missing', minutes: 3, goal: T('Знаете зошто нешто не се гледа.', 'Know why something is not shown.') } ] },
@@ -64,6 +71,9 @@ export const PATHS = [
         { id: 'maintenance', kind: 'read', ref: 'owner-maintenance', minutes: 8, goal: T('Доделувате и верификувате налози.', 'Assign and verify orders.') },
         { id: 'qr', kind: 'read', ref: 'owner-qr', minutes: 4, goal: T('Печатите QR етикети.', 'Print QR labels.') },
         { id: 'tour-dash', kind: 'tour', ref: 'dashboard', minutes: 3, goal: T('Ја завршувате турата на прегледот.', 'Complete the overview tour.') } ] },
+      { id: 'practice', title: T('Практична вежба', 'Hands-on practice'), goal: T('Вежбате на безбедни податоци за обука.', 'Practise on safe training data.'), requires: ['ops'], lessons: [
+        { id: 'ex-verify', kind: 'exercise', ref: 'owner-verify', minutes: 6, goal: T('Верификувате завршен налог.', 'Verify a completed order.') },
+        { id: 'ex-plant', kind: 'exercise', ref: 'owner-plant', minutes: 8, goal: T('Градите централа со структура.', 'Build a plant with structure.') } ] },
       { id: 'supply', title: T('Набавка и документи', 'Supply and documents'), goal: T('Водите магацин, набавки и документи.', 'Run warehouse, purchasing and documents.'), requires: ['setup'], lessons: [
         { id: 'supply', kind: 'read', ref: 'owner-supply', minutes: 6, goal: T('Водите залиха и нарачки.', 'Run stock and orders.') },
         { id: 'docs', kind: 'read', ref: 'owner-docs', minutes: 6, goal: T('Водите библиотека и дијаграми.', 'Run the library and diagrams.') } ] },

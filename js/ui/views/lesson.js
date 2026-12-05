@@ -4,6 +4,8 @@ import { pill } from '../components/badge.js';
 import { lessonAccess, lessonContent, lessonDone, lessonsOf, modulesOf, doneAt, pathProgress } from '../../domain/academy.js';
 import { localized, publishedRevision } from '../../domain/knowledge.js';
 import { tourStatus } from '../../domain/tours.js';
+import { renderMarkdown } from '../../domain/markdown.js';
+import { raw } from '../html.js';
 import { bodyHtml } from './kbCommon.js';
 import { lessonTitle, L } from './academy.js';
 
@@ -33,6 +35,15 @@ export function render(app, { id }) {
     const c = localized(publishedRevision(repo, content.article), i18n.lang);
     body = html`<article class="card kb-article">${c.fallback ? html`<p class="notice" role="note">${t('kb.fallback', { lang: t(`lang.${c.lang}`) })}</p>` : ''}${bodyHtml(app, content.article, c.body)}</article>`;
     action = done ? html`<button class="btn" type="button" data-action="acadReopen" data-id="${l.id}">${t('acad.markNotDone')}</button>` : html`<button class="btn btn-primary" type="button" data-action="acadComplete" data-id="${l.id}">${icon('check', 16)}${t('acad.markDone')}</button>`;
+  } else if (content.exercise) {
+    const ex = content.exercise;
+    const tries = repo.where('lrnAttempts', (a) => a.userId === user.id && a.lessonId === l.id).sort((a, b) => b.finishedAt.localeCompare(a.finishedAt));
+    body = html`<article class="card" data-exercise="${ex.id}"><p>${L(app, ex.intro)}</p>
+      <div class="notice" role="note">${icon('shield-check', 14)} ${t('train.safe')}</div>
+      <h3>${t('train.whatYouDo')}</h3><ol class="train-steps">${ex.steps.map((s) => html`<li>${raw(renderMarkdown(L(app, s)).replace(/^<p>|<\/p>$/g, ''))}</li>`)}</ol>
+      <div class="btn-row"><button class="btn btn-primary" type="button" data-action="trainStart" data-id="${l.id}">${icon('play', 14)}${done || tries.length ? t('train.again') : t('train.start')}</button></div>
+      ${tries.length ? html`<h3>${t('train.attempts')}</h3><ul class="plain-list">${tries.slice(0, 5).map((a) => html`<li>${i18n.date(a.finishedAt)} · ${a.passed ? t('train.passed') : t('train.notPassed')} · ${Math.max(1, Math.round(a.seconds / 60))} ${t('acad.min')}</li>`)}</ul>` : ''}</article>`;
+    action = done ? '' : html`<span class="muted small">${t('train.completesOnPass')}</span>`;
   } else {
     const ts = tourStatus(repo, user.id, l.ref);
     body = html`<article class="card"><p>${t(`tour.${l.ref}.sum`)}</p><p class="muted small">${t('acad.tourHelp')}</p><div class="btn-row"><button class="btn btn-primary" type="button" data-action="tourStart" data-tour="${l.ref}">${icon('play', 14)}${ts.completions ? t('tour.restart') : t('tour.start')}</button></div></article>`;

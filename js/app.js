@@ -26,6 +26,7 @@ import { reportActions } from './ui/reportPdf.js';
 import { onboardingActions } from './ui/views/onboarding.js';
 import { tourActions } from './ui/tour.js';
 import { kbPdfActions } from './ui/kbPdf.js';
+import { trainingActions } from './ui/trainingPanel.js';
 
 async function reseed(repo) {
   await repo.clear();
@@ -52,22 +53,32 @@ export async function boot() {
   const dispatcher = createDispatcher({ repo, clock, newId: createIdGen(), bus });
   registerCoreActions(dispatcher);
 
+  // V3.10: while a training sandbox is active, `app.repo`, `app.dispatcher` and `app.clock` point at an in-memory copy; the live store is not touched.
+  const live = { repo, clock, dispatcher };
+  let cur = live;
   const tables = new Map();
   const app = {
-    repo, bus, clock, i18n, dispatcher, extraActions: { ...qrActions, ...docActions, ...topoActions, ...faultActions, ...notifActions, ...reportActions, ...onboardingActions, ...tourActions, ...kbPdfActions },
+    bus, i18n, extraActions: { ...qrActions, ...docActions, ...topoActions, ...faultActions, ...notifActions, ...reportActions, ...onboardingActions, ...tourActions, ...kbPdfActions, ...trainingActions },
+    get repo() { return cur.repo; },
+    get clock() { return cur.clock; },
+    get dispatcher() { return cur.dispatcher; },
+    live,
+    get sandbox() { return cur === live ? null : cur; },
+    enterSandbox(sb) { cur = sb; tables.clear(); },
+    leaveSandbox() { cur = live; tables.clear(); },
     t: (k, p) => i18n.t(k, p),
-    org: () => repo.all('orgs')[0],
-    settings: () => repo.all('orgs')[0]?.settings || DEFAULT_SETTINGS,
+    org: () => cur.repo.all('orgs')[0],
+    settings: () => cur.repo.all('orgs')[0]?.settings || DEFAULT_SETTINGS,
     // Signed-in user, or null. Checked on every access, so expiry and deactivation take effect at once.
     get user() {
       const s = session.get();
-      const u = s && repo.get('users', s.userId);
+      const u = s && cur.repo.get('users', s.userId);
       return sessionValid(s, u, Date.now()) ? u : null;
     },
     // A list of capabilities means "any of these".
     can(cap) { return Array.isArray(cap) ? cap.some((c) => can(this.user, c, this.settings())) : can(this.user, cap, this.settings()); },
     run(action, payload) {
-      const r = dispatcher.dispatch(action, payload, this.user);
+      const r = cur.dispatcher.dispatch(action, payload, this.user);
       if (!r.ok) {
         const base = app.t(`err.${r.error}`);
         const details = (r.details || []).filter((d) => typeof d === 'string').map((d) => app.t(`err.${d}`)).join(', ');
@@ -79,16 +90,17 @@ export async function boot() {
       if (!tables.has(id)) tables.set(id, { q: '', sort: null, dir: 'asc', page: 1, pageSize: 25, ...defaults });
       return tables.get(id);
     },
-    async reseed() { await reseed(repo); tables.clear(); },
+    // Never while training: the reset belongs to the live store only.
+    async reseed() { if (cur !== live) return; await reseed(repo); tables.clear(); },
   };
-  // PM evaluator: at boot (system actor) and after every action that can change the plan. Idempotent.
+  // PM evaluator: at boot (system actor) and after every action that can change the plan. Idempotent. Live store only.
   const evaluatePm = () => dispatcher.dispatch('pm.evaluate', {}, SYSTEM_ACTOR(app.org().id));
   const PM_TRIGGERS = ['pm.apply', 'pm.scheduleSet', 'pm.skip', 'pmTemplate.update', 'wo.transition', 'sim.setDate'];
-  bus.on('change', ({ action }) => { if (PM_TRIGGERS.includes(action)) evaluatePm(); });
+  bus.on('change', ({ action, sandbox }) => { if (!sandbox && PM_TRIGGERS.includes(action)) evaluatePm(); });
   evaluatePm();
   // Daily notification sweep (warranty alerts, pruning): boot and when the simulated date moves. Idempotent.
   const sweepNotifs = () => dispatcher.dispatch('notif.sweep', {}, SYSTEM_ACTOR(app.org().id));
-  bus.on('change', ({ action }) => { if (action === 'sim.setDate') sweepNotifs(); });
+  bus.on('change', ({ action, sandbox }) => { if (!sandbox && action === 'sim.setDate') sweepNotifs(); });
   sweepNotifs();
   startShell(app);
   let lastErr = 0;

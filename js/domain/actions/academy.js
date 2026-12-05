@@ -1,4 +1,4 @@
-import { lessonAccess, progressId } from '../academy.js';
+import { lessonAccess, progressId, lessonContent } from '../academy.js';
 import { check, rules } from '../../core/validate.js';
 
 const audit = (type, id, key, params = {}) => ({ entityType: type, entityId: id, siteId: null, positionId: null, summary: { key, params } });
@@ -71,5 +71,33 @@ export const lessonSave = {
     const l = ctx.repo.get('lrnLessons', lessonId);
     const rec = { ...l, ...(minutes !== undefined ? { minutes } : {}), ...(goal ? { goal: { mk: String(goal.mk).trim(), en: String(goal.en).trim() } } : {}), ...(active !== undefined ? { active } : {}), updatedAt: ctx.now };
     return { writes: [{ collection: 'lrnLessons', record: rec }], ...audit('lesson', lessonId, 'audit.academy.lessonSave', { lesson: l.key }) };
+  },
+};
+
+// V3.10: the result of a practical exercise run in the training sandbox. The sandbox is judged in the browser, so the result is
+// the person's own record of the attempt (it measures learning, it is not proof of competence): the action checks that it is
+// well formed, that it covers every check of the exercise, and that "passed" matches the checks.
+export const exerciseResult = {
+  cap: 'view',
+  validate(ctx, { lessonId, checks, seconds } = {}) {
+    const l = ctx.repo.get('lrnLessons', lessonId);
+    if (!l) return 'not_found';
+    if (l.kind !== 'exercise') return 'not_exercise';
+    const err = lessonAccess(ctx.repo, ctx.actor, l);
+    if (err) return err;
+    const ex = lessonContent(ctx.repo, ctx.actor, l).exercise;
+    const ids = ex.checks.map((c) => c.id);
+    if (!Array.isArray(checks) || checks.length !== ids.length || !ids.every((id) => checks.some((c) => c && c.id === id && typeof c.ok === 'boolean'))) return 'invalid_field';
+    if (seconds !== undefined && !(Number.isInteger(seconds) && seconds >= 0 && seconds < 86400)) return 'invalid_number';
+    return null;
+  },
+  apply(ctx, { lessonId, checks, seconds = 0 }) {
+    const l = ctx.repo.get('lrnLessons', lessonId);
+    const passed = checks.every((c) => c.ok);
+    const attempt = { id: ctx.newId('lat'), orgId: ctx.actor.orgId, userId: ctx.actor.id, lessonId, exerciseId: l.ref, pathId: l.pathId, passed, checks: checks.map((c) => ({ id: c.id, ok: c.ok })), seconds, finishedAt: ctx.now };
+    const writes = [{ collection: 'lrnAttempts', record: attempt }];
+    const pid = progressId(ctx.actor.id, lessonId);
+    if (passed && !ctx.repo.get('lrnProgress', pid)) writes.push({ collection: 'lrnProgress', record: { id: pid, orgId: ctx.actor.orgId, userId: ctx.actor.id, lessonId, pathId: l.pathId, completedAt: ctx.now, source: 'exercise' } });
+    return { writes, ...audit('lesson', lessonId, passed ? 'audit.academy.exercisePassed' : 'audit.academy.exerciseTried', { lesson: l.key }), result: { passed, attemptId: attempt.id } };
   },
 };

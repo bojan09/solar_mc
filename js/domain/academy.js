@@ -1,5 +1,6 @@
 import { canRead } from './knowledge.js';
 import { tourById, tourStatus } from './tours.js';
+import { exerciseFor } from '../training/exercises.js';
 
 // V3.9 Training Academy. Structure is data (paths > modules > lessons); progress is one record per person and lesson.
 export const progressId = (userId, lessonId) => `lrn_${userId}_${lessonId}`;
@@ -54,6 +55,7 @@ export function lessonContent(repo, user, lesson) {
     return a && canRead(user, a, false) ? { article: a } : null;
   }
   if (lesson.kind === 'tour') { const t = tourById(lesson.ref); return t && t.roles.includes(user.role) ? { tour: t } : null; }
+  if (lesson.kind === 'exercise') { const e = exerciseFor(lesson.ref, user); return e ? { exercise: e } : null; }
   return null;
 }
 // Can this person open and complete the lesson now?

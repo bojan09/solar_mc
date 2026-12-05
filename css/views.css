@@ -514,3 +514,13 @@ a.acad-row:hover { background: var(--surface-2, rgba(127,127,127,.1)); } .acad-r
 .acad-t small { display: block; } .acad-lessons li.is-done .acad-t { color: var(--text-muted, #667); }
 .acad-goal { display: flex; gap: 6px; align-items: center; } .acad-nav { justify-content: space-between; margin-top: var(--sp-4, 16px); }
 .acad-assign { align-items: end; }
+
+/* V3.10 training mode */
+.train-banner { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 8px 16px; background: #b45309; color: #fff; font-size: .9rem; position: sticky; top: 0; z-index: 50; }
+.train-banner .btn { margin-left: auto; }
+.train-panel { position: fixed; right: 16px; bottom: 16px; width: min(380px, calc(100vw - 32px)); max-height: calc(100vh - 120px); overflow: auto; background: var(--surface, #fff); color: var(--text); border: 2px solid #b45309; border-radius: 12px; box-shadow: 0 10px 34px rgba(0, 0, 0, .3); z-index: 60; padding: 12px 14px; }
+.train-panel header { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .train-panel h2 { font-size: 1rem; margin: 0; display: flex; gap: 6px; align-items: center; }
+.train-panel h3 { font-size: .85rem; margin: 12px 0 4px; } .train-steps { padding-left: 1.2em; } .train-steps li { margin: .3em 0; }
+.train-checks { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 4px; } .train-checks li { display: flex; gap: 6px; align-items: center; color: var(--text-muted, #667); } .train-checks li.is-ok { color: var(--ok, #15803d); font-weight: 600; }
+.train-ctx { background: var(--surface-2, rgba(127,127,127,.1)); padding: 6px 10px; border-radius: 8px; }
+@media (max-width: 767px) { .train-panel { right: 8px; left: 8px; width: auto; bottom: 64px; max-height: 55vh; } }

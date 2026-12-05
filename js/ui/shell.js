@@ -6,6 +6,7 @@ import { session } from './session.js';
 import { PIN_RE } from '../domain/auth.js';
 import { rules } from '../core/validate.js';
 import { applyContextHelp } from './contextHelp.js';
+import { trainingBannerHtml, trainingPanelHtml, updateTrainingPanel } from './trainingPanel.js';
 import { ROUTES, NAV, BOTTOM, BOTTOM_FIELD, FIELD_NAV } from './routes.js';
 import { isFieldRole } from '../domain/workbench.js';
 import { toast, formDialog, confirmDialog } from './overlay.js';
@@ -68,6 +69,7 @@ export function startShell(app) {
     const title = current.view.title ? current.view.title(app, m.params, m.query) : '';
     document.title = title ? `${title} · SolarOps` : 'SolarOps';
     applyContextHelp(app, m.route.path);
+    updateTrainingPanel(app);
     root.querySelectorAll('[data-nav]').forEach((a) => {
       if (a.dataset.nav === m.route.nav) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
@@ -106,6 +108,7 @@ export function startShell(app) {
     setLang(_, el) { app.i18n.setLang(el.dataset.lang); prefs.set('lang', el.dataset.lang); renderShell(); },
     signOut() {
       closeMenus();
+      if (app.sandbox) app.leaveSandbox();
       if (app.user) app.dispatcher.dispatch('auth.logout', {}, app.user);
       session.end();
       renderShell();
@@ -241,6 +244,7 @@ function shellHtml(app) {
   </aside>
   <div class="scrim" data-action="closeNav"></div>
   <div class="main-col">
+    ${trainingBannerHtml(app)}
     <header class="topbar">
       <button class="btn btn-ghost btn-icon menu-btn" type="button" data-action="openNav" aria-label="${t('nav.open')}">${icon('menu', 20)}</button>
       <form class="search" role="search" data-submit="search">
@@ -282,12 +286,13 @@ function shellHtml(app) {
           <a class="mi" href="#/onboarding">${icon('graduation-cap', 16)}${t('onb.title')}</a>
           <button class="mi" type="button" data-action="changePin">${icon('shield-check', 16)}${t('auth.changePin')}</button>
           <button class="mi" type="button" data-action="signOut">${icon('arrow-right-left', 16)}${t('auth.signOut')}</button>
-          ${app.can('configure') ? html`<hr><button class="mi" type="button" data-action="resetData">${icon('rotate-ccw', 16)}${t('user.reset')}</button>` : ''}
+          ${app.can('configure') && !app.sandbox ? html`<hr><button class="mi" type="button" data-action="resetData">${icon('rotate-ccw', 16)}${t('user.reset')}</button>` : ''}
         </div>
       </div>
     </header>
     <main id="main" class="main" tabindex="-1"></main>
   </div>
+  ${trainingPanelHtml(app)}
   <nav class="bottomnav" aria-label="${t('nav.mobile')}">${(field ? BOTTOM_FIELD : BOTTOM).filter((b) => !b.cap || app.can(b.cap)).map((b) => (b.action
     ? html`<button type="button" data-action="${b.action}">${icon(b.icon, 22)}<span>${t(`nav.${b.key}`)}</span></button>`
     : html`<a href="${b.href}" data-nav="${b.nav || b.key}">${icon(b.icon, 22)}<span>${t(`nav.${b.key}`)}</span></a>`))}</nav>
