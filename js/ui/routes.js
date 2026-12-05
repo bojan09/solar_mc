@@ -78,6 +78,7 @@ import * as system from './views/system.js';
 import * as dataQuality from './views/dataQuality.js';
 import * as integrations from './views/integrations.js';
 import * as structure from './views/structure.js';
+import * as importPackage from './views/importPackage.js';
 import * as adminHub from './views/adminHub.js';
 import * as reportsHub from './views/reportsHub.js';
 import * as incidents from './views/incidents.js';
@@ -115,6 +116,7 @@ export const ROUTES = [
   { path: '/models/:id', view: modelPage, nav: 'equipment' },
   { path: '/imports', view: imports, nav: 'imports', cap: 'importData' },
   { path: '/imports/new', view: importNew, nav: 'imports', cap: 'importData' },
+  { path: '/imports/package', view: importPackage, nav: 'imports', cap: 'importData' },
   { path: '/imports/:id', view: importDetail, nav: 'imports', cap: 'importData' },
   { path: '/work-orders', view: workorders, nav: 'workOrders' },
   { path: '/work-orders/new', view: woNew, nav: 'workOrders', cap: 'createWO' },

@@ -22,7 +22,7 @@ export function render(app) {
     { key: 'by', label: t('imp.by') },
     { key: 'at', label: t('common.date'), render: (r) => i18n.date(r.at) },
   ];
-  const start = html`<div class="imp-kinds">${KINDS.map((k) => html`<a class="card imp-kind" href="#/imports/new?kind=${k}">
+  const start = html`<a class="card imp-package" href="#/imports/package"><h2>${icon('layers', 18)}${t('pkg.title')}</h2><p class="muted small">${t('pkg.entry')}</p></a><div class="imp-kinds">${KINDS.map((k) => html`<a class="card imp-kind" href="#/imports/new?kind=${k}">
     <h2>${icon(KIND_ICON[k], 18)}${t(`imp.kinds.${k}`)}</h2><p class="muted small">${t(`imp.kindHelp.${k}`)}</p></a>`)}</div>`;
   return html`<div class="page-head"><div><h1>${t('nav.imports')}</h1><div class="sub">${t('imp.sub')}</div></div></div>
   ${start}

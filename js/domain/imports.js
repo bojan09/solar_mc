@@ -10,10 +10,10 @@ export const PAGE = 100;
 const f = (key, mk, en, syn = [], required = false) => ({ key, label: { mk, en }, syn: [key, mk, en, ...syn], required });
 export const FIELDS = {
   units: [
-    f('serial', 'Сериски број', 'Serial number', ['serial', 'sn', 's/n', 'сериски', 'serial no'], true),
-    f('model', 'Модел', 'Model', ['модел на опрема', 'equipment model', 'manufacturer model'], true),
+    f('serial', 'Сериски број', 'Serial number', ['serial', 'sn', 's/n', 'сериски', 'serial no', 'esn', 'device sn'], true),
+    f('model', 'Модел', 'Model', ['модел на опрема', 'equipment model', 'manufacturer model', 'device model', 'model'], true),
     f('position', 'Позиција', 'Position', ['position code', 'код на позиција', 'шифра на позиција', 'location code']),
-    f('externalId', 'Стара ознака', 'Old system ID', ['external id', 'legacy id', 'old id', 'надворешна ознака']),
+    f('externalId', 'Стара ознака', 'Old system ID', ['external id', 'legacy id', 'old id', 'надворешна ознака', 'device name']),
     f('purchaseDate', 'Датум на набавка', 'Purchase date', ['purchased', 'набавено']),
     f('cost', 'Набавна цена', 'Purchase cost', ['cost', 'price', 'цена']),
     f('commissionedAt', 'Пуштање во работа', 'Commissioned', ['commissioning date', 'commissioned at', 'датум на пуштање']),
@@ -54,6 +54,25 @@ export const FIELDS = {
 };
 
 const norm = (s) => String(s ?? '').toLowerCase().replace(/[_\-.:()]+/g, ' ').replace(/\s+/g, ' ').trim();
+
+// V5 multi-file import: which import kind a spreadsheet most likely is (all required columns found, most columns matched).
+export function detectKind(headers) {
+  let best = null;
+  for (const kind of IMPORT_KINDS) {
+    const m = guessMapping(kind, headers);
+    const req = FIELDS[kind].filter((x) => x.required);
+    const reqOk = req.every((x) => m[x.key] !== null);
+    const hits = Object.values(m).filter((v) => v !== null).length;
+    if (reqOk && (!best || hits > best.hits)) best = { kind, hits };
+  }
+  return best?.kind || null;
+}
+// A FusionSolar device-list export is recognised by its column names (device name + SN/ESN + plant). The columns are
+// mapped by name like any other file and must be checked on the mapping step; nothing is read that is not in the file.
+export function isFusionSolar(headers) {
+  const hs = headers.map(norm);
+  return hs.includes('device name') && (hs.includes('sn') || hs.includes('esn') || hs.includes('device sn')) && hs.some((h) => h.includes('plant'));
+}
 
 // { fieldKey: columnIndex | null } from header names (exact synonym, then contains).
 export function guessMapping(kind, headers) {

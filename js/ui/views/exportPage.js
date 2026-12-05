@@ -49,7 +49,12 @@ export function render(app) {
     <div class="field" style="min-width:220px"><label for="ex-pdf">${t('rep.cardTitle')}</label><select class="select" id="ex-pdf" data-change="exPdfKind">${['equipmentRegister', 'maintenance', 'inventory'].map((k) => html`<option value="${k}" ${X.pdf === k ? 'selected' : ''}>${t(`rep.kinds.${k}`)}</option>`)}</select></div>
     <button class="btn btn-primary" type="button" data-action="exPdf" ${canPdf && !X.busy ? '' : 'disabled'}>${icon('file-text', 16)}${t('rep.generate')}</button></div>${canPdf ? '' : html`<p class="muted small">${t('rep.needPermission')}</p>`}` });
   const disabled = !can || !X.sel.size || X.busy;
-  const act = html`<div class="btn-row">
+  // V5: explain the export scope before generating it.
+  const fl = [['site', (v) => repo.get('positions', v)?.code], ['block', (v) => repo.get('positions', v)?.code], ['type', (v) => { const x = repo.get('equipmentTypes', v); return x && (app.i18n.lang === 'en' && x.nameEn ? x.nameEn : x.name); }], ['status', (v) => statusInfo(app, v).label],
+    ['installFrom', (v) => i18n.date(v)], ['installTo', (v) => i18n.date(v)], ['maintFrom', (v) => i18n.date(v)], ['maintTo', (v) => i18n.date(v)]].filter(([k]) => X.f[k]).map(([k, fmt]) => `${t(`exp.scopeF.${k}`)}: ${fmt(X.f[k]) || X.f[k]}`);
+  const scope = X.sel.size ? html`<div class="ex-scope" aria-live="polite"><strong>${t('exp.scopeTitle')}</strong><ul>${[...X.sel].map((d) => html`<li>${t(`exp.ds.${d}`)} — ${i18n.num(n.get(d) || 0)} ${t('exp.rows')}</li>`)}</ul>
+    <p class="muted small">${fl.length ? `${t('exp.scopeFilters')}: ${fl.join(' · ')}` : t('exp.scopeAll')}</p></div>` : html`<p class="muted">${t('exp.scopeNone')}</p>`;
+  const act = html`${scope}<div class="btn-row">
     <div class="field" style="min-width:160px"><label for="ex-format">${t('exp.format')}</label><select class="select" id="ex-format" data-change="exFormat"><option value="xlsx" ${X.format === 'xlsx' ? 'selected' : ''}>Excel (.xlsx)</option><option value="csv" ${X.format === 'csv' ? 'selected' : ''} ${single ? '' : 'disabled'}>CSV (.csv)</option></select></div>
     <button class="btn btn-primary" type="button" data-action="exDownload" ${disabled ? 'disabled' : ''}>${icon('download', 16)}${t('exp.download')}</button></div>
     ${total > ROW_WARN ? html`<p class="warn-note">${t('exp.large', { n: i18n.num(total) })}</p>` : ''}

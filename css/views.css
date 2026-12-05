@@ -656,3 +656,6 @@ a.acad-row:hover { background: var(--surface-2, rgba(127,127,127,.1)); } .acad-r
 @media (max-width: 767px) { .phone-fold > .card-head { flex-wrap: nowrap; } .phone-fold > .card-head h2 { flex: 1; min-width: 0; } }
 .rel-path { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .rel-dl dd { margin-bottom: var(--sp-1); }
+.imp-package { display: block; margin-bottom: var(--sp-3); color: var(--text); border-left: 3px solid var(--primary); } .imp-package:hover { text-decoration: none; border-color: var(--primary); } .imp-package h2 { display: flex; align-items: center; gap: var(--sp-2); }
+.ex-scope { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--sp-3) var(--sp-4); margin-bottom: var(--sp-3); }
+.ex-scope ul { margin: var(--sp-1) 0; padding-left: 1.2rem; }

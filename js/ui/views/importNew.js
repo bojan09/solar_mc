@@ -17,6 +17,14 @@ let wiz = null;
 const fresh = (kind) => ({ kind, step: 'upload', fileName: '', rows: null, mapping: null, items: [], page: 1, filter: 'all', siteId: '', dxf: null, busy: false });
 const state = (kind) => { if (!wiz || wiz.kind !== kind) wiz = fresh(kind); return wiz; };
 export const resetWizard = () => { wiz = null; };
+// V5 multi-file import: open the wizard for one file of a package (already selected there), on its detected kind.
+export async function startWithFile(app, kind, file, siteId = '') {
+  wiz = fresh(kind);
+  wiz.siteId = siteId;
+  wiz.fromPackage = true;
+  app.navigate(`#/imports/new?kind=${kind}`);
+  await actions.impFile(app, { files: [file] });
+}
 
 export function render(app, _, query) {
   const { t } = app;

@@ -19,7 +19,7 @@ export const CONTEXT = {
   '/stations': ['plants', 'owner-plants'], '/stations/:id': ['plants', 'owner-plants'],
   '/equipment': ['equipment-unit', 'owner-equipment', 'qr-scan'], '/positions/:id': ['equipment-unit', 'owner-plants'], '/units/:id': ['equipment-unit', 'owner-equipment', 'documents-find'],
   '/catalog': ['owner-equipment', 'equipment-unit', 'viewer-overview'], '/catalog/types/:id': ['owner-equipment', 'equipment-unit', 'viewer-overview'], '/models/:id': ['owner-equipment', 'documents-find'],
-  '/imports': ['owner-equipment', 'owner-trouble'], '/imports/new': ['owner-equipment', 'owner-trouble'], '/imports/:id': ['owner-equipment', 'owner-trouble'],
+  '/imports': ['owner-equipment', 'owner-trouble'], '/imports/new': ['owner-equipment', 'owner-trouble'], '/imports/package': ['owner-equipment', 'owner-trouble'], '/imports/:id': ['owner-equipment', 'owner-trouble'],
   '/work-orders': ['workorders-read', 'wo-create'], '/work-orders/new': ['wo-create', 'fault-report'], '/work-orders/:id': ['wo-update', 'wo-photos', 'owner-maintenance', 'workorders-read'],
   '/approvals': ['v4-overview', 'owner-v4-incidents', 'owner-maintenance'],
   '/faults': ['fault-report', 'owner-maintenance', 'viewer-overview'], '/faults/new': ['fault-report'], '/faults/:id': ['fault-report', 'owner-maintenance', 'viewer-overview'],
