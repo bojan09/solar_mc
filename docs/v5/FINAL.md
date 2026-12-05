@@ -18,7 +18,7 @@ V5 keeps the full V4 scope (no route removed, three roles, browser-only) and cha
 |---|---|---|
 | 1 | Dashboard → overdue work order | `e2e/v5-journeys` J1 |
 | 2–3 | Site → inverter → connected equipment → panel | `e2e/v5-journeys` J2–J3, `e2e/v5-diagrams`, `e2e/v4-structure` |
-| 4–6 | Report fault, create WO, assign, findings, complete with note | `e2e/m2-core-loop` "scenarios 1–3 and 7", `e2e/v213-journey` cross-module |
+| 4–6 | Report fault, create WO, assign, findings, complete with note | `e2e/m2-core-loop` "scenarios 1–3 and 7", `e2e/v218-integration` cross-module journey |
 | 7 | Inspection with a failed item | `e2e/m3-pm-inspections` "scenario 6" |
 | 8 | Replacement request approved | `e2e/m2-core-loop` "scenarios 4–5" |
 | 9 | Import with validation, confirm, created equipment + QR | `e2e/v26-import` unit import, `e2e/v5-import-package` |
