@@ -2,6 +2,7 @@
 // so the Owner can attach any article to any screen in the editor.
 export const CONTEXT = {
   '/': ['navigation', 'viewer-overview', 'owner-start', 'plants'],
+  '/workload': ['owner-maintenance'],
   '/readiness': ['owner-start'],
   '/overview': ['navigation', 'viewer-overview', 'owner-start'],
   '/my': ['my-work', 'wo-update', 'inspection-run', 'viewer-overview'],

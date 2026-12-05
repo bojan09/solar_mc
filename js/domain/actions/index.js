@@ -145,6 +145,7 @@ export function registerCoreActions(d) {
   d.register('fault.linkWo', flt.linkWo);
   d.register('condition.create', flt.conditionCreate);
   d.register('org.setQrBase', qr.setBase);
+  d.register('org.setWorkloadCapacity', qr.setCapacity);
   d.register('pmTemplate.create', pm.templateCreate);
   d.register('pmTemplate.update', pm.templateUpdate);
   d.register('pm.apply', pm.apply);

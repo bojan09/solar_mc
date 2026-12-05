@@ -66,3 +66,13 @@ export const setBase = {
     };
   },
 };
+
+// V4.4 how many items one technician can have due on the same day before the schedule shows a conflict.
+export const setCapacity = {
+  cap: 'configure',
+  validate(ctx, { capacity } = {}) { return Number.isInteger(capacity) && capacity >= 1 && capacity <= 20 ? null : 'invalid_number'; },
+  apply(ctx, { capacity }) {
+    const before = ctx.org.settings.workloadCapacity ?? null;
+    return { noop: before === capacity, writes: [{ collection: 'orgs', record: { ...ctx.org, settings: { ...ctx.org.settings, workloadCapacity: capacity } } }], entityType: 'org', entityId: ctx.org.id, before: { workloadCapacity: before }, after: { workloadCapacity: capacity }, summary: { key: 'audit.workload.capacity', params: { n: capacity } } };
+  },
+};
