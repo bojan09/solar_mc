@@ -9,6 +9,8 @@ export const FEATURES = [
   { id: 'approvals', phase: '4.5', status: 'ready', route: '/approvals' },
   { id: 'incidents', phase: '4.6', status: 'ready', route: '/incidents' },
   { id: 'warranty', phase: '4.7', status: 'ready', route: '/warranty' },
+  { id: 'conditionData', phase: '4.8', status: 'ready', route: '/condition' },
+  { id: 'liveTelemetry', phase: '4.8', status: 'integration_required', needs: 'device' },
   { id: 'serverEnforcement', phase: '4.18', status: 'blocked', needs: 'server' },
   { id: 'multiDeviceSync', phase: '4.11–4.12', status: 'blocked', needs: 'server' },
   { id: 'externalApi', phase: '4.17', status: 'blocked', needs: 'server' },

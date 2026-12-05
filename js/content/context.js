@@ -3,6 +3,7 @@
 export const CONTEXT = {
   '/': ['navigation', 'viewer-overview', 'owner-start', 'plants'],
   '/incidents': ['workorders-read', 'owner-maintenance'], '/incidents/new': ['owner-maintenance'], '/incidents/:id': ['workorders-read', 'owner-maintenance'],
+  '/condition': ['equipment-unit', 'owner-maintenance'],
   '/warranty': ['equipment-unit', 'owner-equipment'],
   '/workload': ['owner-maintenance'],
   '/readiness': ['owner-start'],
