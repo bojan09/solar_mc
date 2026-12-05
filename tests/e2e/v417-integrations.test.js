@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { startServer } from '../../tools/serve.mjs';
+import { prepareContext, signIn } from './helpers.js';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+let server, browser, base;
+test.before(async () => { server = await startServer({ root: process.cwd(), port: 0 }); base = `http://localhost:${server.address().port}/`; browser = await chromium.launch(); });
+test.after(async () => { await browser?.close(); server?.close(); });
+test('Owner imports readings from pasted CSV and sees the log; other connectors are not operational', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-GB' });
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  await prepareContext(ctx, 'en');
+  const page = await ctx.newPage(); const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(base); await signIn(page, 'usr_admin');
+  const asset = await page.evaluate(() => {
+    const a = window.__app; const eq = a.repo.all('equipment').find((e) => e.assetCode);
+    a.run('condition.indicatorSave', { key: 'temp', name: { mk: 'Температура', en: 'Temperature' }, unit: '°C', warnHigh: 65 });
+    return eq.assetCode;
+  });
+  await page.goto(`${base}#/integrations`);
+  await page.waitForSelector('[data-int="weather"]');
+  assert.match(await page.textContent('[data-int="weather"]'), /Not configured/);
+  assert.match(await page.textContent('[data-int="weather"]'), /Not operational/);
+  await page.fill('form[data-submit="intImport"] textarea', `asset_id,indicator,value,time\n${asset},temp,50,2026-12-02T09:00:00Z\nZZZ,temp,1,2026-12-02T09:00:00Z`);
+  await page.click('form[data-submit="intImport"] button[type=submit]');
+  await page.waitForSelector('tr[data-log]');
+  assert.match(await page.textContent('#int-result'), /1 imported, 0 already existed, 1 rejected/);
+  await page.click('[data-menu="user"]'); await page.click('[data-action="signOut"]'); await signIn(page, 'usr_e1');
+  await page.goto(`${base}#/integrations`);
+  await page.waitForSelector('#main h1, #main .empty-state');
+  assert.equal(await page.locator('[data-int]').count(), 0);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

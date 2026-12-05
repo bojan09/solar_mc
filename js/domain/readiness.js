@@ -20,6 +20,8 @@ export const FEATURES = [
   { id: 'supplierOrdering', phase: '4.14', status: 'integration_required', needs: 'provider' },
   { id: 'financials', phase: '4.15', status: 'ready', route: '/costs' },
   { id: 'dataQuality', phase: '4.16', status: 'ready', route: '/data-quality' },
+  { id: 'monitoringFile', phase: '4.17', status: 'ready', route: '/integrations' },
+  { id: 'externalConnectors', phase: '4.17', status: 'integration_required', needs: 'provider' },
   { id: 'serverEnforcement', phase: '4.18', status: 'blocked', needs: 'server' },
   { id: 'multiDeviceSync', phase: '4.11–4.12', status: 'blocked', needs: 'server' },
   { id: 'externalApi', phase: '4.17', status: 'blocked', needs: 'server' },
