@@ -15,6 +15,7 @@ export const FEATURES = [
   { id: 'qr', phase: '4.10', status: 'ready', route: '/qr' },
   { id: 'offlineShell', phase: '4.11', status: 'ready', route: '/system' },
   { id: 'monitoring', phase: '4.20', status: 'ready', route: '/system' },
+  { id: 'partsCompat', phase: '4.13', status: 'ready', route: '/inventory' },
   { id: 'serverEnforcement', phase: '4.18', status: 'blocked', needs: 'server' },
   { id: 'multiDeviceSync', phase: '4.11–4.12', status: 'blocked', needs: 'server' },
   { id: 'externalApi', phase: '4.17', status: 'blocked', needs: 'server' },

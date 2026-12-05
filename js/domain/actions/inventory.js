@@ -10,7 +10,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // ---------- Parts ----------
-const PART_FIELDS = ['partNumber', 'name', 'category', 'manufacturer', 'description', 'unitCost', 'minQty', 'supplierId', 'location', 'leadTimeDays', 'criticality', 'compatibleModelIds'];
+const PART_FIELDS = ['partNumber', 'name', 'category', 'manufacturer', 'description', 'unitCost', 'minQty', 'supplierId', 'location', 'leadTimeDays', 'criticality', 'compatibleModelIds', 'replacementPartIds', 'specs'];
 const NUMERIC = ['unitCost', 'minQty', 'leadTimeDays'];
 
 function validatePart(ctx, f, selfId) {
@@ -24,6 +24,13 @@ function validatePart(ctx, f, selfId) {
   for (const k of ['minQty', 'leadTimeDays']) if (k in f && !isInt(f[k])) return 'invalid_qty';
   if ('criticality' in f && !['A', 'B', 'C'].includes(f.criticality)) return 'invalid_field';
   if (f.supplierId && !ctx.repo.get('suppliers', f.supplierId)) return 'not_found';
+  if ('replacementPartIds' in f) {
+    if (!Array.isArray(f.replacementPartIds) || f.replacementPartIds.length > 10) return 'invalid_field';
+    if (f.replacementPartIds.some((id) => id === selfId || !ctx.repo.get('parts', id))) return 'not_found';
+  }
+  if ('specs' in f) {
+    if (!Array.isArray(f.specs) || f.specs.length > 20 || f.specs.some((x) => !x || typeof x.k !== 'string' || typeof x.v !== 'string' || !x.k.trim() || x.k.length > 60 || x.v.length > 120)) return 'invalid_field';
+  }
   if ('compatibleModelIds' in f) {
     if (!Array.isArray(f.compatibleModelIds) || f.compatibleModelIds.length > 100) return 'invalid_field';
     if (f.compatibleModelIds.some((id) => !ctx.repo.get('models', id))) return 'not_found';
@@ -32,7 +39,7 @@ function validatePart(ctx, f, selfId) {
 }
 const normPart = (f) => Object.fromEntries(Object.entries(f).filter(([k]) => PART_FIELDS.includes(k))
   .map(([k, v]) => [k, NUMERIC.includes(k) ? Number(v) : typeof v === 'string' ? v.trim() : v])
-  .map(([k, v]) => [k, k === 'supplierId' && !v ? null : k === 'compatibleModelIds' ? [...new Set(v)] : v]));
+  .map(([k, v]) => [k, k === 'supplierId' && !v ? null : k === 'compatibleModelIds' || k === 'replacementPartIds' ? [...new Set(v)] : v]));
 const partAudit = (part, key, params = {}) => ({ entityType: 'part', entityId: part.id, summary: { key, params: { part: part.name, ...params } } });
 // Low-stock alert only when company stock crosses the minimum (V2.12): dispatchers and inventory managers.
 export const stockAlertRecipients = (repo) => {

@@ -6,7 +6,7 @@ export const CATEGORIES = ['fans', 'filters', 'protection', 'connectors', 'tools
 
 export async function partDialog(app, part = null) {
   const { t, repo } = app;
-  const v = await app.form({
+  let v = await app.form({
     title: part ? t('inv.editPart') : t('inv.newPart'),
     fields: [
       { name: 'partNumber', label: t('inv.partNumber'), required: true, value: part?.partNumber },
@@ -19,14 +19,22 @@ export async function partDialog(app, part = null) {
       { name: 'location', label: t('inv.location'), value: part?.location },
       { name: 'leadTimeDays', label: t('inv.leadTime'), type: 'number', value: part?.leadTimeDays ?? 7 },
       { name: 'criticality', label: t('inv.criticality'), type: 'select', value: part?.criticality || 'C', options: ['A', 'B', 'C'].map((c) => ({ value: c, label: t(`inv.crit.${c}`) })) },
+      { name: 'specsText', label: t('compat.specs'), type: 'textarea', value: (part?.specs || []).map((x) => `${x.k}: ${x.v}`).join('\n'), help: t('compat.specsHelp') },
+      { name: 'replText', label: t('compat.replacements'), value: (part?.replacementPartIds || []).map((id) => repo.get('parts', id)?.partNumber).filter(Boolean).join(', '), help: t('compat.replHelp') },
     ],
   });
   if (!v) return;
+  const { specsText, replText, ...rest } = v;
+  v = undefined;
+  const specs = String(specsText || '').split('\n').map((l) => l.trim()).filter(Boolean).map((l) => { const i = l.indexOf(':'); return i > 0 ? { k: l.slice(0, i).trim(), v: l.slice(i + 1).trim() } : { k: l, v: '' }; }).filter((x) => x.v);
+  const wanted = String(replText || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
+  const replacementPartIds = wanted.map((n) => repo.all('parts').find((x) => x.partNumber.toLowerCase() === n && x.id !== part?.id)?.id).filter(Boolean);
+  const extra = { specs, replacementPartIds };
   if (part) {
-    if (app.run('part.update', { partId: part.id, changes: v }).ok) app.toast(t('wo.saved'));
+    if (app.run('part.update', { partId: part.id, changes: { ...rest, ...extra } }).ok) app.toast(t('wo.saved'));
     return;
   }
-  const r = app.run('part.create', v);
+  const r = app.run('part.create', { ...rest, ...extra });
   if (r.ok) { app.toast(t('inv.created')); app.navigate(`#/parts/${r.result.id}`); }
 }
 

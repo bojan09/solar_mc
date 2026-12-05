@@ -7,8 +7,9 @@ import { notFound, userName, auditTimeline, byAtDesc } from './common.js';
 import { partQty } from '../../domain/inventory.js';
 import { reservationsOf } from '../../domain/workorders.js';
 import { onOrderQty, reorderQty, lineOpen, OPEN_PO } from '../../domain/purchasing.js';
+import { compatOf, usageHistory } from '../../domain/compat.js';
 import { partDialog, receiveDialog, adjustDialog, newPoDialog, transferDialog, compatDialog } from './supplyActions.js';
-import { activeWarehouses, isUniversal } from '../../domain/inventory.js';
+import { activeWarehouses } from '../../domain/inventory.js';
 
 export const title = (app, { id }) => app.repo.get('parts', id)?.name || app.t('notfound.title');
 
@@ -71,9 +72,9 @@ export function render(app, { id }) {
     ${card({ title: t('wh.byWarehouse'), icon: 'home', body: html`<div class="table-wrap"><table class="dt"><thead><tr><th>${t('wh.warehouse')}</th><th class="num">${t('inv.qty')}</th></tr></thead><tbody>${activeWarehouses(repo).map((w) =>
       html`<tr><td><a href="#/warehouses/${w.id}">${w.code}</a> · ${w.name}</td><td class="num mono">${i18n.num(partQty(repo, p.id, w.id))}</td></tr>`)}</tbody>
       <tfoot><tr><th>${t('common.total')}</th><th class="num mono">${i18n.num(qty)}</th></tr></tfoot></table></div>` })}
-    ${card({ title: t('wh.compatible'), icon: 'cpu', actions: app.can('manageInventory') ? html`<button class="btn btn-sm" type="button" data-action="compat" data-id="${p.id}">${icon('pencil', 14)}${t('common.edit')}</button>` : '',
-      body: isUniversal(p) ? html`<p class="muted">${t('wh.universal')}</p>` : html`<ul class="plain-list">${p.compatibleModelIds.map((id) => { const m = repo.get('models', id); return m ? html`<li><a href="#/models/${m.id}">${m.manufacturer} ${m.model}</a></li>` : ''; })}</ul>` })}
+    ${compatCard(app, p)}
   </div>
+  <div class="grid-2">${refsCard(app, p)}${usageCard(app, p)}</div>
   ${res.length ? card({ title: t('inv.reservations'), icon: 'clipboard-list', body: html`<div class="table-wrap"><table class="dt"><thead><tr><th>${t('wo.number')}</th><th>${t('wo.title')}</th><th>${t('common.status')}</th><th class="num">${t('inv.reserved')}</th></tr></thead><tbody>${res.map((r) =>
     html`<tr><td><a class="mono" href="#/work-orders/${r.wo.id}">${r.wo.number}</a></td><td>${r.wo.title}</td><td>${t(`wo.status.${r.wo.status}`)}</td><td class="num">${i18n.num(r.qty)}</td></tr>`)}</tbody></table></div>` }) : ''}
   ${card({ title: t('inv.ledger'), icon: 'activity', flush: true, body: html`<div class="table-wrap"><table class="dt" id="ledger"><thead><tr><th>${t('common.date')}</th><th>${t('common.type')}</th><th>${t('wh.warehouse')}</th><th class="num">${t('common.quantity')}</th><th class="num">${t('inv.balance')}</th><th>${t('inv.reference')}</th><th>${t('common.user')}</th></tr></thead><tbody>${ledger.map((m) =>
@@ -82,7 +83,42 @@ export function render(app, { id }) {
   ${card({ title: t('common.history'), icon: 'history', body: auditTimeline(app, repo.where('audit', (a) => a.entityId === p.id).sort(byAtDesc)) })}`;
 }
 
+const TONE = { confirmed: 'ok', unverified: 'warn', incompatible: 'danger' };
+function compatCard(app, p) {
+  const { t, repo } = app;
+  const rows = compatOf(repo, p);
+  const manage = app.can('manageInventory');
+  const others = repo.all('models').filter((m) => !rows.some((r) => r.modelId === m.id)).sort((a, b) => `${a.manufacturer}${a.model}`.localeCompare(`${b.manufacturer}${b.model}`));
+  const list = rows.length ? html`<ul class="plain-list compat-list">${rows.map((r) => html`<li data-compat="${r.modelId}"><a href="#/models/${r.modelId}">${r.model.manufacturer} ${r.model.model}</a> ${pill(t(`compat.status.${r.status}`), TONE[r.status])}${r.source ? html` <span class="muted small">${t('compat.source')}: ${r.source}</span>` : ''}
+    ${manage ? html`<span class="btn-row">${r.status !== 'confirmed' ? html`<button class="btn btn-sm" type="button" data-action="compatSet" data-part="${p.id}" data-model="${r.modelId}" data-status="confirmed">${t('compat.confirm')}</button>` : ''}${r.status !== 'incompatible' ? html`<button class="btn btn-sm btn-ghost" type="button" data-action="compatSet" data-part="${p.id}" data-model="${r.modelId}" data-status="incompatible">${t('compat.markIncompatible')}</button>` : ''}<button class="btn btn-sm btn-ghost" type="button" data-action="compatRemove" data-part="${p.id}" data-model="${r.modelId}">${t('common.delete')}</button></span>` : ''}</li>`)}</ul>` : html`<p class="muted">${t('compat.none')}</p>`;
+  const add = manage && others.length ? html`<form class="toolbar" data-submit="compatAdd" data-part="${p.id}"><select class="select" name="modelId">${others.map((m) => html`<option value="${m.id}">${m.manufacturer} ${m.model}</option>`)}</select><button class="btn btn-sm" type="submit">${t('compat.addUnverified')}</button></form>` : '';
+  return card({ title: t('wh.compatible'), icon: 'cpu', body: html`${list}${add}<p class="muted small">${t('compat.help')}</p>` });
+}
+function refsCard(app, p) {
+  const { t, repo } = app;
+  const reps = (p.replacementPartIds || []).map((id) => repo.get('parts', id)).filter(Boolean);
+  const replaces = repo.where('parts', (x) => (x.replacementPartIds || []).includes(p.id));
+  const specs = p.specs || [];
+  return card({ title: t('compat.refs'), icon: 'repeat', body: html`<h3 class="sub-h">${t('compat.replacements')}</h3>${reps.length ? html`<ul class="plain-list">${reps.map((x) => html`<li><a class="mono" href="#/parts/${x.id}">${x.partNumber}</a> ${x.name}</li>`)}</ul>` : html`<p class="muted">—</p>`}
+    <h3 class="sub-h">${t('compat.replaces')}</h3>${replaces.length ? html`<ul class="plain-list">${replaces.map((x) => html`<li><a class="mono" href="#/parts/${x.id}">${x.partNumber}</a> ${x.name}</li>`)}</ul>` : html`<p class="muted">—</p>`}
+    <h3 class="sub-h">${t('compat.specs')}</h3>${specs.length ? html`<dl class="dl">${specs.map((x) => html`<dt>${x.k}</dt><dd>${x.v}</dd>`)}</dl>` : html`<p class="muted">—</p>`}` });
+}
+function usageCard(app, p) {
+  const { t, repo, i18n } = app;
+  const u = usageHistory(repo, p.id);
+  return card({ title: t('compat.usage'), icon: 'wrench', flush: true, body: u.length ? html`<div class="table-wrap"><table class="dt"><tbody>${u.slice(0, 25).map((x) => html`<tr data-usage="${x.wo.id}"><td><a class="mono" href="#/work-orders/${x.wo.id}">${x.wo.number}</a></td><td>${x.wo.title}</td><td class="nowrap">${i18n.date(x.wo.completedAt || x.wo.reportedAt)}</td><td class="num">${i18n.num(x.qty)}</td></tr>`)}</tbody></table></div>` : html`<p class="muted" style="padding:16px">${t('compat.noUsage')}</p>` });
+}
+
 export const actions = {
+  compatSet(app, el) {
+    const status = el.dataset.status;
+    (async () => {
+      const v = status === 'confirmed' ? await app.form({ title: app.t('compat.confirm'), submitLabel: app.t('compat.confirm'), fields: [{ name: 'source', label: app.t('compat.source'), required: true, help: app.t('compat.sourceHelp') }] }) : { source: app.t('compat.byOwner') };
+      if (v) app.run('compat.set', { partId: el.dataset.part, modelId: el.dataset.model, status, source: v.source });
+    })();
+  },
+  compatRemove(app, el) { app.run('compat.remove', { partId: el.dataset.part, modelId: el.dataset.model }); },
+  compatAdd(app, form) { app.run('compat.set', { partId: form.dataset.part, modelId: new FormData(form).get('modelId'), status: 'unverified' }); },
   receive: (app, el) => receiveDialog(app, el.dataset.id),
   adjust: (app, el) => adjustDialog(app, el.dataset.id),
   transfer: (app, el) => transferDialog(app, el.dataset.id),

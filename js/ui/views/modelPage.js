@@ -8,6 +8,7 @@ import { documentsPanel } from './documents.js';
 import { modelDialog } from './catalog.js';
 import * as H from '../../domain/hierarchy.js';
 import { partQty } from '../../domain/inventory.js';
+import { partsForModel } from '../../domain/compat.js';
 
 export const title = (app, { id }) => { const m = app.repo.get('models', id); return m ? `${m.manufacturer} ${m.model}` : app.t('notfound.title'); };
 
@@ -31,10 +32,10 @@ export function render(app, { id }) {
 // Spare parts listed as compatible with this model (universal parts are not repeated here).
 function compatCard(app, m) {
   const { repo, t, i18n } = app;
-  const parts = repo.where('parts', (p) => (p.compatibleModelIds || []).includes(m.id)).sort((a, b) => a.partNumber.localeCompare(b.partNumber));
+  const parts = partsForModel(repo, m.id, (id) => partQty(repo, id));
   return html`<section class="card"><div class="card-head"><h2>${icon('package', 18)}${t('wh.compatibleParts')}</h2>${pill(i18n.num(parts.length), 'neutral')}</div>
-    ${parts.length ? html`<div class="table-wrap"><table class="dt"><thead><tr><th>${t('inv.partNumber')}</th><th>${t('common.name')}</th><th class="num">${t('inv.qty')}</th></tr></thead><tbody>${parts.map((p) =>
-      html`<tr><td><a class="mono" href="#/parts/${p.id}">${p.partNumber}</a></td><td>${p.name}</td><td class="num mono">${i18n.num(partQty(repo, p.id))}</td></tr>`)}</tbody></table></div>` : html`<p class="muted">${t('wh.noCompatible')}</p>`}</section>`;
+    ${parts.length ? html`<div class="table-wrap"><table class="dt"><thead><tr><th>${t('inv.partNumber')}</th><th>${t('common.name')}</th><th>${t('common.status')}</th><th class="num">${t('inv.qty')}</th></tr></thead><tbody>${parts.map((x) =>
+      html`<tr data-part="${x.part.id}"><td><a class="mono" href="#/parts/${x.part.id}">${x.part.partNumber}</a></td><td>${x.part.name}</td><td>${pill(t(`compat.status.${x.status}`), x.status === 'confirmed' ? 'ok' : 'warn')}</td><td class="num mono">${i18n.num(x.qty)}</td></tr>`)}</tbody></table></div>` : html`<p class="muted">${t('wh.noCompatible')}</p>`}<p class="muted small" style="padding:0 16px 12px">${t('compat.forModelHelp')}</p></section>`;
 }
 
 export const actions = { editModel: (app, el) => modelDialog(app, el.dataset.id) };

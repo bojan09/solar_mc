@@ -246,6 +246,12 @@ MIGRATIONS.push({ version: 27, name: 'training academy: assessments and final-as
 MIGRATIONS.push({ version: 28, name: 'support, article feedback and release notes', up(repo) {
   for (const org of repo.all('orgs')) for (const r of newsRecords(org.id)) if (!repo.get('announcements', r.id)) repo.put('announcements', r);
 } });
+MIGRATIONS.push({ version: 29, name: 'parts compatibility: existing model links become unverified records', up(repo) {
+  for (const part of repo.all('parts')) for (const modelId of part.compatibleModelIds || []) {
+    const id = `pc_${part.id}_${modelId}`;
+    if (!repo.get('partCompat', id) && repo.get('models', modelId)) repo.put('partCompat', { id, orgId: part.orgId, partId: part.id, modelId, status: 'unverified', source: '', note: 'Existing link; not yet confirmed from a source', decidedBy: 'system', decidedAt: '2026-12-05T00:00:00Z', history: [] });
+  }
+} });
 export const SCHEMA_VERSION = MIGRATIONS.at(-1).version;
 // Stores older than this seed version predate migrations and are re-seeded once.
 export const MIN_MIGRATABLE_SEED = 5;

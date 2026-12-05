@@ -164,7 +164,7 @@ test('migration v23: categories and the capability appear on an older store, ide
   const repo = createRepo();
   repo.put('meta', { id: 'schemaVersion', value: 22 });
   repo.put('orgs', { id: 'o', settings: { roles: { admin: { caps: ['view'] }, technician: { caps: ['view', 'manageKnowledge'] } } } });
-  assert.deepEqual(migrate(repo), [23, 24, 25, 26, 27, 28]);
+  assert.deepEqual(migrate(repo), [23, 24, 25, 26, 27, 28, 29]);
   const roles = repo.get('orgs', 'o').settings.roles;
   assert.ok(roles.admin.caps.includes('manageKnowledge'));
   assert.ok(!roles.technician.caps.includes('manageKnowledge'));
