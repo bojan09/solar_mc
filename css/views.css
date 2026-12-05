@@ -550,3 +550,34 @@ a.acad-row:hover { background: var(--surface-2, rgba(127,127,127,.1)); } .acad-r
 .wl .wl-cell { text-align: center; min-width: 34px; } .wl .wl-cell.is-conflict { background: color-mix(in srgb, var(--danger, #c0392b) 22%, transparent); font-weight: 700; } .wl .wl-cell.is-past { opacity: .55; }
 .wl-n { display: inline-block; min-width: 20px; border-radius: 10px; background: var(--primary, #2f6fed); color: #fff; font-size: .8rem; }
 .inline { display: inline-flex; gap: 6px; align-items: center; }
+
+/* ---- V4 UI pass: phone declutter ---- */
+@media (max-width: 767px) {
+  .page-head { gap: var(--sp-2); margin-bottom: var(--sp-3); }
+  .page-head h1 { font-size: 1.35rem; line-height: 1.25; }
+  .page-head .sub { font-size: .8125rem; }
+  .page-actions { width: 100%; }
+  .page-actions .btn:not(.btn-icon) { flex: 1 1 auto; justify-content: center; }
+  /* tables become cards: no sideways scrolling */
+  .table-wrap { overflow: visible; }
+  table.dt, table.dt tbody { display: block; width: 100%; }
+  table.dt thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  table.dt tbody tr { display: flex; flex-wrap: wrap; gap: 2px var(--sp-3); align-items: baseline; border: 1px solid var(--border); border-radius: var(--radius-md, 10px); padding: var(--sp-2) var(--sp-3); margin-bottom: var(--sp-2); background: var(--surface); }
+  table.dt td { display: inline-flex; gap: 4px; align-items: baseline; border: 0 !important; padding: 0 !important; text-align: left !important; min-width: 0; font-size: .875rem; }
+  table.dt td:empty { display: none; }
+  table.dt td[data-label]::before { content: attr(data-label) ":"; color: var(--text-2); font-size: .6875rem; }
+  table.dt td:first-child { flex: 1 0 100%; font-weight: 600; font-size: .9375rem; }
+  table.dt td:first-child::before { display: none; }
+  table.dt td[colspan] { flex: 1 0 100%; }
+  .page-head { position: relative; }
+  .page-head .ctx-help { position: absolute; top: -4px; right: 0; margin: 0; }
+  .page-head h1 { padding-right: 44px; }
+  /* dashboard: secondary cards start collapsed */
+  .phone-fold > .card-head { cursor: pointer; min-height: 48px; }
+  .phone-fold > .card-head::after { content: ""; flex: 0 0 auto; width: 8px; height: 8px; margin-left: var(--sp-2); border-right: 2px solid var(--text-2); border-bottom: 2px solid var(--text-2); transform: rotate(45deg); transition: transform var(--dur, .2s) var(--ease, ease); }
+  .phone-fold.is-open > .card-head::after { transform: rotate(-135deg); }
+  .phone-fold:not(.is-open) > :not(.card-head) { display: none; }
+  .phone-fold > .card-head { margin-bottom: 0; border-bottom: 0; }
+  .dash-tier2 { display: grid; gap: var(--sp-2); }
+}
+@media (prefers-reduced-motion: reduce) { .phone-fold > .card-head::after { transition: none; } }
