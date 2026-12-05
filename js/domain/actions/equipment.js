@@ -198,7 +198,9 @@ export function unitChange(ctx, eq, changes) {
   const set = (k, v) => { if ((eq[k] ?? null) !== (v ?? null)) { before[k] = eq[k] ?? null; after[k] = v; next[k] = v; } };
   if ('serial' in changes) set('serial', String(changes.serial).trim());
   if ('commissionedAt' in changes) set('commissionedAt', changes.commissionedAt || null);
+  if ('warrantyStart' in changes) set('warrantyStart', changes.warrantyStart || null);
   if ('warrantyEnd' in changes) set('warrantyEnd', changes.warrantyEnd || null);
+  if ('warrantyProvider' in changes) set('warrantyProvider', String(changes.warrantyProvider || '').trim().slice(0, 120) || null);
   if ('purchaseCost' in changes) set('purchaseCost', Math.round(Number(changes.purchaseCost)));
   if (changes.specs && type) {
     const { core, specs } = splitSpecs(type, 'unit', changes.specs);
@@ -208,7 +210,7 @@ export function unitChange(ctx, eq, changes) {
   }
   return { next, before, after };
 }
-const UNIT_FIELDS = ['serial', 'commissionedAt', 'warrantyEnd', 'purchaseCost', 'specs'];
+const UNIT_FIELDS = ['serial', 'commissionedAt', 'warrantyStart', 'warrantyEnd', 'warrantyProvider', 'purchaseCost', 'specs'];
 export const updateUnit = {
   cap: 'editRecords',
   validate(ctx, { equipmentId, changes = {} }) {
@@ -220,7 +222,9 @@ export const updateUnit = {
       const s = String(changes.serial).trim().toLowerCase();
       if (ctx.repo.all('equipment').some((e) => e.id !== eq.id && e.serial.toLowerCase() === s)) return 'serial_taken';
     }
-    for (const k of ['commissionedAt', 'warrantyEnd']) if (changes[k] && !/^\d{4}-\d{2}-\d{2}$/.test(changes[k])) return 'invalid_date';
+    for (const k of ['commissionedAt', 'warrantyStart', 'warrantyEnd']) if (changes[k] && (!/^\d{4}-\d{2}-\d{2}$/.test(changes[k]) || Number.isNaN(Date.parse(changes[k])) || new Date(changes[k]).toISOString().slice(0, 10) !== changes[k])) return 'invalid_date';
+    { const st = 'warrantyStart' in changes ? changes.warrantyStart : eq.warrantyStart, en = 'warrantyEnd' in changes ? changes.warrantyEnd : eq.warrantyEnd; if (st && en && en < st) return 'invalid_date'; }
+    if ('warrantyProvider' in changes && typeof changes.warrantyProvider !== 'string' && changes.warrantyProvider != null) return 'invalid_field';
     if ('purchaseCost' in changes && !(Number(changes.purchaseCost) >= 0)) return 'invalid_amount';
     if (changes.specs) {
       const type = ctx.repo.get('equipmentTypes', ctx.repo.get('models', eq.modelId)?.typeId);
