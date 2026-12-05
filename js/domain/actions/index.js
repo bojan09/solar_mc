@@ -24,6 +24,7 @@ import * as condition from './condition.js';
 import * as monitor from './monitor.js';
 import * as compat from './compat.js';
 import * as prq from './purchaseRequests.js';
+import * as dq from './dataQuality.js';
 import * as cat from './catalog.js';
 import * as topo from './topology.js';
 import * as imp from './imports.js';
@@ -154,6 +155,7 @@ export function registerCoreActions(d) {
   d.register('downtime.record', incidents.downtimeRecord); d.register('downtime.end', incidents.downtimeEnd);
   for (const [n, h] of Object.entries({ indicatorSave: condition.indicatorSave, indicatorActive: condition.indicatorActive })) d.register(`condition.${n}`, h);
   for (const [n, h] of Object.entries({ record: condition.measurementRecord, import: condition.measurementImport, link: condition.measurementLink })) d.register(`measurement.${n}`, h);
+  d.register('dq.scan', dq.scan); d.register('dq.setStatus', dq.setStatus);
   d.register('pr.create', prq.create); d.register('pr.decide', prq.decide); d.register('pr.toPo', prq.toPo);
   d.register('compat.set', compat.set); d.register('compat.remove', compat.remove);
   d.register('monitor.log', monitor.log); d.register('monitor.clear', monitor.clear);
