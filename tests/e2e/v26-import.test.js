@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startServer } from '../../tools/serve.mjs';
-import { prepareContext, signIn } from './helpers.js';
+import { prepareContext, signIn, navTo } from './helpers.js';
 import { xlsx } from '../fixtures/xlsxgen.js';
 import { plantDxf } from '../fixtures/dxfgen.js';
 
@@ -172,7 +172,7 @@ test('module access: technician has no import; warehouse manager may import stoc
   assert.equal(await t.page.locator('a[href="#/imports/new?kind=units"]').count(), 0);
   await t.ctx.close();
   const w = await open({}, { lang: null, user: 'usr_admin' });
-  await w.page.click('nav a[href="#/imports"]');
+  await navTo(w.page, '#/imports');
   await w.page.waitForSelector('h1:has-text("Увоз")');
   assert.ok(await w.page.isVisible('text=Историја на увози'));
   await w.ctx.close();
