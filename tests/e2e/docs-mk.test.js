@@ -49,7 +49,7 @@ test('macedonian: data in Cyrillic, dates dd.mm.yyyy, money in ден., no Engli
   await ctx.close();
 });
 
-test('documents: admin uploads, opens list, downloads and deletes; technician uploads but cannot delete', async () => {
+test('documents: admin uploads, opens list, downloads and deletes; technician attaches photos and inspection reports only', async () => {
   const { page, ctx, errors } = await open();
   const site = await ev(page, () => window.__app.repo.all('positions').find((p) => p.code === 'SK01').id);
   await go(page, `#/sites/${site}?tab=documents`, '.doc-upload');
@@ -69,7 +69,7 @@ test('documents: admin uploads, opens list, downloads and deletes; technician up
   await switchUser(page, 'usr_e1', 'Марија Трајковска');
   await go(page, `#/sites/${site}?tab=documents`, '.card');
   const kinds = await page.$$eval('#doc-kind option', (o) => o.map((x) => x.value));
-  assert.ok(kinds.includes('photo') && kinds.includes('inspection_report') && kinds.includes('manual'), 'technicians may upload every kind');
+  assert.deepEqual(kinds.sort(), ['inspection_report', 'photo'], 'technicians attach photos and inspection reports only');
   assert.equal(await page.isVisible('button[data-action="docRemove"]'), false);
   assert.deepEqual(errors, []);
   await ctx.close();

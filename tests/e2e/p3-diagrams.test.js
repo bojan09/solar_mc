@@ -90,7 +90,7 @@ test('owner: open a diagram, zoom, mark the station and an inverter, open their 
   await ctx.close();
 });
 
-test('technician edits markers; viewer sees them read-only; PDF lists references; DXF is drawn', async () => {
+test('technician and viewer see markers read-only; PDF lists references; DXF is drawn', async () => {
   const o = await open();
   const img = await makeDiagram(o.page);
   const pdf = await makeDiagram(o.page, { name: 'SK01 diagram.pdf', dataUrl: PDF, kind: 'electrical_diagram' });
@@ -109,15 +109,10 @@ test('technician edits markers; viewer sees them read-only; PDF lists references
   await o.ctx.close();
   // The documents live in the browser store of that context, so the technician and viewer check seeds their own.
   const t = await open({}, { user: 'usr_e1' });
-  const td = await makeDiagram(t.page);
-  await t.page.evaluate(({ id, st }) => window.__app.run('doc.hotspotAdd', { docId: id, x: 0.4, y: 0.4, targetType: 'position', targetId: st }), { id: td.id, st: td.stationId });
+  const td = { id: await ev(t.page, () => window.__app.repo.all('documents').find((d) => d.kind === 'single_line' && d.current !== false).id) };
   await t.page.goto(`${base}#/documents/${td.id}`);
-  await t.page.waitForSelector('button[data-action="dvEdit"]');
-  await t.page.click('button[data-action="dvEditMarker"]');
-  await t.page.fill('#f-label', 'Station');
-  await submit(t.page);
-  await toast(t.page, 'Marker saved');
-  assert.deepEqual(t.errors, []);
+  await t.page.waitForSelector('.dv');
+  assert.equal(await t.page.locator('button[data-action="dvEdit"], button[data-action="dvEditMarker"], button[data-action="dvRemoveMarker"]').count(), 0, 'technicians view diagrams, they do not mark equipment');
   await t.ctx.close();
   const v = await open({}, { user: 'usr_v1' });
   const vid = await v.page.evaluate(() => {

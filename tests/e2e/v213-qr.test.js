@@ -106,14 +106,17 @@ test('QR address setting changes new links; old links still resolve; manual scan
   await ctx.close();
 });
 
-test('access and language: viewer has no QR labels page; Macedonian technician can print; mobile 390 px', async () => {
+test('access and language: viewer and technician have no QR labels page; Macedonian Owner prints; mobile 390 px', async () => {
   const v = await open({}, { user: 'usr_v1' });
   assert.equal(await v.page.locator('nav a[href="#/qr"]').count(), 0);
   await v.ctx.close();
-  const { page, ctx, errors } = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, { lang: null, user: 'usr_e1' });
+  const t = await open({}, { user: 'usr_e1' });
+  assert.equal(await t.page.locator('nav a[href="#/qr"]').count(), 0, 'technicians do not print labels');
+  await t.ctx.close();
+  const { page, ctx, errors } = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, { lang: null, user: 'usr_admin' });
   await go(page, '#/qr', '#ql-kind');
   assert.ok(await page.isVisible('h1:has-text("QR етикети")'));
-  assert.equal(await page.locator('#ql-base').count(), 0);
+  assert.equal(await page.locator('#ql-base').count(), 1, 'the Owner can set the QR base address');
   const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   assert.ok(over <= 0, `overflow ${over}px`);
   assert.deepEqual(errors, []);
