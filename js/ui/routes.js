@@ -78,6 +78,8 @@ import * as system from './views/system.js';
 import * as dataQuality from './views/dataQuality.js';
 import * as integrations from './views/integrations.js';
 import * as structure from './views/structure.js';
+import * as adminHub from './views/adminHub.js';
+import * as reportsHub from './views/reportsHub.js';
 import * as incidents from './views/incidents.js';
 import * as incidentNew from './views/incidentNew.js';
 import * as incidentDetail from './views/incidentDetail.js';
@@ -92,6 +94,8 @@ export const ROUTES = [
   { path: '/replenishment', view: replenishment, nav: 'replenishment', cap: 'viewPurchasing' },
   { path: '/warranty', view: warranty, nav: 'warranty' },
   { path: '/workload', view: workload, nav: 'workload', cap: 'assignWO' },
+  { path: '/admin', view: adminHub, nav: 'admin' },
+  { path: '/reports', view: reportsHub, nav: 'reports' },
   { path: '/structure', view: structure, nav: 'structure' },
   { path: '/integrations', view: integrations, nav: 'integrations', cap: 'configure' },
   { path: '/data-quality', view: dataQuality, nav: 'dataQuality', cap: 'configure' },
@@ -209,3 +213,27 @@ export const BOTTOM = [
   { key: 'report', href: '#/faults/new', icon: 'plus-circle', cap: 'reportFault' },
   { key: 'more', action: 'openNav', icon: 'more-horizontal' },
 ];
+
+// ---- V5 information architecture ----
+// Six areas in the sidebar; administration lives in the user menu (#/admin) and help in the header help menu.
+// Every V4 route stays reachable: from these menus, the admin or reports hub, or the page it belongs to.
+const item = (key) => NAV_ITEMS.find((it) => it.key === key);
+const extra = (key, href, icon, nav, cap) => ({ key, href, icon, nav, ...(cap ? { cap } : {}) });
+export const NAV5 = [
+  { key: 'home', href: '#/', icon: 'home', nav: 'dashboard' },
+  { key: 'locations', icon: 'map-pin', items: [item('sites'), item('structure'), item('documents')] },
+  { key: 'equipmentArea', icon: 'cpu', items: [item('equipment'), item('stations'), extra('inverters', '#/equipment?type=inverter', 'zap', 'equipment'), extra('panels', '#/equipment?type=module', 'grid', 'equipment'), extra('catalog', '#/catalog', 'sliders', 'catalog'), item('scan')] },
+  { key: 'maintenanceArea', icon: 'wrench', items: [item('myWork'), item('workOrders'), item('faults'), item('report'), item('pm'), item('inspections'), item('incidents')] },
+  { key: 'stock', icon: 'package', items: [item('inventory'), item('replenishment'), item('suppliers'), item('purchaseOrders')] },
+  { key: 'reportsArea', icon: 'bar-chart', items: [extra('reports', '#/reports', 'bar-chart', 'reports'), item('costs'), item('activity')] },
+];
+// Technicians: the same areas, only what their daily work needs.
+export const FIELD_KEYS = ['myWork', 'sites', 'structure', 'documents', 'equipment', 'stations', 'inverters', 'panels', 'scan', 'workOrders', 'faults', 'report', 'inspections'];
+// Administration hub (#/admin): Owner tools, filtered by capability.
+export const ADMIN = [
+  { group: 'people', items: ['employees', 'roles'] },
+  { group: 'work', items: ['approvals', 'workload', 'qrLabels'] },
+  { group: 'data', items: ['imports', 'export', 'backups', 'history'] },
+  { group: 'system', items: ['dataQuality', 'integrations', 'system', 'readiness', 'knowledge'] },
+].map((g) => ({ ...g, items: g.items.map(item).filter(Boolean) }));
+export const navItem = item;

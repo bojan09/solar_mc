@@ -24,12 +24,20 @@ export async function switchUser(page, userId, name) {
   if (name) await page.waitForSelector(`.userbtn:has-text("${name}")`);
 }
 
-// Sidebar groups fold (V4 UI pass): open the group that holds a link, then click it.
+// V5 navigation: sidebar areas fold; administration lives in the user menu (#/admin), help items in the help menu.
+// Opens whatever holds the link the way a person would, then clicks it.
 export async function navTo(page, href) {
-  await page.evaluate((h) => {
+  const inSidebar = await page.evaluate((h) => {
     const a = document.querySelector(`.sidebar a[href="${h}"]`);
-    const items = a?.closest('.nav-items');
+    if (!a) return false;
+    const items = a.closest('.nav-items');
     if (items?.hidden) items.parentElement.querySelector('.nav-group-label').click();
+    return true;
   }, href);
-  await page.click(`.sidebar a[href="${href}"]`);
+  if (inSidebar) { await page.click(`.sidebar a[href="${href}"]`); return; }
+  const inHelp = await page.locator(`#menu-help a[href="${href}"]`).count();
+  if (inHelp) { await page.click('[data-menu="help"]'); await page.click(`#menu-help a[href="${href}"]`); return; }
+  await page.click('[data-menu="user"]');
+  await page.click('#menu-user a[href="#/admin"]');
+  await page.click(`.hub-card[href="${href}"]`);
 }

@@ -9,14 +9,28 @@ import { rules } from '../core/validate.js';
 import { applyContextHelp } from './contextHelp.js';
 import { updateNewsDot } from './views/news.js';
 import { trainingBannerHtml, trainingPanelHtml, updateTrainingPanel } from './trainingPanel.js';
-import { ROUTES, NAV, BOTTOM, BOTTOM_FIELD, FIELD_NAV } from './routes.js';
+import { ROUTES, NAV, NAV5, FIELD_KEYS, BOTTOM, BOTTOM_FIELD, FIELD_NAV } from './routes.js';
+import { adminItems } from './views/adminHub.js';
 import { isFieldRole } from '../domain/workbench.js';
 import { toast, formDialog, confirmDialog } from './overlay.js';
 import { prefs } from './prefs.js';
 import { bell } from './components/bell.js';
 
 // Sidebar groups fold: the everyday ones start open, the rest on demand; the group of the current page is always open.
-const NAV_DEFAULT_OPEN = ['overview', 'assets', 'maintenance', 'field'];
+const NAV_DEFAULT_OPEN = []; // V5: areas start folded; the area of the current page opens by itself
+const railOn = () => prefs.get('navRail') === true;
+function navHtml(app, field) {
+  const { t } = app;
+  const ok = (it) => it && (!it.cap || app.can(it.cap)) && (field ? FIELD_KEYS.includes(it.key) && it.key !== 'myWork' : !it.fieldOnly);
+  const link = (it, top = false) => { const label = t(`nav.${it.key}`); return html`<a class="nav-item${top ? ' nav-top' : ''}" href="${it.href}" data-nav="${it.nav || it.key}" title="${label}">${icon(it.icon, 18)}<span>${label}</span></a>`; };
+  return NAV5.map((g) => {
+    if (!g.items) return field ? link({ key: 'myWork', href: '#/my', icon: 'clipboard-check' }, true) : link(g, true);
+    const items = g.items.filter(ok);
+    if (!items.length) return '';
+    const open = navOpen(g.key), label = t(`nav.${g.key}`);
+    return html`<div class="nav-group" data-group="${g.key}"><button class="nav-group-label nav-top" type="button" data-action="navGroup" data-group="${g.key}" aria-expanded="${open}" title="${label}">${icon(g.icon, 18)}<span>${label}</span>${icon('chevron-right', 14)}</button><div class="nav-items" ${open ? '' : 'hidden'}>${items.map((it) => link(it))}</div></div>`;
+  });
+}
 const navOpen = (g) => { const saved = prefs.get('navOpen'); return saved && g in saved ? !!saved[g] : NAV_DEFAULT_OPEN.includes(g); };
 
 export function startShell(app) {
@@ -31,7 +45,7 @@ export function startShell(app) {
 
   function applyTheme() {
     const saved = prefs.get('theme');
-    const theme = saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    const theme = saved || 'light'; // V5: light by default; dark and sunlight stay available in the language/theme menu
     document.documentElement.dataset.theme = theme;
   }
 
@@ -83,9 +97,12 @@ export function startShell(app) {
     applyContextHelp(app, m.route.path);
     updateTrainingPanel(app);
     updateNewsDot(app);
-    root.querySelectorAll('[data-nav]').forEach((a) => {
-      if (a.dataset.nav === m.route.nav) a.setAttribute('aria-current', 'page');
-      else a.removeAttribute('aria-current');
+    const navEls = [...root.querySelectorAll('[data-nav]')];
+    const exact = navEls.find((a) => a.classList.contains('nav-item') && a.getAttribute('href') === location.hash);
+    const pick = exact || navEls.find((a) => a.classList.contains('nav-item') && a.dataset.nav === m.route.nav);
+    navEls.forEach((a) => {
+      const on = a.closest('.sidebar') ? a === pick : a.dataset.nav === m.route.nav;
+      if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     if (focusId && document.getElementById(focusId)) {
       const el = document.getElementById(focusId);
@@ -109,6 +126,7 @@ export function startShell(app) {
   app.renderShell = renderShell;
 
   const actions = {
+    navRail() { prefs.set('navRail', !railOn()); renderShell(); },
     navGroup(_, el) {
       const g = el.dataset.group, open = el.getAttribute('aria-expanded') !== 'true';
       el.setAttribute('aria-expanded', String(open));
@@ -265,12 +283,11 @@ function shellHtml(app) {
   const field = isFieldRole(app.settings(), u.role);
   const initials = u.name.split(' ').map((s) => s[0]).join('').slice(0, 2);
   const theme = document.documentElement.dataset.theme;
-  return html`<div class="app" data-nav-open="false">
+  return html`<div class="app" data-nav-open="false" data-rail="${railOn()}">
   <button class="skip-link" type="button" data-action="skip">${t('nav.skip')}</button>
   <aside class="sidebar" aria-label="${t('nav.main')}">
-    <a class="brand" href="#/" aria-label="SolarOps — ${t('nav.dashboard')}">${icon('sun', 26, 'logo')}<span>SolarOps</span></a>
-    <nav>${(field ? fieldNav(app) : NAV.map((g) => ({ ...g, items: g.items.filter((it) => (!it.cap || app.can(it.cap)) && !it.fieldOnly) }))).filter((g) => g.items.length).map((g) => html`<div class="nav-group" data-group="${g.group}"><button class="nav-group-label" type="button" data-action="navGroup" data-group="${g.group}" aria-expanded="${navOpen(g.group)}">${t(`nav.group.${g.group}`)}${icon('chevron-right', 14)}</button><div class="nav-items" ${navOpen(g.group) ? '' : 'hidden'}>${g.items.map((it) =>
-      html`<a class="nav-item" href="${it.href}" data-nav="${it.key}">${icon(it.icon, 18)}<span>${t(`nav.${it.key}`)}</span></a>`)}</div></div>`)}</nav>
+    <div class="brand-row"><a class="brand" href="#/" aria-label="SolarOps — ${t('nav.dashboard')}">${icon('sun', 26, 'logo')}<span>SolarOps</span></a><button class="btn btn-ghost btn-icon rail-btn" type="button" data-action="navRail" aria-label="${t(railOn() ? 'nav.expand' : 'nav.collapse')}" title="${t(railOn() ? 'nav.expand' : 'nav.collapse')}">${icon('panel-left', 18)}</button></div>
+    <nav>${navHtml(app, field)}</nav>
     <div class="sidebar-foot">SolarOps V4.0 · ${t('app.prototype')}</div>
   </aside>
   <div class="scrim" data-action="closeNav"></div>
@@ -317,6 +334,7 @@ function shellHtml(app) {
         </button>
         <div class="menu-pop" id="menu-user" role="menu" hidden>
           <div class="lbl">${u.email || ''}</div>
+          ${adminItems(app).length ? html`<a class="mi" href="#/admin" data-nav="admin">${icon('sliders', 16)}${t('nav.admin')}</a><hr>` : ''}
           <a class="mi" href="#/onboarding">${icon('graduation-cap', 16)}${t('onb.title')}</a>
           <button class="mi" type="button" data-action="changePin">${icon('shield-check', 16)}${t('auth.changePin')}</button>
           <button class="mi" type="button" data-action="signOut">${icon('arrow-right-left', 16)}${t('auth.signOut')}</button>
