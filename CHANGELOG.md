@@ -1,5 +1,18 @@
 # Changelog
 
+## V4.0 — 2026-12-05 (Operational readiness & business validation)
+Browser-only. Anything that needs a server is shown BLOCKED / INTEGRATION REQUIRED on `#/readiness`, never as live.
+### Added
+- Multi-site overview, technician workload and schedule conflicts, approvals with rules/history/escalation.
+- Incidents and downtime (hours, no invented money), warranty and lifecycle, condition indicators with manual and file-imported readings, reliability with source records.
+- QR identification checks, offline app shell (installs from generated precache), parts compatibility, replenishment with purchase requests (approved → DRAFT order only), cost reporting extensions.
+- Data-quality dashboard, integrations page (file import with column mapping and log), local monitoring, readiness registry.
+- Docs: `docs/v4/` (audit, decisions, security review, backup/DR, API contract as FUTURE, final report).
+### Changed
+- IndexedDB version 24 (new collections), migrations up to 29; release note 4.0.0 (content version 2).
+### Known limits
+See `docs/v4/FINAL.md`. Macedonian text of V4 screens needs native review. Back up before upgrading real data.
+
 ## V3.0 — 2026-12-05
 ### Added
 - Landing page in front of sign-in with real previews; role-based onboarding with saved progress and an Owner team view.
