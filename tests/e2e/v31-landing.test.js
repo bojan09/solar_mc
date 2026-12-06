@@ -29,7 +29,7 @@ test('Macedonian is the default; the landing page explains the product with real
   assert.equal(await page.locator('.land-row').count(), 3, 'three showcased daily screens');
   assert.equal(await page.locator('.land-feature').count(), 9 + 3);
   assert.equal(await page.locator('.land-flow').count(), 4);
-  assert.match(await page.textContent('.land-proof'), /94/);
+  assert.equal(await page.locator('.land-proof').count(), 0, 'no plant figures: every owner enters their own data');
   await page.locator('.land-frame img').last().scrollIntoViewIfNeeded();
   await page.waitForFunction(() => [...document.querySelectorAll('.land-frame img')].every((i) => i.complete && i.naturalWidth > 0));
   assert.ok((await page.locator('.land-frame img').first().getAttribute('src')).endsWith('-mk.jpg'));

@@ -196,3 +196,6 @@ details.land-flow > summary { cursor: pointer; font-weight: 600; min-height: 36p
 }
 @media (max-width: 480px) { .land-top .login-lang { display: none; } .land-proof { gap: var(--sp-4); } }
 .signin-lang { display: none; margin-top: var(--sp-3); justify-content: center; } @media (max-width: 480px) { .signin-lang { display: flex; } .signin-lang .login-lang { display: flex !important; gap: 4px; } }
+.land-points { list-style: none; padding: 0; margin: var(--sp-5) 0 0; display: grid; gap: var(--sp-2); }
+.land-points li { display: flex; gap: var(--sp-2); align-items: center; color: var(--text-2); }
+.land-points svg { color: var(--ok); flex: none; }

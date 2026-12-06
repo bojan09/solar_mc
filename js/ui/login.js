@@ -56,9 +56,6 @@ function signinHtml(app, error) {
 function landingHtml(app) {
   const { t } = app;
   const lang = app.i18n.lang;
-  const c = { site: 0, inverter: 0, module: 0 };
-  for (const p of app.repo.all('positions')) if (p.kind in c) c[p.kind] += 1;
-  const n = (v) => app.i18n.num(v);
   const shot = (k, cls = '') => html`<figure class="land-frame ${cls}"><div class="land-frame-bar" aria-hidden="true"><i></i><i></i><i></i></div><img src="assets/shots/${k}-${lang}.jpg" alt="${t(`land.shots.${k}`)}" width="1280" height="800" loading="${cls ? 'eager' : 'lazy'}"></figure>`;
   return html`<main class="login landing" id="main" tabindex="-1">
     <header class="land-top">${brand}
@@ -70,8 +67,7 @@ function landingHtml(app) {
         <h1>${t('land.tag')}</h1>
         <p class="land-lead">${t('land5.lead')}</p>
         <div class="btn-row"><a class="btn btn-primary btn-lg" href="#/signin" data-signin>${icon('play', 16)}${t('land5.try')}</a><button type="button" class="btn btn-lg" data-action="landScroll" data-target="land-features">${t('land.how')}</button></div>
-        <ul class="land-proof"><li><strong>${n(c.site)}</strong> ${t('land5.sites')}</li><li><strong>${n(c.inverter)}</strong> ${t('land5.inverters')}</li><li><strong>${n(c.module)}</strong> ${t('land5.panels')}</li></ul>
-        <p class="muted small">${t('land5.demoData')}</p></div>
+        <ul class="land-points">${app.i18n.list('land5.points').map((x) => html`<li>${icon('check', 16)}${x}</li>`)}</ul></div>
       ${shot('plant', 'land-hero-shot')}
     </section>
 
