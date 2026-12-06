@@ -9,7 +9,19 @@ export async function prepareContext(ctx, lang = 'en') {
   }, lang);
 }
 
+// Opens the sign-in screen and its "Another account" form (name + PIN).
+export async function openSignin(page) {
+  await page.waitForSelector('.landing, .signin', { timeout: 30000 });
+  if (!(await page.locator('.signin').count())) { await page.evaluate(() => { location.hash = '#/signin'; }); await page.waitForSelector('.signin'); }
+  await page.evaluate(() => { const d = document.querySelector('details.signin-other'); if (d) d.open = true; });
+  await page.waitForSelector('form[data-submit="login"]', { timeout: 30000 });
+}
+
 export async function signIn(page, userId = 'usr_admin', pin = DEMO_PIN) {
+  // V5.1: the landing page links to the sign-in screen; any account is in "Another account".
+  await page.waitForSelector('.landing, .signin', { timeout: 30000 });
+  if (!(await page.locator('.signin').count())) { await page.evaluate(() => { location.hash = '#/signin'; }); await page.waitForSelector('.signin'); }
+  await page.evaluate(() => { const d = document.querySelector('details.signin-other'); if (d) d.open = true; });
   await page.waitForSelector('form[data-submit="login"]', { timeout: 30000 });
   await page.selectOption('#login-user', userId);
   await page.fill('#login-pin', pin);

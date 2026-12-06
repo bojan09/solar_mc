@@ -27,7 +27,7 @@ export async function fixture({ settings = {}, today = '2026-12-03' } = {}) {
   repo.put('stockMovements', { id: 'mv_test_0', orgId: org.id, partId: 'part_test_fan', kind: 'receive', qty: 3, unitCost: 4500, warehouseId: 'wh_main', at: '2026-01-01T00:00:00Z' });
   const bus = createBus();
   let n = 0;
-  const d = createDispatcher({ repo, clock: createClock(() => repo.get('meta', 'simToday')?.value || today), newId: (p) => `${p}_t${++n}`, bus });
+  const d = createDispatcher({ repo, clock: (() => { const sim = () => repo.get('meta', 'simToday')?.value || today; const c = createClock(sim); let tick = 0; return { ...c, today: () => c.today(), todayIso: () => c.todayIso(), nowIso: () => new Date(Date.parse(`${sim()}T12:00:00.000Z`) + (tick += 1) * 1000).toISOString() }; })() /* fixed, increasing time of day: tests must not depend on the hour they run */, newId: (p) => `${p}_t${++n}`, bus });
   registerCoreActions(d);
   const U = (id) => repo.get('users', id);
   const inv = repo.all('positions').find((p) => p.kind === 'inverter' && p.code.startsWith('SK01') && H.currentEquipment(repo, p.id)?.status === 'operational');

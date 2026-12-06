@@ -1,3 +1,4 @@
+import { DEMO_PIN } from '../domain/auth.js';
 import { labelTables, foldCards, foldActions } from './phone.js';
 import { tabsLabels } from './components/tabs.js';
 import { html } from './html.js';
@@ -157,6 +158,7 @@ export function startShell(app) {
       target.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
       if (/^(INPUT|SELECT)$/.test(target.tagName)) target.focus({ preventScroll: true });
     },
+    demoSignIn(_, el) { doLogin(el.dataset.user, DEMO_PIN); },
     setLang(_, el) { app.i18n.setLang(el.dataset.lang); prefs.set('lang', el.dataset.lang); renderShell(); },
     signOut() {
       closeMenus();
@@ -198,10 +200,15 @@ export function startShell(app) {
     tsearch(_, el) { const s = app.tableState(el.dataset.table); s.q = el.value; s.page = 1; renderMain(); },
   };
   const submits = {
-    login(_, form) {
+    login(_, form) { doLogin(form.elements.userId.value, form.elements.pin.value.trim()); },
+    search(_, form) {
+      const q = form.elements.q.value.trim();
+      if (q) app.navigate(`#/search?q=${encodeURIComponent(q)}`);
+    },
+  };
+  // One sign-in path for the form and the demo account cards.
+  function doLogin(userId, pin) {
       const { t } = app;
-      const userId = form.elements.userId.value;
-      const pin = form.elements.pin.value.trim();
       const user = userId && app.repo.get('users', userId);
       if (!user || !pin) { renderShell(t('auth.missing')); return; }
       const wait = session.lockedFor(userId);
@@ -219,14 +226,10 @@ export function startShell(app) {
       }
       session.clearFails(userId);
       session.start(userId);
+      if (location.hash.startsWith('#/signin')) history.replaceState(null, '', '#/');
       renderShell();
       toast(t('auth.welcome', { name: user.name }));
-    },
-    search(_, form) {
-      const q = form.elements.q.value.trim();
-      if (q) app.navigate(`#/search?q=${encodeURIComponent(q)}`);
-    },
-  };
+  }
   const find = (table, name) => current?.view.actions?.[name] || table[name] || app.extraActions?.[name];
 
   document.addEventListener('click', (e) => {

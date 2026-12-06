@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startServer } from '../../tools/serve.mjs';
-import { prepareContext, signIn, switchUser } from './helpers.js';
+import { prepareContext, signIn, switchUser, openSignin } from './helpers.js';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -43,7 +43,7 @@ test('Macedonian is the default on an English browser; language can be switched 
 
 test('sign-in: wrong PIN rejected, five failures lock, correct PIN signs in, session survives reload, sign-out', async () => {
   const { page, ctx } = await ctxFor();
-  await page.waitForSelector('form[data-submit="login"]');
+  await openSignin(page);
   for (let i = 1; i <= 5; i++) {
     await page.selectOption('#login-user', 'usr_e2');
     await page.fill('#login-pin', '0000');

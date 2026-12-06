@@ -83,7 +83,7 @@ test('employee lifecycle: create → change role → deactivate with reason → 
   assert.ok((await page.textContent('main')).includes('Горан Николовски'));
   await page.click('[data-menu="user"]');
   await page.click('[data-action="signOut"]');
-  await page.waitForSelector('#login-user');
+  await page.waitForSelector('#login-user', { state: 'attached' });
   const options = await page.$$eval('#login-user option', (o) => o.map((x) => x.value));
   assert.equal(options.includes('usr_e2'), false);
   assert.deepEqual(errors, []);
