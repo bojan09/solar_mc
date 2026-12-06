@@ -24,7 +24,7 @@ export default {
     fixFirst: '{n} редови имаат грешки. Поправете ги во табелата или исклучете ги.', nothingToImport: 'Нема ништо за увоз.', ready: '{n} редови се подготвени за увоз.',
     allOrNothing: 'Сè се проверува повторно и се зачувува во еден чекор: сите редови или ниеден.',
     reportCsv: 'Извештај за грешки (CSV)', back: 'Назад', confirm: 'Потврди увоз', doneToast: 'Увозот {number} е завршен', done: 'Завршен',
-    overview: 'Преглед', createdTitle: 'Креирано', excludedRows: 'Исклучени редови', values: 'Вредности', excludedByUser: 'Исклучен од корисникот', noExcluded: 'Нема исклучени редови.',
+    overview: 'Преглед', createdTitle: 'Создадено', excludedRows: 'Исклучени редови', values: 'Вредности', excludedByUser: 'Исклучен од корисникот', noExcluded: 'Нема исклучени редови.',
     created: { units: 'Единици', installed: 'Инсталирани', registered: 'Регистрирани во магацин', positions: 'Позиции', strings: 'Стрингови', modules: 'Места за панели', connections: 'DC врски', locations: 'Нови локации', links: 'Врски со локации', located: 'Локации со координати', moved: 'Панели преместени на друга маса', documents: 'Документи за распоред' },
     fields: {
       units: { serial: 'Сериски број', model: 'Модел', position: 'Позиција', externalId: 'Стара ознака', purchaseDate: 'Датум на набавка', cost: 'Набавна цена', commissionedAt: 'Пуштање во работа' },

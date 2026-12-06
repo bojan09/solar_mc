@@ -203,3 +203,4 @@ details.land-flow > summary { cursor: pointer; font-weight: 600; min-height: 36p
 .brand span b { font-weight: 700; color: var(--brand-ops, #1E7BE0); }
 :root[data-theme="dark"] .brand span b { color: #4DA3FF; }
 .brand .logo-mark { flex: none; }
+@media (max-width: 1439px) { .topbar .chip.hide-sm { display: none !important; } } .topbar .search { min-width: 280px; } @media (max-width: 1023px) { .topbar .search { min-width: 0; } }

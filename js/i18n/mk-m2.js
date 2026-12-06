@@ -7,7 +7,7 @@ export default {
   wo: {
     title: 'Наслов', number: 'Број', priority: 'Приоритет', assignee: 'Задолжен', unassigned: 'Недоделен', reported: 'Пријавен',
     reportedBy: 'Пријавил', due: 'Рок', overdue: 'Задоцнет', cost: 'Трошок', type: 'Тип', description: 'Опис',
-    new: 'Нов работен налог', create: 'Креирај работен налог', report: 'Пријави дефект', sub: 'Корективни и следечки работи на сите локации',
+    new: 'Нов работен налог', create: 'Создај работен налог', report: 'Пријави дефект', sub: 'Корективни и следечки работи на сите локации',
     chips: { open: 'Отворени', mine: 'Мои отворени', unassigned: 'Недоделени', overdue: 'Задоцнети', completed: 'Завршени', all: 'Сите' },
     status: { open: 'Отворен', assigned: 'Доделен', in_progress: 'Во тек', on_hold: 'Паузиран', completed: 'Завршен', cancelled: 'Откажан' },
     types: { corrective: 'Корективен', preventive: 'Превентивен', inspection_followup: 'По инспекција', warranty: 'Гаранциски' },
@@ -15,7 +15,7 @@ export default {
     overrideReason: 'Причина за поинаков приоритет', overrideHelp: 'Задолжително само ако го менувате предложениот приоритет.',
     autoPriority: 'Користи предлог ({priority})', markNotWorking: 'Означи ја опремата како „Не работи“', photos: 'Фотографии', addPhoto: 'Додај фотографија',
     position: 'Опрема / локација', pickSite: 'Локација', pickBlock: 'Блок', pickInverter: 'Инвертор', wholeBlock: 'Цел блок',
-    created: 'Работниот налог {number} е креиран',
+    created: 'Работниот налог {number} е создаден',
     actions: { assign: 'Додели', reassign: 'Прераспредели', start: 'Започни', hold: 'Паузирај', resume: 'Продолжи', complete: 'Заврши', cancel: 'Откажи' },
     assignTitle: 'Додели работен налог', holdTitle: 'Паузирај', cancelTitle: 'Откажи работен налог', completeTitle: 'Заврши работен налог',
     completionNote: 'Извештај за завршување', completionHelp: 'Извршена работа, направени тестови и резултат (најмалку 40 знаци).',
@@ -25,9 +25,9 @@ export default {
     costs: 'Трошоци', addLabour: 'Додај труд', issuePart: 'Издај дел', addExternal: 'Додај надворешен трошок', hours: 'Часови', technician: 'Техничар',
     part: 'Дел', onHand: '{qty} на залиха', lowStock: 'Ниска залиха: {part} (останати {qty})', comments: 'Коментари', addComment: 'Додај коментар',
     commentPlaceholder: 'Напишете ажурирање…', noComments: 'Сè уште нема коментари', completion: 'Извештај за завршување', completedBy: 'Завршен на {date} од {name}',
-    estLoss: 'Проценета загуба', holdReason: 'Паузиран', cancelReason: 'Откажан', autoCreated: 'Работниот налог {number} е креиран автоматски',
-    existing: 'За оваа опрема веќе постои отворен работен налог.', askCreate: 'Да се креира работен налог?',
-    askCreateBody: 'Опремата е означена како „Не работи“. Да се креира работен налог за поправка?', none: 'Нема работни налози',
+    estLoss: 'Проценета загуба', holdReason: 'Паузиран', cancelReason: 'Откажан', autoCreated: 'Работниот налог {number} е создаден автоматски',
+    existing: 'За оваа опрема веќе постои отворен работен налог.', askCreate: 'Да се создаде работен налог?',
+    askCreateBody: 'Опремата е означена како „Не работи“. Да се создаде работен налог за поправка?', none: 'Нема работни налози',
     saved: 'Зачувано', noCosts: 'Сè уште нема евидентирани трошоци', steps: 'Напредок', workOrders: 'Работни налози',
     kinds: { labour: 'Труд', part: 'Делови', external: 'Надворешни', replacement: 'Замена', warranty_credit: 'Гаранциски поврат' },
     labourNote: 'Белешка',
@@ -70,7 +70,7 @@ export default {
   qr: {
     title: 'QR код', help: 'Го кодира трајниот ID на записот. Преименувањето или уредувањето никогаш не го менуваат.',
     positionHelp: 'Етикета за оваа позиција. Останува и кога единицата се заменува.', unitHelp: 'Етикета за оваа физичка единица. Патува со неа, на пр. на RMA.',
-    encoded: 'Кодиран линк',
+    encoded: 'Кодирана врска',
   },
   scan: {
     title: 'Скенирај QR код', sub: 'Отворете запис со скенирање на неговата етикета', camera: 'Користи камера', stop: 'Запри камера', manual: 'Внесете или залепете код',
@@ -104,7 +104,7 @@ export default {
   },
   audit: {
     wo: {
-      create: '{number} креиран: {title}', auto: '{number} автоматски креиран според правилото за дефекти', assign: '{number} доделен на {name}',
+      create: '{number} создаден: {title}', auto: '{number} автоматски создаден според правилото за дефекти', assign: '{number} доделен на {name}',
       in_progress: '{number} започнат', on_hold: '{number} паузиран', completed: '{number} завршен', cancelled: '{number} откажан',
       update: '{number}: ажурирано {fields}', permit: '{number}: дозвола „{item}“ {state}', comment: '{number}: додаден коментар',
       labour: '{number}: {hours} ч труд од {name}', external: '{number}: надворешен трошок {amount} MKD', part: '{number}: издадено {qty} × {part}',

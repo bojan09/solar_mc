@@ -6,7 +6,7 @@ export default {
   audit: {
     wo: { partReturn: '{number}: вратени {qty} × {part}' },
     stock: { transfer: '{part}: {qty} преместени {from} → {to}' },
-    warehouse: { create: 'Креиран магацин {code}: {name}', update: 'Магацин {code}: ажурирано {fields}' },
+    warehouse: { create: 'Создаден магацин {code}: {name}', update: 'Магацин {code}: ажурирано {fields}' },
   },
   inv: { kinds: { return: 'Вратено', transfer_out: 'Пренос (излез)', transfer_in: 'Пренос (влез)' } },
   wh: {

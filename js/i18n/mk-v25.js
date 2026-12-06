@@ -25,7 +25,7 @@ export default {
   audit: {
     equipment: { update: '{asset}: изменето {fields}' },
     catalog: {
-      typeCreate: 'Креиран вид опрема {type} ({prefix})', typeUpdate: 'Вид опрема {type}: изменето {fields}', addField: '{type}: додадено поле „{field}“',
+      typeCreate: 'Создаден вид опрема {type} ({prefix})', typeUpdate: 'Вид опрема {type}: изменето {fields}', addField: '{type}: додадено поле „{field}“',
       removeField: '{type}: отстрането поле „{field}“', modelCreate: 'Додаден модел {model} ({type})', modelUpdate: 'Модел {model}: изменето {fields}',
     },
   },

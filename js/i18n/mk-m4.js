@@ -7,8 +7,8 @@ export default {
     criticality: 'Критичност', low: 'Ниска', receive: 'Прими залиха', adjust: 'Корегирај залиха', delta: 'Промена (+/−)',
     deltaHelp: 'Користете негативен број за намалување, на пр. -2.', reason: 'Причина / референца', ledger: 'Движења на залиха', balance: 'Салдо',
     reference: 'Референца', usage12: 'Издадено во последните 12 месеци', order: 'Нарачај', openPos: 'Отворени нарачки', noOpenPos: 'Нема отворени нарачки за овој дел',
-    allCategories: 'Сите категории', fromLow: 'Нарачај делови со ниска залиха', fromLowDone: 'Креирани се {count} нацрт-нарачки',
-    created: 'Делот е креиран', received: 'Залихата е примена', adjusted: 'Залихата е корегирана', description: 'Опис',
+    allCategories: 'Сите категории', fromLow: 'Нарачај делови со ниска залиха', fromLowDone: 'Создадени се {count} нацрт-нарачки',
+    created: 'Делот е создаден', received: 'Залихата е примена', adjusted: 'Залихата е корегирана', description: 'Опис',
     chips: { all: 'Сите делови', low: 'Ниска залиха' },
     kinds: { receive: 'Примено', issue: 'Издадено', adjust: 'Корекција' },
     categories: { fans: 'Вентилатори', filters: 'Филтри', protection: 'Заштита', connectors: 'Конектори', tools: 'Алати', cables: 'Кабли', communication: 'Комуникација', switchgear: 'Склопна опрема', power: 'Енергетска електроника', modules: 'Модули', inverters: 'Инвертори', consumables: 'Потрошен материјал', other: 'Друго' },
@@ -18,7 +18,7 @@ export default {
   sup: {
     sub: 'Контакти, делови што ги испорачуваат и историја на набавки', new: 'Нов добавувач', edit: 'Уреди добавувач', name: 'Назив', contact: 'Лице за контакт',
     email: 'Е-пошта', phone: 'Телефон', address: 'Адреса', notes: 'Белешки', parts: 'Делови што ги испорачува', spend: 'Трошок за набавки', openPos: 'Отворени нарачки',
-    history: 'Историја на набавки', created: 'Добавувачот е креиран', none: 'Сè уште нема нарачки',
+    history: 'Историја на набавки', created: 'Добавувачот е создаден', none: 'Сè уште нема нарачки',
   },
   po: {
     sub: 'Нарачки до добавувачи и испораки', new: 'Нова нарачка', number: 'Број на нарачка', supplier: 'Добавувач', orderDate: 'Нарачано',
@@ -29,7 +29,7 @@ export default {
     addLine: 'Додај ставка', part: 'Дел', ordered: 'Нарачано', receivedQty: 'Примено', open: 'Отворено', unitPrice: 'Единечна цена', lineTotal: 'Вкупно ставка',
     priceHelp: 'Оставете празно за единечната цена на делот.', receiveTitle: 'Прими испорака',
     receiveHelp: 'Внесете ја испорачаната количина за секоја ставка. Залихата и трошокот се ажурираат веднаш.', receiptNote: 'Испратница / референца',
-    receipts: 'Испораки', noReceipts: 'Сè уште ништо не е примено', cancelTitle: 'Откажи нарачка', created: 'Нарачката {number} е креирана',
+    receipts: 'Испораки', noReceipts: 'Сè уште ништо не е примено', cancelTitle: 'Откажи нарачка', created: 'Нарачката {number} е создадена',
     orderedToast: 'Нарачката е испратена', receivedToast: 'Испораката е примена', emptyLines: 'Нема ставки. Додајте делови подолу.', notes: 'Белешки',
     cancelReason: 'Откажано', summary: 'Преглед', readOnly: 'За нарачување и прием потребна е дозвола за набавки.', details: 'Детали',
   },
@@ -40,12 +40,12 @@ export default {
     over_receipt: 'Примената количина е поголема од преостанатата.', nothing_to_order: 'Нема делови со ниска залиха за нарачување.',
   },
   audit: {
-    part: { create: '{part} ({pn}) креиран', update: '{part}: ажурирано {fields}' },
+    part: { create: '{part} ({pn}) создаден', update: '{part}: ажурирано {fields}' },
     stock: { receive: '{part}: примено {qty}', adjust: '{part}: корекција на залиха {delta}' },
-    supplier: { create: 'Креиран добавувач {name}', update: 'Добавувач {name}: ажурирано {fields}' },
+    supplier: { create: 'Создаден добавувач {name}', update: 'Добавувач {name}: ажурирано {fields}' },
     po: {
-      create: '{number} креирана за {supplier}', update: '{number}: ажурирано {fields}', order: '{number} нарачана ({total} MKD)',
-      receive: '{number}: примена испорака ({status})', cancel: '{number} откажана', fromLowStock: 'Креирани {count} нацрт-нарачки за {parts} делови со ниска залиха',
+      create: '{number} создадена за {supplier}', update: '{number}: ажурирано {fields}', order: '{number} нарачана ({total} MKD)',
+      receive: '{number}: примена испорака ({status})', cancel: '{number} откажана', fromLowStock: 'Создадени {count} нацрт-нарачки за {parts} делови со ниска залиха',
     },
   },
 };

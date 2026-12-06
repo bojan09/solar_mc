@@ -5,7 +5,7 @@ export default {
     modules: { assets: 'Средства', workOrders: 'Работни налози', maintenance: 'Одржување и инспекции', documents: 'Документи', supply: 'Магацин и набавка', administration: 'Администрација' },
     caps: {
       view: 'Преглед на записи', editRecords: 'Уредување записи и статус на опрема', directEquipment: 'Вградување/замена на опрема без одобрување', approveEquipment: 'Одобрување барања за опрема',
-      createWO: 'Креирање работни налози', updateWO: 'Работа на работни налози', completeWO: 'Завршување работни налози', assignWO: 'Доделување работа и примање известувања', cancelWO: 'Откажување работни налози', woAttachments: 'Прикачување фотографии на налози',
+      createWO: 'Создавање работни налози', updateWO: 'Работа на работни налози', completeWO: 'Завршување работни налози', assignWO: 'Доделување работа и примање известувања', cancelWO: 'Откажување работни налози', woAttachments: 'Прикачување фотографии на налози',
       managePlans: 'Управување со планови за одржување и шаблони за инспекција', uploadInspectionReports: 'Прикачување фотографии од инспекции',
       uploadPhotos: 'Прикачување фотографии', uploadDocs: 'Прикачување документи', replaceAttachments: 'Замена на прилози', delete: 'Бришење документи',
       manageInventory: 'Прием и корекција на залиха', viewPurchasing: 'Преглед на добавувачи и нарачки', managePOs: 'Управување со добавувачи и нарачки',
@@ -19,7 +19,7 @@ export default {
     newHelp: 'Новиот вработен се најавува со демо PIN 1234 и може да го промени од корисничкото мени.',
     no: 'Број на вработен', jobTitle: 'Работно место', department: 'Одделение', role: 'Улога', sites: 'Централи', active: 'Активен', inactive: 'Неактивен',
     chips: { active: 'Активни', inactive: 'Неактивни', all: 'Сите' }, allDepartments: 'Сите одделенија', allRoles: 'Сите улоги', email: 'Е-пошта', phone: 'Телефон',
-    saved: 'Зачувано', created: 'Вработениот е креиран', permissions: 'Дозволи', work: 'Доделена работа', activity: 'Активност', changeRole: 'Промени улога',
+    saved: 'Зачувано', created: 'Вработениот е создаден', permissions: 'Дозволи', work: 'Доделена работа', activity: 'Активност', changeRole: 'Промени улога',
     roleHelp: 'Улогата одредува што лицето може да гледа и прави. Поединечните исклучоци остануваат.',
     deactivate: 'Деактивирај', activate: 'Активирај', deactivateHelp: '{name} веднаш ќе биде одјавен/а и повеќе нема да може да се најави. Историјата останува видлива.',
     deactivated: 'Вработениот е деактивиран', activated: 'Вработениот е активиран', lastLogin: 'Последна најава', deactivatedReason: 'Причина за деактивирање',
@@ -34,10 +34,10 @@ export default {
   },
   audit: {
     employee: {
-      create: 'Креиран вработен {name} ({role})', update: '{name}: изменето {fields}', activate: '{name} е активиран/а', deactivate: '{name} е деактивиран/а',
+      create: 'Создаден вработен {name} ({role})', update: '{name}: изменето {fields}', activate: '{name} е активиран/а', deactivate: '{name} е деактивиран/а',
       role: '{name}: улога {from} → {to}', overrides: '{name}: изменети исклучоци на дозволи ({fields})', sites: '{name}: одговорен/а за {sites}',
     },
-    department: { create: 'Креирано одделение {name}', update: 'Ажурирано одделение {name}' },
+    department: { create: 'Создадено одделение {name}', update: 'Ажурирано одделение {name}' },
     role: { grant: '{role}: доделено „{cap}“', revoke: '{role}: одземено „{cap}“' },
   },
 };
