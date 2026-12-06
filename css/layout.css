@@ -199,3 +199,7 @@ details.land-flow > summary { cursor: pointer; font-weight: 600; min-height: 36p
 .land-points { list-style: none; padding: 0; margin: var(--sp-5) 0 0; display: grid; gap: var(--sp-2); }
 .land-points li { display: flex; gap: var(--sp-2); align-items: center; color: var(--text-2); }
 .land-points svg { color: var(--ok); flex: none; }
+/* brand: two-tone wordmark next to the mark */
+.brand span b { font-weight: 700; color: var(--brand-ops, #1E7BE0); }
+:root[data-theme="dark"] .brand span b { color: #4DA3FF; }
+.brand .logo-mark { flex: none; }

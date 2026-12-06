@@ -1,3 +1,4 @@
+import { logoMark } from './logo.js';
 import { DEMO_PIN } from '../domain/auth.js';
 import { labelTables, foldCards, foldActions } from './phone.js';
 import { tabsLabels } from './components/tabs.js';
@@ -302,9 +303,9 @@ function shellHtml(app) {
   return html`<div class="app" data-nav-open="false" data-rail="${railOn()}">
   <button class="skip-link" type="button" data-action="skip">${t('nav.skip')}</button>
   <aside class="sidebar" aria-label="${t('nav.main')}">
-    <div class="brand-row"><a class="brand" href="#/" aria-label="SolarOps — ${t('nav.dashboard')}">${icon('sun', 26, 'logo')}<span>SolarOps</span></a><button class="btn btn-ghost btn-icon rail-btn" type="button" data-action="navRail" aria-label="${t(railOn() ? 'nav.expand' : 'nav.collapse')}" title="${t(railOn() ? 'nav.expand' : 'nav.collapse')}">${icon('panel-left', 18)}</button></div>
+    <div class="brand-row"><a class="brand" href="#/" aria-label="SolarOps — ${t('nav.dashboard')}">${logoMark(30)}<span>Solar<b>Ops</b></span></a><button class="btn btn-ghost btn-icon rail-btn" type="button" data-action="navRail" aria-label="${t(railOn() ? 'nav.expand' : 'nav.collapse')}" title="${t(railOn() ? 'nav.expand' : 'nav.collapse')}">${icon('panel-left', 18)}</button></div>
     <nav>${navHtml(app, field)}</nav>
-    <div class="sidebar-foot">SolarOps V5.0 · ${t('app.prototype')}</div>
+    <div class="sidebar-foot">SolarOps V5.1 · ${t('app.prototype')}</div>
   </aside>
   <div class="scrim" data-action="closeNav"></div>
   <div class="main-col">

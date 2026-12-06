@@ -1,5 +1,6 @@
 import { html } from './html.js';
 import { icon } from './icons.js';
+import { logoMark } from './logo.js';
 import { DEMO_PIN } from '../domain/auth.js';
 
 // V5.1 public pages (shown by the shell when nobody is signed in):
@@ -16,7 +17,7 @@ const SHOWCASE = [['dashboard', 'home'], ['topology', 'layers'], ['workorder', '
 const FLOWS = ['fault', 'planned', 'life', 'stock'];
 
 const langBtns = (app) => html`<div class="login-lang">${['mk', 'en'].map((l) => html`<button type="button" class="btn btn-sm ${app.i18n.lang === l ? 'btn-primary' : 'btn-ghost'}" data-action="setLang" data-lang="${l}" aria-pressed="${app.i18n.lang === l}">${app.t(`lang.${l}`)}</button>`)}</div>`;
-const brand = html`<a class="brand" href="#/" aria-label="SolarOps">${icon('sun', 24, 'logo')}<span>SolarOps</span></a>`;
+const brand = html`<a class="brand" href="#/" aria-label="SolarOps">${logoMark(30)}<span>Solar<b>Ops</b></span></a>`;
 
 export function loginHtml(app, error = '') {
   // a deep link (e.g. a scanned QR code) goes straight to sign-in and opens after it

@@ -46,7 +46,7 @@ export async function buildBackup(repo, { user, orgName = '', now, passphrase = 
     files.push(await entry(`data/${c}.json`, bytes));
   }
   const manifest = {
-    app: APP, formatVersion: FORMAT, appVersion: 'V5.0', createdAt: now, createdBy: { id: user.id, name: user.name, role: user.role }, organisation: orgName,
+    app: APP, formatVersion: FORMAT, appVersion: 'V5.1', createdAt: now, createdBy: { id: user.id, name: user.name, role: user.role }, organisation: orgName,
     schemaVersion: schemaVersion(repo), seedVersion: repo.get('meta', 'seedVersion')?.value ?? null, collections: cols, totalRecords: total,
     notes: 'Complete application data. Attachments are inside their records. Generated export files and stored backup copies are not included.',
   };
