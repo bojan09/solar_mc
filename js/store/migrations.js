@@ -260,6 +260,26 @@ MIGRATIONS.push({ version: 30, name: 'V5: site layout drawings generated from th
     if (!repo.get('documents', d.id)) repo.put('documents', normaliseDoc(d));
   }
 } });
+// V5.2: QR image downloads are a permission of their own (every role by default, each download recorded);
+// label printing moves from "edit records" to its own permission, so the owner can grant it separately.
+MIGRATIONS.push({ version: 31, name: 'V5.2: QR download and label-print permissions', up(repo) {
+  for (const org of repo.all('orgs')) {
+    const roles = org.settings?.roles;
+    if (!roles) continue;
+    const next = { ...roles };
+    for (const r of Object.keys(next)) {
+      const caps = [...(next[r].caps || [])];
+      if (!caps.includes('downloadQr') && caps.includes('view')) caps.push('downloadQr');
+      if (!caps.includes('printQrLabels') && caps.includes('editRecords')) caps.push('printQrLabels');
+      next[r] = { ...next[r], caps };
+    }
+    repo.put('orgs', { ...org, settings: { ...org.settings, roles: next } });
+  }
+  for (const u of repo.all('users')) {
+    const ov = u.permOverrides || {};
+    if (ov.editRecords === true && ov.printQrLabels === undefined) repo.put('users', { ...u, permOverrides: { ...ov, printQrLabels: true } });
+  }
+} });
 export const SCHEMA_VERSION = MIGRATIONS.at(-1).version;
 // Stores older than this seed version predate migrations and are re-seeded once.
 export const MIN_MIGRATABLE_SEED = 5;

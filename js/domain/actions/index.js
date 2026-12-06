@@ -145,6 +145,7 @@ export function registerCoreActions(d) {
   d.register('import.links', imp.linksImport);
   d.register('import.fail', imp.importFail);
   d.register('qr.generate', qr.generate);
+  d.register('qr.download', qr.download);
   d.register('fault.report', flt.report);
   d.register('fault.triage', flt.triage);
   d.register('fault.dismiss', flt.dismiss);

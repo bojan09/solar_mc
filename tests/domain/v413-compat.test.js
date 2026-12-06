@@ -57,7 +57,7 @@ test('migration v29 turns existing model links into unverified records, idempote
   r.put('orgs', { id: 'o', settings: { roles: {} } });
   r.put('models', { id: 'm1', manufacturer: 'A', model: 'B' });
   r.put('parts', { id: 'p1', orgId: 'o', name: 'Fan', compatibleModelIds: ['m1', 'gone'] });
-  assert.deepEqual(migrate(r), [29, 30]);
+  assert.deepEqual(migrate(r), [29, 30, 31]);
   assert.deepEqual(r.all('partCompat').map((c) => [c.partId, c.modelId, c.status]), [['p1', 'm1', 'unverified']]);
   assert.deepEqual(migrate(r), []);
 });

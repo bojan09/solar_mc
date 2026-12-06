@@ -146,7 +146,7 @@ test('seed and migration v11: historic failed inspection items are faults linked
   for (const r of Object.values(roles)) r.caps = r.caps.filter((c) => c !== 'reportFault');
   repo.put('orgs', { ...org, settings: { ...org.settings, roles } });
   repo.put('meta', { id: 'schemaVersion', value: 10 });
-  assert.deepEqual(migrate(repo), [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]);
+  assert.deepEqual(migrate(repo), [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]);
   assert.equal(repo.where('faults', (x) => x.source === 'inspection').length, fromIns.length);
   assert.ok(repo.all('orgs')[0].settings.roles.technician.caps.includes('reportFault'));
   assert.ok(!repo.all('orgs')[0].settings.roles.viewer.caps.includes('reportFault'));

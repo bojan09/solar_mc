@@ -6,7 +6,7 @@ const FORMATS = ['pdf', 'png', 'svg', 'zip'];
 const meta = (ctx) => ({ orgId: ctx.actor.orgId, createdAt: ctx.now, createdBy: ctx.actor.id });
 
 export const generate = {
-  cap: 'editRecords',
+  cap: 'printQrLabels',
   validate(ctx, { targets, format, layout, reason }) {
     if (!Array.isArray(targets) || !targets.length) return 'qr_empty';
     if (targets.length > MAX_LABELS) return 'qr_too_many';
@@ -48,6 +48,26 @@ export const generate = {
       after: { number: rec.number, count: rec.count, reprints, format, layout: rec.layout },
       summary: { key: reprints ? 'audit.qr.reprint' : 'audit.qr.generate', params: { number: rec.number, n: rec.count, format: format.toUpperCase() } },
       result: { id: rec.id, number: rec.number, items },
+    };
+  },
+};
+
+// V5.2: a QR image saved by anyone allowed; recorded in the audit log (who, when, which code, format). Not a label print.
+export const download = {
+  cap: 'downloadQr',
+  validate(ctx, { type, id, format }) {
+    if (!['png', 'svg'].includes(format)) return 'invalid_field';
+    const r = resolveQr(ctx.repo, id);
+    return !r || r.type !== type ? 'not_found' : null;
+  },
+  apply(ctx, { type, id, format }) {
+    const r = resolveQr(ctx.repo, id);
+    const code = type === 'equipment' ? r.record.assetCode || r.record.serial : r.record.code;
+    return {
+      writes: [], entityType: type, entityId: id, positionId: type === 'position' ? id : null,
+      after: { format, token: tokenFor(type, r.record) },
+      summary: { key: 'audit.qr.download', params: { code, format: format.toUpperCase() } },
+      result: { token: tokenFor(type, r.record), code },
     };
   },
 };

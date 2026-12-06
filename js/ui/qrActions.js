@@ -1,5 +1,5 @@
 import { html } from './html.js';
-import { qrUrl, qrBase, resolveQr, tokenFor, REPRINT_REASONS } from '../domain/qr.js';
+import { qrUrl, qrBase, resolveQr, REPRINT_REASONS } from '../domain/qr.js';
 import { labelFor } from '../domain/labels.js';
 import { downloadPng, downloadSvg, download } from './components/qr.js';
 import { labelsPdf, labelsZip } from './labelRender.js';
@@ -50,15 +50,24 @@ export async function printFlow(app, targets, { format, layout = null }) {
 }
 
 // Global actions available on any view (registered via app.extraActions).
+// V5.2: PNG/SVG of one code: recorded download (anyone with the permission). Label PDFs go through printFlow.
+export async function downloadFlow(app, type, id, format) {
+  const r = app.run('qr.download', { type, id, format });
+  if (!r.ok) return null;
+  const rec = resolveQr(app.repo, id).record;
+  const url = qrUrl(qrBase(app.settings(), location.href), r.result.token);
+  try {
+    if (format === 'png') await downloadPng(`qr-${r.result.code}`, url, r.result.code);
+    else downloadSvg(`qr-${r.result.code}`, url, r.result.code);
+  } catch (e) { console.error(e); app.toast(app.t('err.render'), 'err'); return null; }
+  app.toast(app.t('qr.downloaded', { code: r.result.code }));
+  return rec;
+}
+
+// Global actions available on any view (registered via app.extraActions).
 export const qrActions = {
-  qrPng(app, el) { printFlow(app, [{ type: el.dataset.type, id: el.dataset.id }], { format: 'png' }); },
-  qrSvg(app, el) { printFlow(app, [{ type: el.dataset.type, id: el.dataset.id }], { format: 'svg' }); },
-  // Untracked image for roles that cannot print labels: the same code they already see on screen.
-  async qrImage(app, el) {
-    const r = resolveQr(app.repo, el.dataset.id);
-    if (!r) return;
-    const title = r.type === 'equipment' ? r.record.assetCode || r.record.serial : r.record.code;
-    try { await downloadPng(`qr-${title}`, qrUrl(qrBase(app.settings(), location.href), tokenFor(r.type, r.record)), title); } catch (e) { console.error(e); app.toast(app.t('err.render'), 'err'); }
-  },
+  qrPng(app, el) { downloadFlow(app, el.dataset.type, el.dataset.id, 'png'); },
+  qrSvg(app, el) { downloadFlow(app, el.dataset.type, el.dataset.id, 'svg'); },
+  qrImage(app, el) { downloadFlow(app, el.dataset.type, el.dataset.id, 'png'); },
   qrLabel(app, el) { printFlow(app, [{ type: el.dataset.type, id: el.dataset.id }], { format: 'pdf', layout: document.getElementById('qr-layout')?.value || 'single_50x30' }); },
 };

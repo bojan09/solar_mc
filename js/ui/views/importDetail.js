@@ -34,7 +34,7 @@ export function render(app, params) {
   const dl = imp.report.length ? html`<button class="btn btn-sm" type="button" data-action="impReportCsv" data-id="${imp.id}">${icon('download', 14)}${t('imp.reportCsv')}</button>` : '';
   return html`${crumbs(app, imp.number)}
   <div class="page-head"><div><h1>${imp.number}</h1><div class="sub">${t(`imp.kinds.${imp.kind}`)} · ${imp.fileName || ''}</div></div><div class="page-actions">${pill(t('imp.done'), 'ok')}</div></div>
-  <div class="grid-2">${card({ title: t('imp.overview'), icon: 'file-text', body: overview })}${card({ title: t('imp.createdTitle'), icon: 'database', body: html`${createdBody}${created.length ? html`<p class="muted small">${t('exp.qrNote')}</p>${app.can('editRecords') ? html`<a class="btn btn-sm" href="#/qr">${icon('qr-code', 14)}${t('exp.qrPrint')}</a>` : ''}` : ''}` })}</div>
+  <div class="grid-2">${card({ title: t('imp.overview'), icon: 'file-text', body: overview })}${card({ title: t('imp.createdTitle'), icon: 'database', body: html`${createdBody}${created.length ? html`<p class="muted small">${t('exp.qrNote')}</p>${app.can('printQrLabels') ? html`<a class="btn btn-sm" href="#/qr">${icon('qr-code', 14)}${t('exp.qrPrint')}</a>` : ''}` : ''}` })}</div>
   ${card({ title: t('imp.excludedRows'), icon: 'alert-triangle', actions: dl, body: report })}`;
 }
 

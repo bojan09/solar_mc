@@ -165,12 +165,20 @@ export function qrButton(app, base, type, rec) {
 }
 
 const qrTitle = (type, rec) => (type === 'equipment' ? rec.assetCode || rec.serial : rec.code);
-// Owner: tracked downloads (print history). Others: an untracked image of the code they can already see on screen.
+// V5.2: image downloads (recorded) for anyone with "downloadQr"; label PDFs for "printQrLabels".
 function qrDownloadButtons(app, type, rec, cls = '') {
   const { t } = app;
-  const b = (action, ic, label, extra = '') => html`<button class="btn ${cls} ${extra}" type="button" role="menuitem" data-action="${action}" data-type="${type}" data-id="${rec.id}">${icon(ic, 16)}${label}</button>`;
-  if (app.can('editRecords')) return html`${b('qrPng', 'download', t('qr.downloadImage'))}${b('qrSvg', 'download', t('qr.downloadVector'))}${b('qrLabel', 'printer', t('qr.printLabel'))}`;
-  return b('qrImage', 'download', t('qr.downloadImage'));
+  const b = (action, ic, label) => html`<button class="btn ${cls}" type="button" role="menuitem" data-action="${action}" data-type="${type}" data-id="${rec.id}">${icon(ic, 16)}${label}</button>`;
+  return html`${app.can('downloadQr') ? html`${b('qrPng', 'download', t('qr.downloadImage'))}${b('qrSvg', 'download', t('qr.downloadVector'))}` : ''}${app.can('printQrLabels') ? b('qrLabel', 'printer', t('qr.printLabel')) : ''}`;
+}
+
+// Who saved this code and when (audit entries of qr.download), for people who may read the audit log.
+function qrDownloads(app, type, rec) {
+  const { t, i18n, repo } = app;
+  const rows = repo.where('audit', (a) => a.action === 'qr.download' && a.entityId === rec.id && a.entityType === type).sort((a, b) => b.at.localeCompare(a.at));
+  if (!rows.length) return html`<div class="empty-state">${t('qr.noDownloads')}</div>`;
+  return html`<div class="table-wrap"><table class="dt"><thead><tr><th>${t('common.date')}</th><th>${t('common.user')}</th><th>${t('qr.role')}</th><th>${t('qr.format')}</th></tr></thead><tbody>
+    ${rows.slice(0, 50).map((a) => { const u = repo.get('users', a.actorId); return html`<tr><td class="nowrap">${i18n.dateTime(a.at)}</td><td>${userName(app, a.actorId)}</td><td>${u ? t(`role.${u.role}`) : '—'}</td><td>${(a.after?.format || '').toUpperCase()}</td></tr>`; })}</tbody></table></div>`;
 }
 
 export function qrPanel(app, type, rec, help) {
@@ -179,28 +187,28 @@ export function qrPanel(app, type, rec, help) {
   const url = qrUrl(qrBase(app.settings(), location.href), token);
   const title = qrTitle(type, rec);
   const prints = printsOf(repo, type, rec.id);
-  const can = app.can('editRecords');
   const history = prints.length
     ? html`<div class="table-wrap"><table class="dt"><thead><tr><th>${t('qr.generation')}</th><th>${t('common.date')}</th><th>${t('common.user')}</th><th>${t('qr.format')}</th><th>${t('qr.reason')}</th></tr></thead><tbody>
       ${prints.map((g) => { const it = g.items.find((x) => x.type === type && x.id === rec.id); return html`<tr><td class="mono">${g.number}</td><td class="nowrap">${i18n.dateTime(g.createdAt)}</td><td>${userName(app, g.createdBy)}</td>
         <td>${g.format.toUpperCase()}${g.layout ? html` · ${t(`qr.layouts.${g.layout}`)}` : ''}</td><td>${it?.reprint ? html`${pill(t('qr.reprint'), 'warn')} ${g.reason ? t(`qr.reasons.${g.reason.code}`) : ''}${g.reason?.note ? ` · ${g.reason.note}` : ''}` : t('qr.first')}</td></tr>`; })}</tbody></table></div>`
     : html`<div class="empty-state">${t('qr.neverPrinted')}</div>`;
   const btn = (action, ic, label, cls = '') => html`<button class="btn ${cls}" type="button" data-action="${action}" data-type="${type}" data-id="${rec.id}">${icon(ic, 16)}${label}</button>`;
-  const actions = can
-    ? html`${btn('qrPng', 'download', t('qr.downloadImage'), 'btn-primary')}${btn('qrSvg', 'download', t('qr.downloadVector'))}
-      <div class="field qr-layout-field"><label for="qr-layout">${t('qr.layout')}</label><select class="select" id="qr-layout">${LAYOUT_IDS.map((l) => html`<option value="${l}" ${l === 'single_50x30' ? 'selected' : ''}>${t(`qr.layouts.${l}`)}</option>`)}</select></div>
-      ${btn('qrLabel', 'printer', t('qr.printLabel'))}`
-    : btn('qrImage', 'download', t('qr.downloadImage'), 'btn-primary');
+  const canDl = app.can('downloadQr');
+  const canPrint = app.can('printQrLabels');
+  const actions = html`${canDl ? html`${btn('qrPng', 'download', t('qr.downloadImage'), 'btn-primary')}${btn('qrSvg', 'download', t('qr.downloadVector'))}` : ''}
+      ${canPrint ? html`<div class="field qr-layout-field"><label for="qr-layout">${t('qr.layout')}</label><select class="select" id="qr-layout">${LAYOUT_IDS.map((l) => html`<option value="${l}" ${l === 'single_50x30' ? 'selected' : ''}>${t(`qr.layouts.${l}`)}</option>`)}</select></div>
+      ${btn('qrLabel', 'printer', t('qr.printLabel'), canDl ? '' : 'btn-primary')}` : ''}`;
   return html`<div class="card"><div class="qr-panel">
     <div class="qr-save"><div class="qr-img">${qrSvg(url, { size: 220, label: title })}</div>
-      <h3 class="qr-save-title">${t('qr.quickTitle')}</h3><p class="muted small">${can ? t('qr.quickHelp') : t('qr.imageHelp')}</p>
-      <div class="qr-actions">${actions}</div>
+      ${canDl || canPrint ? html`<h3 class="qr-save-title">${t('qr.quickTitle')}</h3><p class="muted small">${t('qr.quickHelp')}</p>
+      <div class="qr-actions">${actions}</div>` : html`<p class="muted small">${t('qr.noDownloadRight')}</p>`}
       <a class="btn btn-ghost btn-sm" href="${qrHash(token)}">${icon('qr-code', 14)}${t('scan.simulate')}</a></div>
     <div class="stack qr-info"><p>${help}</p><p class="muted small">${t('qr.help')}</p>
       <dl class="dl"><dt>${t('qr.token')}</dt><dd class="mono">${token}</dd><dt>${t('qr.encoded')}</dt><dd class="mono small">${url}</dd>
         <dt>${t('qr.printed')}</dt><dd>${prints.length ? t('qr.printedTimes', { n: prints.length, date: i18n.date(prints[0].createdAt) }) : t('qr.neverPrinted')}</dd></dl>
     </div></div>
-    <h3 class="section-title">${t('qr.history')}</h3>${history}</div>`;
+    <h3 class="section-title">${t('qr.history')}</h3>${history}
+    ${app.can('viewAudit') ? html`<h3 class="section-title">${t('qr.downloads')}</h3>${qrDownloads(app, type, rec)}` : ''}</div>`;
 }
 
 // ---- Lifecycle ----

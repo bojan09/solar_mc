@@ -136,7 +136,7 @@ export const ROUTES = [
   { path: '/documents/:id', view: docDetail, nav: 'documents' },
   { path: '/scan', view: scan, nav: 'scan' },
   { path: '/q/:id', view: qr, nav: null },
-  { path: '/qr', view: qrLabels, nav: 'qrLabels', cap: 'editRecords' },
+  { path: '/qr', view: qrLabels, nav: 'qrLabels', cap: 'printQrLabels' },
   { path: '/inventory', view: inventory, nav: 'inventory' },
   { path: '/parts/:id', view: part, nav: 'inventory' },
   { path: '/warehouses/:id', view: warehouse, nav: 'inventory' },
@@ -177,7 +177,7 @@ export const ROUTES = [
 // Only modules that exist are listed; later milestones append entries (no dead links).
 function NAV_RAW() { return [
   { group: 'overview', items: [{ key: 'dashboard', href: '#/', icon: 'layout-dashboard' }, { key: 'overview', href: '#/overview', icon: 'layers' }] },
-  { group: 'assets', items: [{ key: 'sites', href: '#/sites', icon: 'map-pin' }, { key: 'structure', href: '#/structure', icon: 'layers' }, { key: 'equipment', href: '#/equipment', icon: 'cpu' }, { key: 'warranty', href: '#/warranty', icon: 'shield-check' }, { key: 'condition', href: '#/condition', icon: 'activity' }, { key: 'stations', href: '#/stations', icon: 'zap' }, { key: 'scan', href: '#/scan', icon: 'qr-code' }, { key: 'qrLabels', href: '#/qr', icon: 'printer', cap: 'editRecords' }, { key: 'imports', href: '#/imports', icon: 'upload', cap: 'importData' }, { key: 'documents', href: '#/documents', icon: 'file-text' }] },
+  { group: 'assets', items: [{ key: 'sites', href: '#/sites', icon: 'map-pin' }, { key: 'structure', href: '#/structure', icon: 'layers' }, { key: 'equipment', href: '#/equipment', icon: 'cpu' }, { key: 'warranty', href: '#/warranty', icon: 'shield-check' }, { key: 'condition', href: '#/condition', icon: 'activity' }, { key: 'stations', href: '#/stations', icon: 'zap' }, { key: 'scan', href: '#/scan', icon: 'qr-code' }, { key: 'qrLabels', href: '#/qr', icon: 'printer', cap: 'printQrLabels' }, { key: 'imports', href: '#/imports', icon: 'upload', cap: 'importData' }, { key: 'documents', href: '#/documents', icon: 'file-text' }] },
   { group: 'maintenance', items: [{ key: 'myWork', href: '#/my', icon: 'clipboard-check', cap: 'updateWO' }, { key: 'workOrders', href: '#/work-orders', icon: 'wrench' }, { key: 'workload', href: '#/workload', icon: 'calendar', cap: 'assignWO' }, { key: 'incidents', href: '#/incidents', icon: 'alert-triangle' }, { key: 'faults', href: '#/faults', icon: 'alert-triangle' }, { key: 'report', href: '#/faults/new', icon: 'plus-circle', cap: 'reportFault', fieldOnly: true }, { key: 'pm', href: '#/maintenance', icon: 'calendar-check' }, { key: 'inspections', href: '#/inspections', icon: 'clipboard-list' }, { key: 'approvals', href: '#/approvals', icon: 'user-check' }] },
   { group: 'supply', items: [{ key: 'inventory', href: '#/inventory', icon: 'package' }, { key: 'replenishment', href: '#/replenishment', icon: 'truck', cap: 'viewPurchasing' }, { key: 'suppliers', href: '#/suppliers', icon: 'truck', cap: 'viewPurchasing' }, { key: 'purchaseOrders', href: '#/purchase-orders', icon: 'shopping-cart', cap: 'viewPurchasing' }] },
   { group: 'insights', items: [{ key: 'reliability', href: '#/reliability', icon: 'activity' }, { key: 'costs', href: '#/costs', icon: 'clipboard-list', cap: 'viewCosts' }, { key: 'activity', href: '#/activity', icon: 'activity', cap: 'viewAudit' }] },

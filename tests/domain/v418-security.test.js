@@ -8,7 +8,7 @@ const V4 = /^(incident|downtime|approval\.(requestReview|comment|setRules|escala
 // Who may call each V4 action. owner = Owner-only capability; tech = Technician allowed (maintenance updates, new work orders, comments); self = any signed-in person.
 const OWNER = ['incident.create', 'incident.update', 'incident.linkWo', 'incident.resolve', 'incident.close', 'downtime.record', 'downtime.end', 'approval.setRules', 'condition.indicatorSave', 'condition.indicatorActive', 'measurement.import', 'measurement.link', 'monitor.clear', 'compat.set', 'compat.remove', 'pr.create', 'pr.decide', 'pr.toPo', 'dq.scan', 'dq.setStatus', 'integration.save', 'integration.importFile', 'qr.generate'];
 const TECH = ['approval.requestReview', 'measurement.record'];
-const SELF = ['approval.comment', 'monitor.log'];
+const SELF = ['approval.comment', 'monitor.log', 'qr.download'];
 const SYSTEM = ['approval.escalate']; // only the app’s own scheduler (actor 'system') may run it; no person can
 
 test('V4 permission matrix: every V4 action is classified; technicians and viewers are refused where the Owner alone may act', async () => {

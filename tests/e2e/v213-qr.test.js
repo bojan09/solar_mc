@@ -45,11 +45,11 @@ test('unit QR tab: asset-ID link, PDF label, history, reprint needs a reason', a
   await toast(page, 'Labels QR-000001 created');
   await page.waitForSelector('.qr-panel ~ h3 + .table-wrap td:has-text("QR-000001"), td:has-text("QR-000001")');
   // Second print → reason dialog.
-  await page.click('.qr-panel button[data-action="qrPng"]');
+  await page.click('.qr-panel button[data-action="qrLabel"]');
   await page.waitForSelector('dialog[open] h2:has-text("Reprint labels")');
   await page.selectOption('#f-code', 'damaged');
   const [d2] = await Promise.all([page.waitForEvent('download'), page.click('dialog[open] button[type="submit"]')]);
-  assert.match(d2.suggestedFilename(), new RegExp(`^qr-${u.code}\\.png$`));
+  assert.equal(d2.suggestedFilename(), 'QR-000002.pdf');
   await page.waitForSelector('td:has-text("Label damaged")');
   // The label QR opens the unit.
   await go(page, `#/q/${u.code.toLowerCase()}`, `.page-head`);

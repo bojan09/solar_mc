@@ -143,7 +143,7 @@ test('migration v18 flags the Transformer type on stored data, idempotently', ()
   repo.put('meta', { id: 'schemaVersion', value: 17 });
   repo.put('equipmentTypes', { id: 'type_transformer', positionKind: 'device', fields: [] });
   repo.put('equipmentTypes', { id: 'type_meter', positionKind: 'device', fields: [] });
-  assert.deepEqual(migrate(repo), [18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]);
+  assert.deepEqual(migrate(repo), [18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]);
   assert.equal(repo.get('equipmentTypes', 'type_transformer').station, true);
   assert.equal(repo.get('equipmentTypes', 'type_meter').station, undefined);
   assert.deepEqual(migrate(repo), []);

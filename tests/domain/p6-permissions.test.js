@@ -10,9 +10,9 @@ const names = () => { const m = new Map(); registerCoreActions({ register: (n, h
 
 test('least-privilege defaults: owner everything, technician the maintenance list only, viewer read-only', () => {
   assert.deepEqual([...DEFAULT_ROLES.admin.caps].sort(), [...ALL_CAPS].sort());
-  assert.deepEqual([...DEFAULT_ROLES.technician.caps].sort(), ['view', 'reportFault', 'createWO', 'updateWO', 'completeWO', 'woAttachments', 'uploadPhotos', 'uploadInspectionReports'].sort());
-  assert.deepEqual(DEFAULT_ROLES.viewer.caps, ['view']);
-  for (const c of ['importData', 'exportData', 'exportReports', 'viewOpsHistory', 'createBackup', 'restoreBackup', 'directEquipment', 'editRecords', 'managePlans', 'uploadDocs', 'assignWO', 'verifyWO', 'viewCosts', 'viewAudit', 'manageRoles', 'manageEmployees', 'configure', 'delete', 'manageInventory', 'viewPurchasing']) {
+  assert.deepEqual([...DEFAULT_ROLES.technician.caps].sort(), ['view', 'downloadQr', 'reportFault', 'createWO', 'updateWO', 'completeWO', 'woAttachments', 'uploadPhotos', 'uploadInspectionReports'].sort());
+  assert.deepEqual(DEFAULT_ROLES.viewer.caps, ['view', 'downloadQr']);
+  for (const c of ['importData', 'exportData', 'exportReports', 'viewOpsHistory', 'createBackup', 'restoreBackup', 'directEquipment', 'editRecords', 'managePlans', 'uploadDocs', 'assignWO', 'verifyWO', 'viewCosts', 'viewAudit', 'manageRoles', 'manageEmployees', 'configure', 'delete', 'manageInventory', 'viewPurchasing', 'printQrLabels']) {
     assert.equal(DEFAULT_ROLES.technician.caps.includes(c), false, `technician has no ${c}`);
     assert.equal(DEFAULT_ROLES.viewer.caps.includes(c), false, `viewer has no ${c}`);
   }
