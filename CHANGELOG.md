@@ -1,5 +1,21 @@
 # Changelog
 
+## V5.2 — 2026-12-06 (QR quick actions, layout gaps)
+### Added
+- QR menu in the page header of sites, blocks, inverters, stations and units: download PNG, SVG or print a label from any tab; "View QR code" opens the QR tab.
+- Technicians and viewers can save the QR image (PNG); this is not recorded as a label print. Owner downloads stay in the print history.
+### Changed
+- QR tab: save actions sit directly under the code (primary "Download image (PNG)"), details on the right.
+- Header search takes a fixed share of the bar, so its hint is no longer cut off at 1440 px.
+- Tables: codes never break mid-code; detail columns (priority 3) hide below 1600 px, so the inventory list fits a laptop without sideways scrolling.
+- Phone: filters and table search use the full width.
+- Macedonian demo data: "панел" instead of "модул" for PV panels, "фотоволтаична" instead of "фотонапонска" (new demo data only; use "Врати ги демо податоците" to see it).
+
+## V5.1 — 2026-12-06 (landing, logo, Macedonian wording)
+- Landing page and separate sign-in with three demo accounts (Owner, Technician, Viewer).
+- New SolarOps logo and favicon.
+- Macedonian terminology aligned with Macedonian solar literature: централа, инвертор, панел, стринг; "создава" instead of "креира".
+
 ## V5.0 — 2026-12-06 (UI/UX redesign)
 Same product scope and data; reorganised so the right feature is easy to find. Details: `docs/v5/`.
 ### Changed

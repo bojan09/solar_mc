@@ -27,7 +27,7 @@ export function render(app, { id }, query) {
   if (!s || s.kind !== 'site') return notFound(app);
   const tabs = [['overview', t('common.overview')], ['structure', t('tree.title')], ['diagrams', t('conn.diagrams')], ['blocks', t('dash.blocks')], ['inverters', t('dash.inverters')], ['topology', t('topo.tab')], ['pm', t('pm.tab')], ['inspections', t('nav.inspections')], ['documents', t('docs.title')], ['qr', t('qr.title')], ['history', t('common.history')]];
   const tab = tabs.some(([k]) => k === query.tab) ? query.tab : 'overview';
-  const head = html`${crumbs(app, s)}<div class="page-head"><div><h1>${s.name}</h1><div class="sub"><span class="mono">${s.code}</span>${plantStatusBadge(app, s.status || 'operational')}${icon('map-pin', 14)}<span>${s.city}</span></div></div><div class="page-actions">${qrButton(app, `#/sites/${s.id}`)}${editButton(app, s.id)}</div></div>${tabsNav(tabs, tab, `#/sites/${s.id}`)}`;
+  const head = html`${crumbs(app, s)}<div class="page-head"><div><h1>${s.name}</h1><div class="sub"><span class="mono">${s.code}</span>${plantStatusBadge(app, s.status || 'operational')}${icon('map-pin', 14)}<span>${s.city}</span></div></div><div class="page-actions">${qrButton(app, `#/sites/${s.id}`, 'position', s)}${editButton(app, s.id)}</div></div>${tabsNav(tabs, tab, `#/sites/${s.id}`)}`;
   let body;
   if (tab === 'blocks') body = blocksTable(app, s.id);
   else if (tab === 'structure') body = card({ title: t('tree.title'), icon: 'layers', body: html`<p class="muted small">${t('tree.sub')}</p>${structureTree(app, s.id)}` });

@@ -156,28 +156,49 @@ export function woTable(app, wos, id) {
 }
 
 // ---- QR ----
-export const qrButton = (app, base) => html`<a class="btn" href="${base}?tab=qr">${icon('qr-code', 16)}${app.t('qr.title')}</a>`;
+// Header QR menu: download/print in one click from any tab; "View QR code" opens the full QR tab.
+export function qrButton(app, base, type, rec) {
+  const { t } = app;
+  if (!type || !rec) return html`<a class="btn" href="${base}?tab=qr">${icon('qr-code', 16)}${t('qr.title')}</a>`;
+  return html`<details class="act-more qr-menu"><summary class="btn" aria-label="${t('qr.title')}">${icon('qr-code', 16)}${t('qr.title')}<span class="caret" aria-hidden="true">▾</span></summary>
+    <div class="act-more-pop" role="menu">${qrDownloadButtons(app, type, rec, 'act-more-item')}<a class="btn act-more-item" role="menuitem" href="${base}?tab=qr">${icon('eye', 16)}${t('qr.view')}</a></div></details>`;
+}
+
+const qrTitle = (type, rec) => (type === 'equipment' ? rec.assetCode || rec.serial : rec.code);
+// Owner: tracked downloads (print history). Others: an untracked image of the code they can already see on screen.
+function qrDownloadButtons(app, type, rec, cls = '') {
+  const { t } = app;
+  const b = (action, ic, label, extra = '') => html`<button class="btn ${cls} ${extra}" type="button" role="menuitem" data-action="${action}" data-type="${type}" data-id="${rec.id}">${icon(ic, 16)}${label}</button>`;
+  if (app.can('editRecords')) return html`${b('qrPng', 'download', t('qr.downloadImage'))}${b('qrSvg', 'download', t('qr.downloadVector'))}${b('qrLabel', 'printer', t('qr.printLabel'))}`;
+  return b('qrImage', 'download', t('qr.downloadImage'));
+}
 
 export function qrPanel(app, type, rec, help) {
   const { t, i18n, repo } = app;
   const token = tokenFor(type, rec);
   const url = qrUrl(qrBase(app.settings(), location.href), token);
-  const title = type === 'equipment' ? rec.assetCode || rec.serial : rec.code;
+  const title = qrTitle(type, rec);
   const prints = printsOf(repo, type, rec.id);
-  const btn = (action, ic, label) => html`<button class="btn btn-sm" type="button" data-action="${action}" data-type="${type}" data-id="${rec.id}">${icon(ic, 14)}${label}</button>`;
   const can = app.can('editRecords');
   const history = prints.length
     ? html`<div class="table-wrap"><table class="dt"><thead><tr><th>${t('qr.generation')}</th><th>${t('common.date')}</th><th>${t('common.user')}</th><th>${t('qr.format')}</th><th>${t('qr.reason')}</th></tr></thead><tbody>
       ${prints.map((g) => { const it = g.items.find((x) => x.type === type && x.id === rec.id); return html`<tr><td class="mono">${g.number}</td><td class="nowrap">${i18n.dateTime(g.createdAt)}</td><td>${userName(app, g.createdBy)}</td>
         <td>${g.format.toUpperCase()}${g.layout ? html` · ${t(`qr.layouts.${g.layout}`)}` : ''}</td><td>${it?.reprint ? html`${pill(t('qr.reprint'), 'warn')} ${g.reason ? t(`qr.reasons.${g.reason.code}`) : ''}${g.reason?.note ? ` · ${g.reason.note}` : ''}` : t('qr.first')}</td></tr>`; })}</tbody></table></div>`
     : html`<div class="empty-state">${t('qr.neverPrinted')}</div>`;
-  return html`<div class="card"><div class="qr-panel"><div class="qr-img">${qrSvg(url, { size: 220, label: title })}</div>
-    <div class="stack" style="flex:1;min-width:240px"><p>${help}</p><p class="muted small">${t('qr.help')}</p>
+  const btn = (action, ic, label, cls = '') => html`<button class="btn ${cls}" type="button" data-action="${action}" data-type="${type}" data-id="${rec.id}">${icon(ic, 16)}${label}</button>`;
+  const actions = can
+    ? html`${btn('qrPng', 'download', t('qr.downloadImage'), 'btn-primary')}${btn('qrSvg', 'download', t('qr.downloadVector'))}
+      <div class="field qr-layout-field"><label for="qr-layout">${t('qr.layout')}</label><select class="select" id="qr-layout">${LAYOUT_IDS.map((l) => html`<option value="${l}" ${l === 'single_50x30' ? 'selected' : ''}>${t(`qr.layouts.${l}`)}</option>`)}</select></div>
+      ${btn('qrLabel', 'printer', t('qr.printLabel'))}`
+    : btn('qrImage', 'download', t('qr.downloadImage'), 'btn-primary');
+  return html`<div class="card"><div class="qr-panel">
+    <div class="qr-save"><div class="qr-img">${qrSvg(url, { size: 220, label: title })}</div>
+      <h3 class="qr-save-title">${t('qr.quickTitle')}</h3><p class="muted small">${can ? t('qr.quickHelp') : t('qr.imageHelp')}</p>
+      <div class="qr-actions">${actions}</div>
+      <a class="btn btn-ghost btn-sm" href="${qrHash(token)}">${icon('qr-code', 14)}${t('scan.simulate')}</a></div>
+    <div class="stack qr-info"><p>${help}</p><p class="muted small">${t('qr.help')}</p>
       <dl class="dl"><dt>${t('qr.token')}</dt><dd class="mono">${token}</dd><dt>${t('qr.encoded')}</dt><dd class="mono small">${url}</dd>
         <dt>${t('qr.printed')}</dt><dd>${prints.length ? t('qr.printedTimes', { n: prints.length, date: i18n.date(prints[0].createdAt) }) : t('qr.neverPrinted')}</dd></dl>
-      ${can ? html`<div class="field qr-layout-field"><label for="qr-layout">${t('qr.layout')}</label><select class="select" id="qr-layout">${LAYOUT_IDS.map((l) => html`<option value="${l}" ${l === 'single_50x30' ? 'selected' : ''}>${t(`qr.layouts.${l}`)}</option>`)}</select></div>
-      <div class="btn-row">${btn('qrLabel', 'file-text', t('qr.labelPdf'))}${btn('qrPng', 'download', t('common.downloadPng'))}${btn('qrSvg', 'download', t('common.downloadSvg'))}
-        <a class="btn btn-sm" href="${qrHash(token)}">${icon('qr-code', 14)}${t('scan.simulate')}</a></div>` : html`<div class="btn-row"><a class="btn btn-sm" href="${qrHash(token)}">${icon('qr-code', 14)}${t('scan.simulate')}</a></div>`}
     </div></div>
     <h3 class="section-title">${t('qr.history')}</h3>${history}</div>`;
 }

@@ -130,7 +130,7 @@ export function generateSeed({ seed = 20261203, today = '2026-12-03' } = {}) {
       kind: 'site', parentId: null, code: s.code, name: s.name, city: s.city, address: s.address,
       lat: s.lat, lng: s.lng, commissionedAt: s.commissioned, status: s.code === 'KV01' ? 'limited' : 'operational',
       gridPoint: s.gridPoint, voltageLevel: s.voltageLevel, mounting: s.mounting, exportLimitKw: s.exportLimitKw, dso: 'Електродистрибуција ДООЕЛ',
-      description: `${(s.kwp / 1000).toFixed(1).replace('.', ',')} MWp фотонапонска централа на земја со стринг-инвертори.`,
+      description: `${(s.kwp / 1000).toFixed(1).replace('.', ',')} MWp фотоволтаична централа на земја со стринг-инвертори.`,
     });
     const invModels = s.models.map((k) => model[k]);
     const avgKw = invModels.reduce((a, m) => a + m.ratedKw, 0) / invModels.length;

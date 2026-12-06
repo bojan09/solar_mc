@@ -42,7 +42,7 @@ export function render(app, { id }, query) {
   if (eq && app.can('editRecords')) btns.push(html`<button class="btn" type="button" data-action="changeStatus" data-id="${eq.id}">${icon('wrench', 16)}${t('profile.changeStatus')}</button>`);
   if (UNIT_KINDS.includes(p.kind) && eq) btns.push(html`<button class="btn" type="button" data-action="replace" data-id="${p.id}">${icon('repeat', 16)}${t('profile.replace')}</button>`);
   if (UNIT_KINDS.includes(p.kind) && !eq) btns.push(html`<button class="btn" type="button" data-action="install" data-id="${p.id}">${icon('plus', 16)}${t('profile.install')}</button>`);
-  btns.push(qrButton(app, `#/positions/${p.id}`));
+  btns.push(qrButton(app, `#/positions/${p.id}`, 'position', p));
   btns.push(editButton(app, p.id));
   const head = html`${crumbs(app, p)}<div class="page-head"><div><h1 class="mono">${p.code}</h1><div class="sub">${pill(t(`kind.${p.kind}`), 'info')}<span>${p.name}</span>${eq ? statusBadge(app, eq.status) : statusBadge(app, 'empty')}${eq ? latestRatingBadge(app, eq.id) : ''}</div></div><div class="page-actions">${btns}</div></div>${tabsNav(tabs, tab, `#/positions/${p.id}`)}`;
   let body;

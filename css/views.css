@@ -689,3 +689,28 @@ a.acad-row:hover { background: var(--surface-2, rgba(127,127,127,.1)); } .acad-r
   .topbar .search:focus-within input::placeholder { color: var(--text-3); }
 }
 .pkg-scan { margin-top: 6px; } .pkg-scan > summary { cursor: pointer; color: var(--primary); font-size: var(--fs-sm); }
+
+/* V5.2 QR: header menu + save-first panel */
+.qr-menu .caret { font-size: 11px; opacity: .7; margin-left: 2px; }
+.qr-menu[open] > summary { background: var(--surface-2, rgba(127,127,127,.12)); }
+.qr-panel { align-items: stretch; }
+.qr-save { display: flex; flex-direction: column; align-items: stretch; gap: var(--sp-2); width: 260px; max-width: 100%; }
+.qr-save .qr-img { align-self: center; }
+.qr-save-title { margin: var(--sp-2) 0 0; font-size: 15px; }
+.qr-save p { margin: 0; }
+.qr-actions { display: grid; gap: var(--sp-2); }
+.qr-actions .btn { justify-content: center; min-height: 44px; }
+.qr-actions .field { margin: 0; }
+.qr-info { flex: 1; min-width: 240px; }
+@media (max-width: 640px) { .qr-save { width: 100%; } }
+.qr-info { align-self: flex-start; }
+
+/* V5.2 layout gaps */
+/* codes (positions, part numbers) never break mid-code in tables */
+.dt td a.mono, .dt td > .mono, .dt td.mono { white-space: nowrap; }
+/* phone: filters and table search take the full row, one consistent width */
+@media (max-width: 640px) {
+  .toolbar > .select, .toolbar > select, .toolbar > input, .toolbar > .search-input, .toolbar .select, .toolbar input[type=search], .toolbar input[type=text] { width: 100%; max-width: none; flex: 1 1 100%; }
+  .toolbar > label { flex: 1 1 100%; } .toolbar > label .select { width: 100%; max-width: none; }
+  .wo-filters { display: grid !important; grid-template-columns: 1fr; gap: var(--sp-2); } .wo-filters .select, .toolbar .input { width: 100%; min-width: 0; max-width: none; }
+}

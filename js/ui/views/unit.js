@@ -33,7 +33,7 @@ export function render(app, { id }, query) {
   if (pos) btns.push(html`<a class="btn" href="${hrefFor(pos)}">${t('profile.openPosition')}</a>`);
   if (pos && app.can('reportFault')) btns.push(html`<a class="btn btn-primary" href="#/faults/new?position=${pos.id}">${icon('alert-triangle', 16)}${t('profile.reportFault')}</a>`);
   if (pos && app.can('createWO')) btns.push(html`<a class="btn" href="#/work-orders/new?position=${pos.id}">${icon('wrench', 16)}${t('wo.createFromUnit')}</a>`);
-  btns.push(qrButton(app, `#/units/${e.id}`));
+  btns.push(qrButton(app, `#/units/${e.id}`, 'equipment', e));
   if (app.can('editRecords')) btns.push(html`<button class="btn" type="button" data-action="editUnit" data-id="${e.id}">${icon('pencil', 16)}${t('common.edit')}</button>`);
   const direct = app.can('directEquipment');
   const lb = (action, ic, label, cls = '') => html`<button class="btn ${cls}" type="button" data-action="${action}" data-id="${e.id}">${icon(ic, 16)}${label}</button>`;

@@ -14,7 +14,7 @@ if (typeof document !== 'undefined') document.addEventListener('toggle', (e) => 
 }, true);
 if (typeof window !== 'undefined') window.addEventListener('scroll', () => document.querySelectorAll('details.tabs-more[open]').forEach((d) => { d.open = false; }), { passive: true });
 // one listener closes any open "More" menu when the person clicks elsewhere
-if (typeof document !== 'undefined') document.addEventListener('click', (e) => document.querySelectorAll('details.act-more[open], details.tabs-more[open]').forEach((d) => { if (!d.contains(e.target)) d.open = false; }));
+if (typeof document !== 'undefined') document.addEventListener('click', (e) => document.querySelectorAll('details.act-more[open], details.tabs-more[open]').forEach((d) => { if (!d.contains(e.target) || e.target.closest('.act-more-pop a, .act-more-pop button')) d.open = false; }));
 
 // Page actions: the main action stays visible, the rest go into one "More" menu (overflow-menu pattern).
 export function foldActions(root, t) {

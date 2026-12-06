@@ -1,5 +1,5 @@
 import { html } from './html.js';
-import { qrUrl, qrBase, resolveQr, REPRINT_REASONS } from '../domain/qr.js';
+import { qrUrl, qrBase, resolveQr, tokenFor, REPRINT_REASONS } from '../domain/qr.js';
 import { labelFor } from '../domain/labels.js';
 import { downloadPng, downloadSvg, download } from './components/qr.js';
 import { labelsPdf, labelsZip } from './labelRender.js';
@@ -53,5 +53,12 @@ export async function printFlow(app, targets, { format, layout = null }) {
 export const qrActions = {
   qrPng(app, el) { printFlow(app, [{ type: el.dataset.type, id: el.dataset.id }], { format: 'png' }); },
   qrSvg(app, el) { printFlow(app, [{ type: el.dataset.type, id: el.dataset.id }], { format: 'svg' }); },
+  // Untracked image for roles that cannot print labels: the same code they already see on screen.
+  async qrImage(app, el) {
+    const r = resolveQr(app.repo, el.dataset.id);
+    if (!r) return;
+    const title = r.type === 'equipment' ? r.record.assetCode || r.record.serial : r.record.code;
+    try { await downloadPng(`qr-${title}`, qrUrl(qrBase(app.settings(), location.href), tokenFor(r.type, r.record)), title); } catch (e) { console.error(e); app.toast(app.t('err.render'), 'err'); }
+  },
   qrLabel(app, el) { printFlow(app, [{ type: el.dataset.type, id: el.dataset.id }], { format: 'pdf', layout: document.getElementById('qr-layout')?.value || 'single_50x30' }); },
 };

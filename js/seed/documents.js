@@ -61,7 +61,7 @@ export function addDocuments({ C, ORG_ID, today = new Date().toISOString().slice
     }
   }
   // Company library: internal procedures.
-  for (const [n, title, latin, tags] of [['PR-001', 'Процедура за заклучување и означување (LOTO)', 'Procedura LOTO', ['loto', 'безбедност']], ['PR-002', 'Процедура за чистење на фотонапонски модули', 'Procedura chistenje moduli', ['чистење', 'модули']]]) {
+  for (const [n, title, latin, tags] of [['PR-001', 'Процедура за заклучување и означување (LOTO)', 'Procedura LOTO', ['loto', 'безбедност']], ['PR-002', 'Процедура за чистење на фотоволтаични панели', 'Procedura chistenje moduli', ['чистење', 'панели']]]) {
     C.documents.push(doc(`doc_org_${n.toLowerCase()}`, { ownerType: 'org', ownerId: ORG_ID, kind: 'procedure', title, number: n, revision: '2', tags, name: `${n} ${latin}.pdf`,
       dataUrl: pdfUrl([`${n} ${latin}`, 'Interna procedura', 'SINTETICHKI DEMO DOKUMENT']), createdAt: '2025-03-01T09:00:00Z' }));
   }

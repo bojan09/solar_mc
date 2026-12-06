@@ -31,7 +31,7 @@ export function render(app, { id }, query) {
   if (app.can('reportFault')) btns.push(html`<a class="btn btn-primary" href="#/faults/new?position=${p.id}">${icon('alert-triangle', 16)}${t('profile.reportFault')}</a>`);
   if (eq && app.can('editRecords')) btns.push(html`<button class="btn" type="button" data-action="changeStatus" data-id="${eq.id}">${icon('wrench', 16)}${t('profile.changeStatus')}</button>`);
   if (eq && app.can('directEquipment')) btns.push(html`<button class="btn" type="button" data-action="replace" data-id="${p.id}">${icon('repeat', 16)}${t('profile.replace')}</button>`);
-  btns.push(qrButton(app, `#/stations/${p.id}`));
+  btns.push(qrButton(app, `#/stations/${p.id}`, 'position', p));
   btns.push(pdfButton(app, 'station', p.id, icon));
   if (app.can('editRecords')) btns.push(editButton(app, p.id));
   const site = H.siteOf(repo, p.id);
