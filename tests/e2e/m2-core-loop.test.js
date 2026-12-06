@@ -209,7 +209,7 @@ test('QR scan page resolves codes; unknown codes are rejected; download controls
   const inv = await pickInverter(page);
   await go(page, `#/positions/${inv.id}?tab=qr`);
   assert.ok(await page.isVisible('.qr-img svg'));
-  const [download] = await Promise.all([page.waitForEvent('download'), page.click('button[data-action="qrSvg"]')]);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.click('.qr-panel button[data-action="qrSvg"]')]);
   assert.match(download.suggestedFilename(), /^qr-SK01-.*\.svg$/);
   await ctx.close();
 });

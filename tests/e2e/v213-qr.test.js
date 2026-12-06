@@ -38,14 +38,14 @@ test('unit QR tab: asset-ID link, PDF label, history, reprint needs a reason', a
   await go(page, `#/units/${u.id}?tab=qr`, '.qr-panel');
   assert.ok((await page.textContent('.qr-panel')).includes(`#/q/${u.code}`));
   assert.ok(await page.isVisible('text=Never printed'));
-  const [d1] = await Promise.all([page.waitForEvent('download'), page.click('button[data-action="qrLabel"]')]);
+  const [d1] = await Promise.all([page.waitForEvent('download'), page.click('.qr-panel button[data-action="qrLabel"]')]);
   assert.equal(d1.suggestedFilename(), 'QR-000001.pdf');
   const pdf = (await bytes(d1)).toString('latin1');
   assert.ok(pdf.startsWith('%PDF-1.4') && /\/Count 1/.test(pdf));
   await toast(page, 'Labels QR-000001 created');
   await page.waitForSelector('.qr-panel ~ h3 + .table-wrap td:has-text("QR-000001"), td:has-text("QR-000001")');
   // Second print → reason dialog.
-  await page.click('button[data-action="qrPng"]');
+  await page.click('.qr-panel button[data-action="qrPng"]');
   await page.waitForSelector('dialog[open] h2:has-text("Reprint labels")');
   await page.selectOption('#f-code', 'damaged');
   const [d2] = await Promise.all([page.waitForEvent('download'), page.click('dialog[open] button[type="submit"]')]);
