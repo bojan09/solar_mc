@@ -15,10 +15,10 @@ test('a QR address needs sign-in and shows no equipment data before it; after si
   const page = await ctx.newPage(); const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(base);
-  await page.waitForSelector('form[data-submit="login"]');
+  await page.waitForSelector('.landing, .signin');
   const info = await page.evaluate(() => { const r = window.__app.repo; const e = r.all('equipment').find((x) => x.assetCode); return { code: e.assetCode, serial: e.serial }; });
   await page.goto(`${base}#/q/${info.code}`);
-  await page.waitForSelector('form[data-submit="login"]');
+  await page.waitForSelector('.landing, .signin');
   const text = await page.locator('body').innerText();
   assert.ok(!text.includes(info.serial) && !text.includes(info.code), 'no equipment data before sign-in');
   await signIn(page, 'usr_v1');

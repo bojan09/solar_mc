@@ -31,12 +31,13 @@ const loginErr = (page) => page.textContent('#login-err');
 
 test('Macedonian is the default on an English browser; language can be switched on the sign-in screen', async () => {
   const { page, ctx, errors } = await ctxFor({ lang: null });
-  await page.waitForSelector('form[data-submit="login"] h2:text-is("Најава")');
+  await page.goto(`${base}#/signin`);
+  await page.waitForSelector('.signin h1:text-is("Најава во демото")');
   assert.equal(await page.getAttribute('html', 'lang'), 'mk');
-  await page.click('[data-lang="en"]');
-  await page.waitForSelector('form[data-submit="login"] h2:text-is("Sign in")');
+  await page.click('.land-top [data-lang="en"]');
+  await page.waitForSelector('.signin h1:text-is("Sign in to the demo")');
   await page.reload();
-  await page.waitForSelector('form[data-submit="login"] h2:text-is("Sign in")');
+  await page.waitForSelector('.signin h1:text-is("Sign in to the demo")');
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -63,7 +64,7 @@ test('sign-in: wrong PIN rejected, five failures lock, correct PIN signs in, ses
   assert.ok(audit >= 1);
   await page.click('[data-menu="user"]');
   await page.click('[data-action="signOut"]');
-  await page.waitForSelector('form[data-submit="login"]');
+  await page.waitForSelector('.landing, .signin');
   await ctx.close();
 });
 
@@ -71,7 +72,7 @@ test('an expired session returns to the sign-in screen', async () => {
   const { page, ctx } = await ctxFor();
   await signIn(page);
   await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('solar-om.session')); s.expiresAt = new Date(Date.now() - 1000).toISOString(); localStorage.setItem('solar-om.session', JSON.stringify(s)); });
-  await go(page, '#/work-orders', 'form[data-submit="login"]');
+  await go(page, '#/work-orders', '.signin'); // a deep link goes straight to sign-in
   await ctx.close();
 });
 
@@ -126,7 +127,8 @@ test('search: "/" focuses the box; exact work-order number and serial come first
 
 test('mobile: sign-in screen and dashboard have no horizontal overflow', async () => {
   const { page, ctx } = await ctxFor({ lang: null, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  await page.waitForSelector('form[data-submit="login"]');
+  await page.goto(`${base}#/signin`);
+  await page.waitForSelector('.signin-card');
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
   await signIn(page);
   await page.waitForSelector('.kpi-value');
