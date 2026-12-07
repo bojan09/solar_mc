@@ -6,6 +6,8 @@ import { downtimesOf, minutesBetween, needsRootCause } from '../../domain/incide
 import { documentsPanel } from './documents.js';
 import { userName, hrefFor } from './common.js';
 import { hours } from './incidents.js';
+import { incidentLoss } from '../../domain/energyLoss.js';
+import { lossRow } from '../lossUi.js';
 
 export const title = (app, { id }) => app.repo.get('incidents', id)?.number || app.t('inc.title');
 const SEV = { minor: 'neutral', major: 'warn', critical: 'danger' };
@@ -21,7 +23,7 @@ export function render(app, { id }) {
   const now = app.clock.nowIso();
   const total = dts.reduce((n, d) => n + minutesBetween(d.startAt, d.endAt || now), 0);
   const dl = html`<dl class="dl"><dt>${t('inc.class')}</dt><dd>${t(`inc.classes.${i.classification}`)}</dd><dt>${t('inc.severity')}</dt><dd>${pill(t(`inc.sev.${i.severity}`), SEV[i.severity])}</dd><dt>${t('common.position')}</dt><dd>${pos ? html`<a class="mono" href="${hrefFor(pos)}">${pos.code}</a>` : '—'} ${site && site.id !== pos?.id ? html`· <a href="${hrefFor(site)}">${site.code}</a>` : ''}</dd>
-    <dt>${t('profile.unit')}</dt><dd>${eq ? html`<a class="mono" href="#/units/${eq.id}">${eq.assetCode || eq.serial}</a>` : '—'}</dd><dt>${t('inc.started')}</dt><dd>${i18n.dateTime(i.startedAt)}</dd><dt>${t('inc.resolved')}</dt><dd>${i.resolvedAt ? i18n.dateTime(i.resolvedAt) : '—'}</dd><dt>${t('inc.duration')}</dt><dd>${hours(total, i18n)}</dd></dl>`;
+    <dt>${t('profile.unit')}</dt><dd>${eq ? html`<a class="mono" href="#/units/${eq.id}">${eq.assetCode || eq.serial}</a>` : '—'}</dd><dt>${t('inc.started')}</dt><dd>${i18n.dateTime(i.startedAt)}</dd><dt>${t('inc.resolved')}</dt><dd>${i.resolvedAt ? i18n.dateTime(i.resolvedAt) : '—'}</dd><dt>${t('inc.duration')}</dt><dd>${hours(total, i18n)}</dd>${lossRow(app, incidentLoss(repo, app.settings(), i.id, now))}</dl>`;
   const wos = i.workOrderIds.map((w) => repo.get('workOrders', w)).filter(Boolean);
   const linkable = repo.where('workOrders', (w) => w.positionId === i.positionId && !i.workOrderIds.includes(w.id));
   const fields = edit ? html`<form class="stack" data-submit="incSave" data-id="${i.id}"><div class="field"><label for="d-rc">${t('inc.rootCause')}${needsRootCause(i) ? html`<span class="req" aria-hidden="true">*</span>` : ''}</label><textarea class="input" id="d-rc" name="rootCause" rows="3">${i.rootCause}</textarea></div>

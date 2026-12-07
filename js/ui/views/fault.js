@@ -10,6 +10,8 @@ import { FAULT_CATEGORIES } from '../../domain/workorders.js';
 import { codeLabel } from '../../domain/taxonomy.js';
 import { severityBadge, faultStatusBadge, ratingBadge } from './faultCommon.js';
 import { createWoFor, linkWoFor } from './faults.js';
+import { lossAt } from '../../domain/energyLoss.js';
+import { lossRow } from '../lossUi.js';
 
 export const title = (app, { id }) => app.repo.get('faults', id)?.number || app.t('nav.faults');
 
@@ -38,7 +40,8 @@ export function render(app, { id }) {
       <dt>${t('flt.source')}</dt><dd>${t(`flt.sources.${f.source}`)}${ins ? html` · <a class="mono" href="#/inspections/${ins.id}">${ins.number}</a>` : ''}${cr ? html` · <span class="mono">${cr.number}</span> ${ratingBadge(app, cr.rating)}` : ''}</dd>
       <dt>${t('flt.reported')}</dt><dd>${userName(app, f.createdBy)} · ${i18n.dateTime(f.createdAt)}</dd>
       ${f.triagedAt ? html`<dt>${t('flt.triagedBy')}</dt><dd>${userName(app, f.triagedBy)} · ${i18n.dateTime(f.triagedAt)}</dd>` : ''}
-      ${f.resolvedAt ? html`<dt>${t('flt.resolvedAt')}</dt><dd>${i18n.dateTime(f.resolvedAt)}</dd>` : ''}</dl>` })}
+      ${f.resolvedAt ? html`<dt>${t('flt.resolvedAt')}</dt><dd>${i18n.dateTime(f.resolvedAt)}</dd>` : ''}
+      ${f.status === 'dismissed' ? '' : lossRow(app, lossAt(repo, app.settings(), f.positionId, { from: f.createdAt, to: f.resolvedAt, nowIso: app.clock.nowIso() }))}</dl>` })}
     ${card({ title: t('wo.asset'), icon: 'cpu', body: html`<dl class="dl">
       <dt>${t('common.position')}</dt><dd><a class="mono" href="${hrefFor(pos)}">${pos.code}</a> · ${t(`kind.${pos.kind}`)}</dd>
       <dt>${t('common.site')}</dt><dd>${site ? html`<a href="#/sites/${site.id}">${site.code} · ${site.name}</a>` : '—'}</dd>

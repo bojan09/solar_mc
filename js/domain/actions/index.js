@@ -30,6 +30,7 @@ import * as cat from './catalog.js';
 import * as topo from './topology.js';
 import * as imp from './imports.js';
 import * as qr from './qr.js';
+import * as energy from './energy.js';
 import * as flt from './faults.js';
 import * as ntf from './notifications.js';
 
@@ -163,6 +164,7 @@ export function registerCoreActions(d) {
   d.register('compat.set', compat.set); d.register('compat.remove', compat.remove);
   d.register('monitor.log', monitor.log); d.register('monitor.clear', monitor.clear);
   d.register('org.setQrBase', qr.setBase);
+  d.register('org.setEnergy', energy.setEnergy);
   d.register('org.setWorkloadCapacity', qr.setCapacity);
   d.register('pmTemplate.create', pm.templateCreate);
   d.register('pmTemplate.update', pm.templateUpdate);

@@ -725,3 +725,14 @@ a.acad-row:hover { background: var(--surface-2, rgba(127,127,127,.1)); } .acad-r
 .scan-photo { cursor: pointer; }
 [data-action="torch"][aria-pressed="true"] { background: var(--warn-soft, #FEF3C7); }
 @media (max-width: 640px) { .scan-box { aspect-ratio: 3 / 4; } }
+
+/* V5.2 production loss card */
+.loss-figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-3); }
+.loss-fig { display: flex; flex-direction: column; gap: 2px; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-2); }
+.loss-label { font-size: var(--fs-sm); color: var(--text-2); }
+.loss-value { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.loss-sub { font-size: var(--fs-xs); color: var(--text-3); }
+.loss-note { margin: var(--sp-3) 0 0; display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; }
+@media (max-width: 640px) { .loss-figs { grid-template-columns: 1fr; } }
+.dash-summary { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.loss-actions { display: inline-flex; gap: var(--sp-3); align-items: center; }

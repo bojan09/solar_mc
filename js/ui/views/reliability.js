@@ -7,6 +7,8 @@ import { downloadCsv } from './importCommon.js';
 import { typeName } from '../../domain/catalog.js';
 import { presetRange, RANGES } from '../../domain/costs.js';
 import { reliability, MIN_FAILURES, REPEAT_DAYS } from '../../domain/reliability.js';
+import { lossBetween } from '../../domain/energyLoss.js';
+import { settingsButton, lossCard } from '../lossUi.js';
 
 export const title = (app) => app.t('rel.title');
 
@@ -50,6 +52,9 @@ export function render(app, _p, q = {}) {
   const { sc, r } = compute(app, q);
   const sites = repo.where('positions', (p) => p.kind === 'site').sort((a, b) => a.code.localeCompare(b.code));
   const money = app.can('viewCosts');
+  const nowIso = app.clock.nowIso();
+  const toIso = sc.to ? `${sc.to}T23:59:59Z` : nowIso;
+  const lost = lossBetween(repo, app.settings(), { from: sc.from, to: toIso < nowIso ? toIso : nowIso, siteId: sc.site, nowIso });
   const unitName = (id) => repo.get('equipment', id)?.assetCode || id;
   const modelName = (id) => { const m = repo.get('models', id); return m ? `${m.manufacturer} ${m.model}` : id; };
   const tName = (id) => { const x = repo.get('equipmentTypes', id); return x ? typeName(x, i18n.lang) : t('costs.none'); };
@@ -72,7 +77,8 @@ export function render(app, _p, q = {}) {
     ${metric(app, { label: t('rel.mttr'), value: duration(app, r.mttr.hours), kind: 'calculated', n: r.mttr.n, formula: t('rel.f.mttr') })}
     ${metric(app, { label: t('rel.toStart'), value: duration(app, r.mttr.toStartHours), kind: 'calculated', n: r.mttr.nStart, formula: t('rel.f.toStart') })}
     ${metric(app, { label: t('rel.downtime'), value: r.downtime.n ? duration(app, r.downtime.hours) : null, kind: 'calculated', n: r.downtime.n, formula: t('rel.f.downtime') })}
-    ${metric(app, { label: t('rel.lostKwh'), value: r.downtime.lostKWh ? `${i18n.num(Math.round(r.downtime.lostKWh))} kWh` : null, kind: 'entered', n: r.failures, formula: t('rel.f.lost') })}
+    ${r.unitScoped ? metric(app, { label: t('rel.lostKwh'), value: r.downtime.lostKWh ? `${i18n.num(Math.round(r.downtime.lostKWh))} kWh` : null, kind: 'entered', n: r.failures, formula: t('rel.f.lost') })
+      : metric(app, { label: t('loss.period'), value: money ? i18n.money(lost.value) : `${i18n.num(lost.kwh)} kWh`, kind: 'calculated', n: r.failures, formula: money ? `${i18n.num(lost.kwh)} kWh · ${t('loss.formula')}` : t('loss.formula') })}
     ${r.unitScoped ? '' : metric(app, { label: t('rel.pmRate'), value: pct(app, r.pm.rate), kind: 'calculated', n: r.pm.due, formula: t('rel.f.pm', { done: r.pm.onTime, due: r.pm.due }), href: '#/maintenance' })}
     ${metric(app, { label: t('rel.woRate'), value: pct(app, r.completion.rate), kind: 'calculated', n: r.completion.total, formula: t('rel.f.wo', { done: r.completion.finished, total: r.completion.total }) })}</section>`;
   const failChart = card({ title: t('rel.trendFailures'), icon: 'alert-triangle', body: barChart(r.trend.map((m) => ({ label: m.month, short: m.month.slice(5), value: m.failures })), { tone: 'danger', fmt: (n) => i18n.num(n), empty: t('rel.noFailures') }) });
@@ -88,8 +94,8 @@ export function render(app, _p, q = {}) {
     ${repeats.slice(0, 15).map((u) => { const e = repo.get('equipment', u.equipmentId); return html`<tr><td><a class="mono" href="#/units/${u.equipmentId}">${unitName(u.equipmentId)}</a></td><td>${modelName(e?.modelId)}</td><td class="mono">${siteName(u.equipmentId)}</td><td class="num">${i18n.num(u.failures)}</td><td class="num">${i18n.num(u.repeats)}</td><td class="num">${duration(app, u.intervalHours)}</td><td>${i18n.date(u.last)}</td></tr>`; })}</tbody></table></div>`
     : html`<div class="empty-state">${t('rel.noRepeats')}</div>` });
   return html`<div class="page-head"><div><h1>${t('rel.title')}</h1><div class="sub">${sc.from ? i18n.date(sc.from) : '…'} – ${i18n.date(sc.to || sc.today)} · ${t('rel.sub')}</div></div>
-    <div class="page-actions"><button class="btn" type="button" data-action="relCsv">${icon('download', 16)}${t('rel.csv')}</button></div></div>
-  ${filters}${unitNote}${note}${tiles}<div class="grid-2">${failChart}${repChart}</div>${typeTable}<div class="grid-2">${modelTable}${r.unitScoped ? '' : mix}</div>${unitTable}${drill}`;
+    <div class="page-actions">${settingsButton(app, 'btn')}<button class="btn" type="button" data-action="relCsv">${icon('download', 16)}${t('rel.csv')}</button></div></div>
+  ${filters}${unitNote}${note}${tiles}${r.unitScoped ? '' : lossCard(app, sc.site)}<div class="grid-2">${failChart}${repChart}</div>${typeTable}<div class="grid-2">${modelTable}${r.unitScoped ? '' : mix}</div>${unitTable}${drill}`;
 }
 
 export const actions = {

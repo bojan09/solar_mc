@@ -8,6 +8,9 @@
 - Scan QR works on every phone: built-in QR reader (jsQR 1.4.0, Apache-2.0, loaded only when needed) where the browser has no native reader (iPhone/iPad Safari, Firefox); square aiming frame, torch button where the camera supports it, vibration on success.
 - "Scan from a photo": take or choose a picture of a label when live camera access is not possible.
 - Clear messages when camera permission is blocked (with where to allow it), when there is no camera, or when the address is not https.
+- Lost production in kWh and денари (always marked "Проценка"): stopped kWp × expected yield for that month and time of day × stopped time. Stops come from downtime records and "Not working" status history; a unit with no recorded start is not given an invented past loss.
+- Shown on faults, work orders (next to the existing priority estimate), incidents, a "Production loss" card on each plant (stopped now, this month, this year), a dashboard tile (Owner) and the reliability report (period figure follows the filters).
+- Owner "Estimate settings": price per kWh and expected yield per month (defaults typical for North Macedonia). Money is shown only to people who may see costs.
 ### Migrations
 31 (stored roles get "Download QR codes" where they can view, and "Print QR labels" where they could edit records).
 ### Changed

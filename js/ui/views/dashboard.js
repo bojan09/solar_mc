@@ -19,6 +19,7 @@ import { pmCompliance } from '../../domain/pm.js';
 import { isFieldRole } from '../../domain/workbench.js';
 import * as my from './my.js';
 import { onboardingBanner } from './onboardingBanner.js';
+import { lossBetween, stoppedNow } from '../../domain/energyLoss.js';
 
 let siteFilter = '';
 const WEEK_MAX = 8;
@@ -33,6 +34,15 @@ const stat = ({ label, value, href, tone, sub }) => {
   const cls = `kpi kpi-compact${tone ? ` tone-${tone}` : ''}`;
   return href ? html`<a class="${cls}" href="${href}">${body}</a>` : html`<div class="${cls}">${body}</div>`;
 };
+
+// V5.2 estimated production loss this month (money: people who may see costs).
+function lossStat(app, siteId) {
+  const { t, i18n, repo } = app;
+  const s = app.settings(); const nowIso = app.clock.nowIso();
+  const month = lossBetween(repo, s, { from: `${app.clock.todayIso().slice(0, 8)}01`, siteId: siteId || '', nowIso });
+  const now = stoppedNow(repo, s, { siteId: siteId || '', nowIso });
+  return stat({ label: t('loss.dashTitle'), value: i18n.money(month.value), sub: now.kwp ? t('loss.dashSub', { kwp: i18n.num(now.kwp), value: i18n.money(now.valuePerDay) }) : t('loss.allRunning'), href: `#/reliability${siteId ? `?site=${siteId}` : ''}`, tone: now.kwp ? 'warn' : undefined });
+}
 
 // V5 dashboard: "what needs attention, and what should I do next?"
 // 1. Four summary figures. 2. Action lists (attention, overdue work; this week, approvals, low stock).
@@ -120,7 +130,8 @@ export function render(app) {
     ${stat({ label: t('dash.openWos'), value: n(active.length), sub: overdue.length ? t('dash5.ofOverdue', { n: n(overdue.length) }) : t('dash5.noneOverdue'), href: '#/work-orders?filter=open', tone: overdue.length ? 'danger' : undefined })}
     ${stat({ label: t('dash5.notOperational'), value: n(notOperational), sub: t('dash5.ofInverters', { n: n(counts.inverter) }), href: `#/equipment?type=inverter&status=attention${sq}`, tone: get('not_working') ? 'danger' : notOperational ? 'warn' : undefined })}
     ${stat({ label: t('dash5.pm'), value: n(pmOver), sub: t('dash5.pmSoon', { n: n(pmSoon) }), href: '#/maintenance?filter=overdue', tone: pmOver ? 'warn' : undefined })}
-    ${stat({ label: t('dash.pendingApprovals'), value: n(pending.length), sub: t('dash5.awaitingDecision'), href: '#/approvals', tone: pending.length ? 'info' : undefined })}</section>`;
+    ${stat({ label: t('dash.pendingApprovals'), value: n(pending.length), sub: t('dash5.awaitingDecision'), href: '#/approvals', tone: pending.length ? 'info' : undefined })}
+    ${app.can('viewCosts') ? lossStat(app, root) : ''}</section>`;
   const days = (d) => Math.max(1, Math.round((Date.parse(today) - Date.parse(d)) / 864e5));
   const overdueCard = card({ title: t('dash5.overdueTitle'), icon: 'clock', actions: overdue.length ? html`<a href="#/work-orders?filter=overdue">${t('common.viewAll')} (${n(overdue.length)})</a>` : '',
     body: overdue.length ? html`<ul class="row-list">${overdue.slice(0, 6).map((w) => html`<li><a class="row-link" href="#/work-orders/${w.id}"><span class="mono">${w.number}</span><span class="row-main"><span class="row-title">${w.title}</span><span class="muted small mono">${repo.get('positions', w.positionId)?.code || ''}</span></span><span class="row-meta">${person(app, w.assigneeId)}<span class="badge badge-danger">${t('dash5.daysLate', { n: n(days(w.dueDate)) })}</span></span></a></li>`)}</ul>`

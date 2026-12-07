@@ -1,4 +1,6 @@
 import { html, raw } from '../html.js';
+import { lossAt } from '../../domain/energyLoss.js';
+import { lossRow, lossText } from '../lossUi.js';
 import { pdfButton } from '../reportPdf.js';
 import { documentsPanel } from './documents.js';
 import { timerButton, timerActions, stopTimer } from '../woTimer.js';
@@ -143,7 +145,7 @@ function planningCard(app, wo) {
     <dt>${t('wo.completedAt')}</dt><dd>${d(wo.completedAt, 'dateTime')}</dd>
     <dt>${t('wo.closedAt')}</dt><dd>${d(wo.closedAt, 'dateTime')}</dd>
     <dt>${t('wo.priority')}</dt><dd>${priorityBadge(app, wo.priority)} <span class="muted small">${t('wo.suggested', { priority: t(`priority.${wo.suggestedPriority}`) })}</span>${wo.priorityOverrideReason ? html`<br><span class="muted small">“${wo.priorityOverrideReason}”</span>` : ''}</dd>
-    ${wo.type === 'preventive' ? '' : html`<dt>${t('wo.estLoss')}</dt><dd class="mono small">${i18n.num(wo.estLostKWh)} kWh · ${i18n.money(wo.estLostValue)}</dd>`}</dl>` });
+    ${wo.type === 'preventive' ? '' : html`<dt>${t('wo.estLoss')}</dt><dd class="mono small">${lossText(app, { kwh: wo.estLostKWh, value: wo.estLostValue })}</dd>${lossRow(app, lossAt(app.repo, app.settings(), wo.positionId, { from: wo.reportedAt, to: wo.completedAt || wo.closedAt, nowIso: app.clock.nowIso() }))}`}</dl>` });
 }
 
 function assetCard(app, wo, pos, site, eq) {
