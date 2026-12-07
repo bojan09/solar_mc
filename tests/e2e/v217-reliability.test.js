@@ -35,7 +35,10 @@ test('reliability page: tagged figures with sample sizes, thin samples withheld,
   await page.goto(`${base}#/reliability`);
   await page.waitForSelector('.kpi.metric');
   const tags = await page.$$eval('.kpi.metric .prov', (els) => els.map((e) => e.textContent.trim()));
-  assert.deepEqual([...new Set(tags)].sort(), ['Calculated', 'Entered', 'Recorded']);
+  // V5.2: lost production is calculated from recorded stops (it was the work-order estimate, tagged "Entered").
+  assert.deepEqual([...new Set(tags)].sort(), ['Calculated', 'Recorded']);
+  assert.ok(await page.isVisible('.kpi.metric:has-text("Lost production (period)")'));
+  assert.ok(await page.isVisible('h2:has-text("Production loss")'));
   assert.ok((await page.$$eval('.kpi.metric', (els) => els.every((e) => /n = \d+|Not enough data/.test(e.textContent)))));
   // Type table: modules have too few failures for an MTBF and say so.
   await page.waitForSelector('h2:has-text("By equipment type")');
