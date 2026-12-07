@@ -5,6 +5,9 @@
 - QR menu in the page header of sites, blocks, inverters, stations and units: download PNG, SVG or print a label from any tab; "View QR code" opens the QR tab.
 - Everyone can download QR codes (PNG, SVG). Each download is recorded (who, when, role, format) and listed under "Download history" on the QR tab for people who may read the audit log.
 - Two new permissions in Roles and permissions and in per-person overrides: "Download QR codes" (all roles by default) and "Print QR labels" (Owner by default; before, label printing required "Edit records"). Label PDFs keep the print history and the reprint reason.
+- Scan QR works on every phone: built-in QR reader (jsQR 1.4.0, Apache-2.0, loaded only when needed) where the browser has no native reader (iPhone/iPad Safari, Firefox); square aiming frame, torch button where the camera supports it, vibration on success.
+- "Scan from a photo": take or choose a picture of a label when live camera access is not possible.
+- Clear messages when camera permission is blocked (with where to allow it), when there is no camera, or when the address is not https.
 ### Migrations
 31 (stored roles get "Download QR codes" where they can view, and "Print QR labels" where they could edit records).
 ### Changed
