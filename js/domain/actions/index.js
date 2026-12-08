@@ -31,6 +31,7 @@ import * as topo from './topology.js';
 import * as imp from './imports.js';
 import * as qr from './qr.js';
 import * as energy from './energy.js';
+import * as alarms from './alarms.js';
 import * as flt from './faults.js';
 import * as ntf from './notifications.js';
 
@@ -165,6 +166,9 @@ export function registerCoreActions(d) {
   d.register('monitor.log', monitor.log); d.register('monitor.clear', monitor.clear);
   d.register('org.setQrBase', qr.setBase);
   d.register('org.setEnergy', energy.setEnergy);
+  d.register('alarm.import', alarms.importAlarms);
+  d.register('alarm.review', alarms.review);
+  d.register('alarm.assign', alarms.assign);
   d.register('org.setWorkloadCapacity', qr.setCapacity);
   d.register('pmTemplate.create', pm.templateCreate);
   d.register('pmTemplate.update', pm.templateUpdate);

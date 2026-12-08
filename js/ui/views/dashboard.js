@@ -75,6 +75,7 @@ export function render(app) {
     { n: faults.filter((f) => f.severity === 'critical' && f.status !== 'wo_created').length, label: t('dash.attn.criticalFaults'), icon: 'alert-triangle', tone: 'danger', href: '#/faults?severity=critical' },
     { n: active.filter((w) => isOverdue(w, today)).length, label: t('dash.attn.overdueWos'), icon: 'clock', tone: 'danger', href: '#/work-orders?filter=overdue' },
     { n: occs.filter((o) => isOccOverdue(o, today)).length, label: t('dash.pmOverdue'), icon: 'calendar', tone: 'danger', href: '#/maintenance?filter=overdue' },
+    { n: repo.where('alarms', (a) => a.status === 'review' && (!root || a.siteId === root)).length, label: t('alm.attn'), icon: 'bell', tone: 'warn', href: '#/alarms?status=review' },
     { n: faults.filter((f) => f.status === 'new').length, label: t('flt.toTriage'), icon: 'alert-triangle', tone: 'warn', href: '#/faults?status=new' },
     { n: active.filter((w) => w.status === 'open').length, label: t('dash.attn.unassigned'), icon: 'user-x', tone: 'warn', href: '#/work-orders?filter=unassigned' },
     { n: active.filter((w) => w.status === 'completed').length, label: t('dash.attn.toVerify'), icon: 'circle-check', tone: 'info', href: '#/work-orders?filter=toVerify' },

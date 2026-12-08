@@ -22,7 +22,7 @@ export const CONTEXT = {
   '/imports': ['owner-equipment', 'owner-trouble'], '/imports/new': ['owner-equipment', 'owner-trouble'], '/imports/package': ['owner-equipment', 'owner-trouble'], '/imports/:id': ['owner-equipment', 'owner-trouble'],
   '/work-orders': ['workorders-read', 'wo-create'], '/work-orders/new': ['wo-create', 'fault-report'], '/work-orders/:id': ['wo-update', 'wo-photos', 'owner-maintenance', 'workorders-read'],
   '/approvals': ['v4-overview', 'owner-v4-incidents', 'owner-maintenance'],
-  '/faults': ['fault-report', 'owner-maintenance', 'viewer-overview'], '/faults/new': ['fault-report'], '/faults/:id': ['fault-report', 'owner-maintenance', 'viewer-overview'],
+  '/faults': ['fault-report', 'owner-maintenance', 'viewer-overview'], '/alarms': ['fault-report', 'owner-maintenance', 'viewer-overview'], '/faults/new': ['fault-report'], '/faults/:id': ['fault-report', 'owner-maintenance', 'viewer-overview'],
   '/maintenance': ['owner-maintenance', 'trouble-missing', 'viewer-overview'], '/maintenance/apply': ['owner-maintenance'], '/maintenance/plans/:id': ['owner-maintenance', 'trouble-missing', 'viewer-overview'],
   '/inspections': ['inspection-run', 'owner-maintenance', 'viewer-overview'], '/inspections/templates/:id': ['owner-maintenance', 'trouble-missing', 'viewer-overview'], '/inspections/:id': ['inspection-run', 'owner-maintenance', 'viewer-overview'],
   '/documents': ['documents-find', 'owner-docs'], '/documents/new': ['owner-docs', 'documents-find'], '/documents/:id': ['documents-find', 'owner-docs'],

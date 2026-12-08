@@ -11,8 +11,13 @@
 - Lost production in kWh and денари (always marked "Проценка"): stopped kWp × expected yield for that month and time of day × stopped time. Stops come from downtime records and "Not working" status history; a unit with no recorded start is not given an invented past loss.
 - Shown on faults, work orders (next to the existing priority estimate), incidents, a "Production loss" card on each plant (stopped now, this month, this year), a dashboard tile (Owner) and the reliability report (period figure follows the filters).
 - Owner "Estimate settings": price per kWh and expected yield per month (defaults typical for North Macedonia). Money is shown only to people who may see costs.
+- Alarms (Одржување → Аларми): import alarm/event exports from FusionSolar or SMA Sunny Portal (CSV or XLSX). Columns are found by name in English, Spanish, German or Macedonian, also under a title line; the person checks the mapping and a 3-row preview before importing. Times are read as local plant time (CET/CEST). The format is labelled unverified until a real export is tested.
+- Devices matched by serial number (SN/ESN), then by position code or inverter name; unknown devices wait as "Непознат уред" and can be assigned.
+- Critical and major alarms on known devices become faults at once (fault source "Аларм од инвертор", fault time = alarm time), or join the open fault for the same alarm; minor alarms and warnings wait under "За преглед" (create fault or dismiss with a reason). Re-imports skip alarms already imported; a cleared alarm is noted in its fault's history (the fault stays open for people to close).
+- "Демо аларми" button; "Аларми за преглед" on the dashboard's needs-attention list.
+- XLSX reader keeps the time of day when asked (used for alarm exports only).
 ### Migrations
-31 (stored roles get "Download QR codes" where they can view, and "Print QR labels" where they could edit records).
+31 (stored roles get "Download QR codes" where they can view, and "Print QR labels" where they could edit records). IndexedDB version 25 (new alarms store).
 ### Changed
 - QR tab: save actions sit directly under the code (primary "Download image (PNG)"), details on the right.
 - Header search takes a fixed share of the bar, so its hint is no longer cut off at 1440 px.

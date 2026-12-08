@@ -72,13 +72,16 @@ const colIndex = (ref) => { let n = 0; for (const ch of ref) { const c = ch.char
 const BUILTIN_DATE = new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 45, 46, 47]);
 const isDateFormat = (code) => /[dmyhs]/i.test(String(code).replace(/"[^"]*"|\[[^\]]*\]|\\./g, ''));
 
-export function serialToIso(v, date1904 = false) {
+// keepTime (V5.2, alarm exports): a date with a time of day becomes "YYYY-MM-DD HH:MM:SS" (the sheet's own clock, no zone).
+export function serialToIso(v, date1904 = false, keepTime = false) {
   const ms = Math.round((Number(v) - (date1904 ? -1462 : 0) - 25569) * 86400000);
   const d = new Date(ms);
-  return Number.isNaN(d.getTime()) ? String(v) : d.toISOString().slice(0, 10);
+  if (Number.isNaN(d.getTime())) return String(v);
+  const iso = d.toISOString();
+  return keepTime && Number(v) % 1 !== 0 ? `${iso.slice(0, 10)} ${iso.slice(11, 19)}` : iso.slice(0, 10);
 }
 
-export async function readXlsx(buffer, { sheet: sheetNo = 0 } = {}) {
+export async function readXlsx(buffer, { sheet: sheetNo = 0, keepTime = false } = {}) {
   if (buffer.byteLength > LIMITS.fileBytes) throw fail('file_too_large');
   const zip = entries(buffer);
   if (zip.out.has('EncryptedPackage')) throw fail('xlsx_encrypted');
@@ -127,7 +130,7 @@ export async function readXlsx(buffer, { sheet: sheetNo = 0 } = {}) {
       else if (t === 'inlineStr') val = texts(body);
       else if (t === 'b') val = v === '1' ? 'TRUE' : v === '' ? '' : 'FALSE';
       else if (t === 'str' || t === 'e') val = v;
-      else if (v !== '' && dateStyles.has(Number(attr(a, 's')))) val = serialToIso(v, date1904);
+      else if (v !== '' && dateStyles.has(Number(attr(a, 's')))) val = serialToIso(v, date1904, keepTime);
       else val = v;
       if (ci >= 0 && ci < 16384) cells[ci] = val;
     }
