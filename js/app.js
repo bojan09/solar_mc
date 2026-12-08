@@ -22,6 +22,7 @@ import { startShell } from './ui/shell.js';
 import { qrActions } from './ui/qrActions.js';
 import { lossActions } from './ui/lossUi.js';
 import { startAlertPush } from './ui/alertPush.js';
+import { startOffline } from './ui/offline.js';
 import { treeActions } from './ui/components/structureTree.js';
 import { docActions } from './ui/views/documents.js';
 import { topoActions } from './ui/views/topology.js';
@@ -136,6 +137,7 @@ export async function boot() {
   if (typeof setInterval === 'function') setInterval(evaluateAlerts, 60000);
   startShell(app);
   startAlertPush(app);
+  startOffline(app);
   let lastErr = 0;
   const onError = (e) => {
     console.error(e);

@@ -20,6 +20,9 @@
 - Channels: the bell and browser notifications on the Owner's devices (prototype: while the app is open or in a background tab; clicking opens the alert's page). Email (Resend) and Viber show the exact message production would send; nothing leaves the device in the prototype.
 - Quiet hours (default 22:00–07:00, Skopje time; critical alerts still come through) and a daily summary (default 07:30: held alerts, kWp stopped now, open critical faults). Log of recent alerts with the result per channel and a test alert.
 - Checked by the app's scheduler at start, after changes that can raise an alert, and every minute.
+- Offline field mode: changes a person makes without a network go into an outbox on the device (kept across reloads); a status pill shows "N changes waiting to sync" with the list, and "N changes synced" when the connection returns. Work orders changed offline show "Чека синхронизација". In the prototype the data is already on the device, so syncing clears the outbox; in production each entry is sent to the server.
+- Verified offline end to end: the app reopens without a network (service-worker cache), the person stays signed in, a fault can be reported, field screens open, and the change syncs when back online.
+- Macedonian offline wording: "Нема мрежа" instead of "Офлајн".
 ### Migrations
 31 (stored roles get "Download QR codes" where they can view, and "Print QR labels" where they could edit records). IndexedDB version 26 (new alarms and ownerAlerts stores).
 ### Changed

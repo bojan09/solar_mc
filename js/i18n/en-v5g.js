@@ -71,4 +71,10 @@ export default {
     t: { alarmCritical: 'Critical alarm: {name} on {code}', alarmMajor: 'Major alarm: {name} on {code}', inverterDown: '{code} has been stopped for over {min} min ({kwp} kWp)',
       woOverdue: 'Work order {number} is overdue: {title}', stockLow: 'Low stock: {name}', digest: 'Daily summary: {held} held alert(s), {kwp} kWp stopped now, {crit} open critical fault(s)', test: 'Test alert from SolarOps' },
   },
+  net: {
+    offline: 'No network', offlineSub: 'You can keep working; changes are saved on this device.', wentOffline: 'No network. You can keep working: changes are saved on this device.',
+    pending: '{n} change(s) waiting to sync', synced: '{n} change(s) synced', listTitle: 'Changes waiting to sync', nothing: 'No changes waiting.', change: 'Change',
+    note: 'Prototype: the data is already saved on this device, so syncing clears this list. In production each change is sent to the server when the connection returns.',
+    woPending: 'Waiting to sync',
+  },
 };

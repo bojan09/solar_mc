@@ -751,3 +751,19 @@ a.acad-row:hover { background: var(--surface-2, rgba(127,127,127,.1)); } .acad-r
 .oa-mail-subj { font-weight: 700; margin-bottom: var(--sp-2); }
 .oa-mail pre, .oa-viber pre { white-space: pre-wrap; margin: 0; font-family: var(--font-sans); font-size: var(--fs-sm); }
 .oa-viber { background: #7360F2; color: #fff; border-radius: 14px 14px 14px 4px; padding: var(--sp-3); max-width: 340px; }
+
+/* V5.2 offline field mode: network status pill (above the phone bottom bar) */
+.net-pill { position: fixed; left: 16px; bottom: 16px; display: flex; flex-direction: column-reverse; align-items: flex-start; z-index: var(--z-toast, 60); max-width: min(360px, calc(100vw - 32px)); }
+.net-pill[hidden] { display: none; }
+.net-btn { display: flex; gap: var(--sp-2); align-items: center; text-align: left; border: 1px solid var(--border-strong); border-radius: 999px; padding: 8px 14px; background: var(--surface); color: var(--text); box-shadow: 0 6px 20px rgba(2, 6, 23, .15); cursor: pointer; font: inherit; }
+.net-btn span { display: flex; flex-direction: column; line-height: 1.25; }
+.net-btn small { color: var(--text-2); font-size: var(--fs-xs); }
+.net-pill.is-off .net-btn { background: #1F2937; color: #fff; border-color: #1F2937; }
+.net-pill.is-off .net-btn small { color: #D1D5DB; }
+.net-pill.is-pending .net-btn { border-color: var(--warn); }
+.net-pill.is-synced .net-btn { border-color: var(--ok, #16A34A); }
+.net-pop { margin-bottom: var(--sp-2); width: min(360px, calc(100vw - 32px)); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: var(--sp-3); box-shadow: 0 10px 30px rgba(2, 6, 23, .18); max-height: 50vh; overflow: auto; }
+.net-pop h3 { margin: 0 0 var(--sp-2); font-size: var(--fs-sm); }
+.net-pop ul { list-style: none; margin: 0 0 var(--sp-2); padding: 0; display: grid; gap: 6px; }
+.net-pop li { display: flex; flex-direction: column; font-size: var(--fs-sm); border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+@media (max-width: 1023px) { .net-pill { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); left: 12px; } }

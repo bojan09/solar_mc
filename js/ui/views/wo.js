@@ -1,6 +1,7 @@
 import { html, raw } from '../html.js';
 import { lossAt } from '../../domain/energyLoss.js';
 import { lossRow, lossText } from '../lossUi.js';
+import { pendingFor } from '../offline.js';
 import { pdfButton } from '../reportPdf.js';
 import { documentsPanel } from './documents.js';
 import { timerButton, timerActions, stopTimer } from '../woTimer.js';
@@ -39,7 +40,7 @@ export function render(app, { id }) {
   <header class="page-head wo-head">
     <div class="wo-head-main"><h1>${wo.title}</h1>
       <div class="sub wo-head-meta"><span class="wo-head-num mono">${wo.number}</span>${woStatusBadge(app, wo.status)}${priorityBadge(app, wo.priority)}${isOverdue(wo, app.clock.todayIso()) ? pill(t('wo.overdue'), 'danger') : ''}${person(app, wo.assigneeId)}
-        ${cat ? pill(t(`wo.categories.${cat}`), 'neutral') : ''}${(wo.reworkCount || 0) > 0 ? pill(t('wo.reworkN', { n: wo.reworkCount }), 'warn') : ''}
+        ${cat ? pill(t(`wo.categories.${cat}`), 'neutral') : ''}${(wo.reworkCount || 0) > 0 ? pill(t('wo.reworkN', { n: wo.reworkCount }), 'warn') : ''}${pendingFor(wo.id) ? pill(t('net.woPending'), 'warn') : ''}
         <span class="wo-head-asset">${icon('map-pin', 14)}<a class="mono" href="${hrefFor(pos)}">${pos.code}</a>${eq ? html` · <a class="mono" href="#/units/${eq.id}">${eq.assetCode || eq.serial}</a>` : ''}</span>
         <span class="muted small">${t('wo.due')}: ${i18n.date(wo.dueDate)}</span></div></div>
     <div class="page-actions">${actionButtons(app, wo)}${pdfButton(app, 'workOrder', wo.id, icon)}</div></header>`;
