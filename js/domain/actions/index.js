@@ -32,6 +32,7 @@ import * as imp from './imports.js';
 import * as qr from './qr.js';
 import * as energy from './energy.js';
 import * as alarms from './alarms.js';
+import * as ownerAlerts from './ownerAlerts.js';
 import * as flt from './faults.js';
 import * as ntf from './notifications.js';
 
@@ -169,6 +170,9 @@ export function registerCoreActions(d) {
   d.register('alarm.import', alarms.importAlarms);
   d.register('alarm.review', alarms.review);
   d.register('alarm.assign', alarms.assign);
+  d.register('alerts.evaluate', ownerAlerts.evaluate);
+  d.register('alerts.setRules', ownerAlerts.setRules);
+  d.register('alerts.test', ownerAlerts.test);
   d.register('org.setWorkloadCapacity', qr.setCapacity);
   d.register('pmTemplate.create', pm.templateCreate);
   d.register('pmTemplate.update', pm.templateUpdate);

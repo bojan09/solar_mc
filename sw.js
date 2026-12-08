@@ -32,3 +32,14 @@ self.addEventListener('message', (e) => {
     }
   }));
 });
+
+// V5.2 Owner alerts: clicking a notification opens (or focuses) the app on the alert's page.
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const link = e.notification.data?.link || '#/';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => {
+    const c = cs.find((x) => new URL(x.url).origin === self.location.origin);
+    if (c) { c.navigate ? c.navigate(new URL(link, self.registration.scope).href).catch(() => {}) : null; return c.focus(); }
+    return self.clients.openWindow(new URL(link, self.registration.scope).href);
+  }));
+});

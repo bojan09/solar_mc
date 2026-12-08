@@ -21,6 +21,7 @@ import { prefs } from './ui/prefs.js';
 import { startShell } from './ui/shell.js';
 import { qrActions } from './ui/qrActions.js';
 import { lossActions } from './ui/lossUi.js';
+import { startAlertPush } from './ui/alertPush.js';
 import { treeActions } from './ui/components/structureTree.js';
 import { docActions } from './ui/views/documents.js';
 import { topoActions } from './ui/views/topology.js';
@@ -127,7 +128,14 @@ export async function boot() {
   const escalate = () => dispatcher.dispatch('approval.escalate', {}, SYSTEM_ACTOR(app.org().id));
   bus.on('change', ({ action, sandbox }) => { if (!sandbox && action === 'sim.setDate') escalate(); });
   escalate();
+  // V5.2 Owner alerts: at start, after changes that can raise one, and every minute (an inverter stopped longer than X minutes).
+  const evaluateAlerts = () => dispatcher.dispatch('alerts.evaluate', {}, SYSTEM_ACTOR(app.org().id));
+  const ALERT_TRIGGERS = ['alarm.import', 'alarm.review', 'alarm.assign', 'equipment.setStatus', 'fault.report', 'fault.createWo', 'wo.create', 'wo.transition', 'stock.move', 'alerts.setRules', 'sim.setDate'];
+  bus.on('change', ({ action, sandbox }) => { if (!sandbox && ALERT_TRIGGERS.includes(action)) evaluateAlerts(); });
+  evaluateAlerts();
+  if (typeof setInterval === 'function') setInterval(evaluateAlerts, 60000);
   startShell(app);
+  startAlertPush(app);
   let lastErr = 0;
   const onError = (e) => {
     console.error(e);

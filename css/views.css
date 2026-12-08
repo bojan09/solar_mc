@@ -736,3 +736,18 @@ a.acad-row:hover { background: var(--surface-2, rgba(127,127,127,.1)); } .acad-r
 @media (max-width: 640px) { .loss-figs { grid-template-columns: 1fr; } }
 .dash-summary { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
 .loss-actions { display: inline-flex; gap: var(--sp-3); align-items: center; }
+
+/* V5.2 Owner alerts */
+.oa-rows { display: grid; gap: var(--sp-3); }
+.oa-row { padding-bottom: var(--sp-3); border-bottom: 1px solid var(--border); }
+.oa-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.oa-row p { margin: 4px 0 0; }
+.oa-check { display: inline-flex; gap: var(--sp-2); align-items: center; font-weight: 600; cursor: pointer; min-height: 32px; }
+.oa-check input { width: 18px; height: 18px; }
+.oa-inline { max-width: 160px; margin-top: var(--sp-2); }
+.oa-inline-row { display: flex; gap: var(--sp-3); flex-wrap: wrap; }
+.oa-row .field { margin-top: var(--sp-2); }
+.oa-mail { border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-2); padding: var(--sp-3); }
+.oa-mail-subj { font-weight: 700; margin-bottom: var(--sp-2); }
+.oa-mail pre, .oa-viber pre { white-space: pre-wrap; margin: 0; font-family: var(--font-sans); font-size: var(--fs-sm); }
+.oa-viber { background: #7360F2; color: #fff; border-radius: 14px 14px 14px 4px; padding: var(--sp-3); max-width: 340px; }

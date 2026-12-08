@@ -62,6 +62,7 @@ import * as qrLabels from './views/qrLabels.js';
 import * as warehouse from './views/warehouse.js';
 import * as faults from './views/faults.js';
 import * as alarms from './views/alarms.js';
+import * as ownerAlerts from './views/ownerAlerts.js';
 import * as faultNew from './views/faultNew.js';
 import * as fault from './views/fault.js';
 import * as my from './views/my.js';
@@ -125,6 +126,7 @@ export const ROUTES = [
   { path: '/approvals', view: approvals, nav: 'approvals' },
   { path: '/faults', view: faults, nav: 'faults' },
   { path: '/alarms', view: alarms, nav: 'alarms' },
+  { path: '/owner-alerts', view: ownerAlerts, nav: 'ownerAlerts', cap: 'configure' },
   { path: '/faults/new', view: faultNew, nav: 'report', cap: 'reportFault' },
   { path: '/faults/:id', view: fault, nav: 'faults' },
   { path: '/maintenance', view: pm, nav: 'pm' },
@@ -183,7 +185,7 @@ function NAV_RAW() { return [
   { group: 'maintenance', items: [{ key: 'myWork', href: '#/my', icon: 'clipboard-check', cap: 'updateWO' }, { key: 'workOrders', href: '#/work-orders', icon: 'wrench' }, { key: 'workload', href: '#/workload', icon: 'calendar', cap: 'assignWO' }, { key: 'incidents', href: '#/incidents', icon: 'alert-triangle' }, { key: 'faults', href: '#/faults', icon: 'alert-triangle' }, { key: 'alarms', href: '#/alarms', icon: 'bell' }, { key: 'report', href: '#/faults/new', icon: 'plus-circle', cap: 'reportFault', fieldOnly: true }, { key: 'pm', href: '#/maintenance', icon: 'calendar-check' }, { key: 'inspections', href: '#/inspections', icon: 'clipboard-list' }, { key: 'approvals', href: '#/approvals', icon: 'user-check' }] },
   { group: 'supply', items: [{ key: 'inventory', href: '#/inventory', icon: 'package' }, { key: 'replenishment', href: '#/replenishment', icon: 'truck', cap: 'viewPurchasing' }, { key: 'suppliers', href: '#/suppliers', icon: 'truck', cap: 'viewPurchasing' }, { key: 'purchaseOrders', href: '#/purchase-orders', icon: 'shopping-cart', cap: 'viewPurchasing' }] },
   { group: 'insights', items: [{ key: 'reliability', href: '#/reliability', icon: 'activity' }, { key: 'costs', href: '#/costs', icon: 'clipboard-list', cap: 'viewCosts' }, { key: 'activity', href: '#/activity', icon: 'activity', cap: 'viewAudit' }] },
-  { group: 'administration', items: [{ key: 'employees', href: '#/employees', icon: 'user', cap: 'viewEmployees' }, { key: 'roles', href: '#/roles', icon: 'shield-check', cap: 'viewEmployees' }, { key: 'knowledge', href: '#/knowledge', icon: 'file-text', cap: 'manageKnowledge' }, { key: 'readiness', href: '#/readiness', icon: 'shield-check', cap: 'configure' }, { key: 'dataQuality', href: '#/data-quality', icon: 'shield-check', cap: 'configure' }, { key: 'integrations', href: '#/integrations', icon: 'arrow-right-left', cap: 'configure' }, { key: 'system', href: '#/system', icon: 'activity', cap: 'configure' }, { key: 'export', href: '#/export', icon: 'download', cap: ['exportData', 'exportReports'] }, { key: 'backups', href: '#/backups', icon: 'shield-check', cap: ['createBackup', 'restoreBackup', 'viewOpsHistory'] }, { key: 'history', href: '#/history', icon: 'history', cap: 'viewOpsHistory' }] },
+  { group: 'administration', items: [{ key: 'ownerAlerts', href: '#/owner-alerts', icon: 'bell', cap: 'configure' }, { key: 'employees', href: '#/employees', icon: 'user', cap: 'viewEmployees' }, { key: 'roles', href: '#/roles', icon: 'shield-check', cap: 'viewEmployees' }, { key: 'knowledge', href: '#/knowledge', icon: 'file-text', cap: 'manageKnowledge' }, { key: 'readiness', href: '#/readiness', icon: 'shield-check', cap: 'configure' }, { key: 'dataQuality', href: '#/data-quality', icon: 'shield-check', cap: 'configure' }, { key: 'integrations', href: '#/integrations', icon: 'arrow-right-left', cap: 'configure' }, { key: 'system', href: '#/system', icon: 'activity', cap: 'configure' }, { key: 'export', href: '#/export', icon: 'download', cap: ['exportData', 'exportReports'] }, { key: 'backups', href: '#/backups', icon: 'shield-check', cap: ['createBackup', 'restoreBackup', 'viewOpsHistory'] }, { key: 'history', href: '#/history', icon: 'history', cap: 'viewOpsHistory' }] },
   { group: 'help', items: [{ key: 'kb', href: '#/kb', icon: 'book-open' }, { key: 'academy', href: '#/academy', icon: 'graduation-cap' }, { key: 'news', href: '#/news', icon: 'megaphone' }, { key: 'support', href: '#/support', icon: 'send' }] },
 ]; }
 const NAV_ITEMS = NAV_RAW().flatMap((g) => g.items);
@@ -236,7 +238,7 @@ export const FIELD_KEYS = ['myWork', 'sites', 'structure', 'documents', 'equipme
 // Administration hub (#/admin): Owner tools, filtered by capability.
 export const ADMIN = [
   { group: 'people', items: ['employees', 'roles'] },
-  { group: 'work', items: ['approvals', 'workload', 'qrLabels'] },
+  { group: 'work', items: ['approvals', 'workload', 'qrLabels', 'ownerAlerts'] },
   { group: 'data', items: ['imports', 'export', 'backups', 'history'] },
   { group: 'system', items: ['dataQuality', 'integrations', 'system', 'readiness', 'knowledge'] },
 ].map((g) => ({ ...g, items: g.items.map(item).filter(Boolean) }));

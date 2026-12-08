@@ -16,8 +16,12 @@
 - Critical and major alarms on known devices become faults at once (fault source "Аларм од инвертор", fault time = alarm time), or join the open fault for the same alarm; minor alarms and warnings wait under "За преглед" (create fault or dismiss with a reason). Re-imports skip alarms already imported; a cleared alarm is noted in its fault's history (the fault stays open for people to close).
 - "Демо аларми" button; "Аларми за преглед" on the dashboard's needs-attention list.
 - XLSX reader keeps the time of day when asked (used for alarm exports only).
+- Owner alerts (Administration → Известувања за сопственикот): critical and major inverter alarms, an inverter stopped longer than X minutes (default 60), overdue work orders, low stock (off by default). Each occurrence alerts once; what is already true when alerts start is recorded, not sent.
+- Channels: the bell and browser notifications on the Owner's devices (prototype: while the app is open or in a background tab; clicking opens the alert's page). Email (Resend) and Viber show the exact message production would send; nothing leaves the device in the prototype.
+- Quiet hours (default 22:00–07:00, Skopje time; critical alerts still come through) and a daily summary (default 07:30: held alerts, kWp stopped now, open critical faults). Log of recent alerts with the result per channel and a test alert.
+- Checked by the app's scheduler at start, after changes that can raise an alert, and every minute.
 ### Migrations
-31 (stored roles get "Download QR codes" where they can view, and "Print QR labels" where they could edit records). IndexedDB version 25 (new alarms store).
+31 (stored roles get "Download QR codes" where they can view, and "Print QR labels" where they could edit records). IndexedDB version 26 (new alarms and ownerAlerts stores).
 ### Changed
 - QR tab: save actions sit directly under the code (primary "Download image (PNG)"), details on the right.
 - Header search takes a fixed share of the bar, so its hint is no longer cut off at 1440 px.
