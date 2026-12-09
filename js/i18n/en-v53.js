@@ -24,4 +24,12 @@ export default {
   hub: { r: { production: { t: 'Production', d: 'Energy per plant against expected, revenue, missing months' } } },
   audit: { prod: { record: 'Production {code} {month}: {kwh} kWh', import: 'Production imported from {file}: {n} month(s)' }, contact: { create: 'Contact {name} added', update: 'Contact {name} changed', remove: 'Contact {name} removed' } },
   err: { invalid_month: 'Choose a month up to the current one.', contact_needs_phone: 'Enter a phone number or an email address.', name_required: 'Enter a name.' },
+  map: {
+    title: 'Plant map', sub: 'Every plant at its location, coloured by state. The map needs a network; the list below always works.', openList: 'Map and list',
+    loading: 'Loading the map…', offline: 'No network: the map needs one. The plant list still works.', failed: 'The map could not load. The plant list still works.', tilesFailed: 'Map images did not load (network).',
+    noCoords: 'No plant has coordinates yet. Add them when editing a plant.', noCoordsShort: 'no coordinates',
+    state: { ok: 'Producing', warn: 'Needs attention', down: 'Out of service', idle: 'Not producing (commissioning or decommissioned)' },
+    stateCol: 'State', stoppedCol: 'Stopped now', criticalCol: 'Open critical faults', coords: 'Coordinates',
+    stopped: '{kwp} kWp stopped now', critical: '{n} open critical fault(s)', open: 'Open plant',
+  },
 };

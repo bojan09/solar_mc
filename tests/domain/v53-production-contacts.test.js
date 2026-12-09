@@ -61,3 +61,13 @@ test('contacts: owner saves; phone or email required; per-plant lists put emerge
   assert.ok(fresh.repo.all('contacts').length >= 6 + sites * 2);
   assert.ok(fresh.repo.all('production').every((p) => p.month < '2026-12'));
 });
+
+test('plant map state: out of service, attention (limited, critical fault, or ≥2 % of kWp stopped), producing, idle', async () => {
+  const { plantState } = await import('../../js/domain/plantMap.js');
+  assert.equal(plantState({ status: 'out_of_service' }, 0, 0, 1000), 'down');
+  assert.equal(plantState({ status: 'limited' }, 0, 0, 1000), 'warn');
+  assert.equal(plantState({ status: 'operational' }, 0, 1, 1000), 'warn');
+  assert.equal(plantState({ status: 'operational' }, 0.55, 0, 1000), 'ok', 'one dead panel does not flag the plant');
+  assert.equal(plantState({ status: 'operational' }, 100, 0, 1000), 'warn');
+  assert.equal(plantState({ status: 'commissioning' }, 0, 0, 1000), 'idle');
+});

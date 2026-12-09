@@ -2,7 +2,10 @@
 export const DEMO_PIN = '1234';
 
 // Stored language preference (what a user's earlier choice leaves behind). Pass null to keep the Macedonian default.
+// Map images (V5.3 plant map) come from an outside tile server; tests answer them with an empty image.
+const BLANK_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
 export async function prepareContext(ctx, lang = 'en') {
+  await ctx.route(/tile\.openstreetmap\.org/, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: BLANK_PNG }));
   if (!lang) return;
   await ctx.addInitScript((l) => {
     try { if (!localStorage.getItem('solar-om.prefs')) localStorage.setItem('solar-om.prefs', JSON.stringify({ lang: l })); } catch { /* ignore */ }

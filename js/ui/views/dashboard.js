@@ -20,6 +20,7 @@ import { isFieldRole } from '../../domain/workbench.js';
 import * as my from './my.js';
 import { onboardingBanner } from './onboardingBanner.js';
 import { lossBetween, stoppedNow } from '../../domain/energyLoss.js';
+import { mapBox, stateLegend } from '../plantMap.js';
 
 let siteFilter = '';
 const WEEK_MAX = 8;
@@ -161,6 +162,7 @@ export function render(app) {
     <div class="dash-col">${attention}${overdueCard}</div>
     <div class="dash-col">${weekCard}${apprCard}${lowCard}</div>
   </div>
+  ${card({ title: t('map.title'), icon: 'map', actions: html`<a href="#/map">${t('map.openList')}</a>`, body: html`${mapBox(app, { height: 280, id: 'dash-map' })}${stateLegend(app)}` })}
   ${portfolio}`;
 }
 

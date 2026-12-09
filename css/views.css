@@ -782,3 +782,11 @@ a.acad-row:hover { background: var(--surface-2, rgba(127,127,127,.1)); } .acad-r
 .ct-actions { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
 .ct-actions .btn-primary { min-height: 40px; }
 @media (max-width: 640px) { .ct-actions { width: 100%; } .ct-actions .btn-primary { flex: 1; justify-content: center; } }
+
+/* V5.3 plant map */
+.plant-map { position: relative; width: 100%; border-radius: var(--r-md); overflow: hidden; background: var(--surface-2); z-index: 0; }
+.plant-map.is-empty { display: flex; align-items: center; justify-content: center; height: auto !important; min-height: 120px; }
+.plant-map-msg { margin: 0; padding: var(--sp-4); text-align: center; }
+.plant-map-note { position: absolute; left: 8px; bottom: 8px; z-index: 500; margin: 0; padding: 4px 8px; background: var(--surface); border-radius: 6px; font-size: var(--fs-xs); }
+.map-legend { margin-top: var(--sp-2); }
+.plant-map .leaflet-popup-content a { color: var(--primary); }

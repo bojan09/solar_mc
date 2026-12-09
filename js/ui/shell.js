@@ -1,4 +1,6 @@
 import { logoMark } from './logo.js';
+import { initPlantMaps } from './plantMap.js';
+import { isStaleError, recoverFromStaleFiles } from '../core/staleRecovery.js';
 import { DEMO_PIN } from '../domain/auth.js';
 import { labelTables, foldCards, foldActions } from './phone.js';
 import { tabsLabels } from './components/tabs.js';
@@ -92,9 +94,11 @@ export function startShell(app) {
       out = access(m.route, app.user, (c) => app.can(c)) === 'forbidden' ? noAccess(app) : current.view.render(app, m.params, m.query);
     } catch (err) {
       console.error(err);
+      if (isStaleError(err) && recoverFromStaleFiles()) return; // mixed old/new app files: reload once with fresh files
       out = html`<div class="empty-state" role="alert">${app.t('err.render')}</div>`;
     }
     main.innerHTML = String(out);
+    try { initPlantMaps(app, main); } catch (e) { console.error(e); }
     const title = current.view.title ? current.view.title(app, m.params, m.query) : '';
     document.title = title ? `${title} · SolarOps` : 'SolarOps';
     labelTables(main); foldCards(main, m.route.path); foldActions(main, app.t);
