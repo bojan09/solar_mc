@@ -10,6 +10,7 @@ import * as H from '../../domain/hierarchy.js';
 import { kpiTile, card } from '../components/cards.js';
 import { lossCard } from '../lossUi.js';
 import { productionPanel } from '../productionUi.js';
+import { contactsCard } from './contacts.js';
 import { orderedCounts } from '../components/badge.js';
 import { statusPanel } from '../components/statusPanel.js';
 import { tabsNav } from '../components/tabs.js';
@@ -81,6 +82,7 @@ function overview(app, s) {
     ${kpiTile({ label: t('catalog.otherEquipment'), value: i18n.num(k('device')), icon: 'sliders', href: `#/equipment?tab=register&site=${s.id}` })}
   </section>
   ${lossCard(app, s.id)}
+  ${contactsCard(app, s.id)}
   <div class="grid-2">
     ${card({ title: t('plant.details'), icon: 'map-pin', actions: plantStatusBadge(app, s.status || 'operational'), body: html`<dl class="dl">
       <dt>${t('plant.code')}</dt><dd class="mono">${s.code}</dd>

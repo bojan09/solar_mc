@@ -771,3 +771,14 @@ a.acad-row:hover { background: var(--surface-2, rgba(127,127,127,.1)); } .acad-r
 /* V5.3 production */
 .prod-chart { margin-top: var(--sp-4); }
 .dt tr.row-warn td:first-child { box-shadow: inset 3px 0 0 var(--warn); }
+
+/* V5.3 contacts */
+.ct-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.ct-row { display: flex; gap: var(--sp-3); align-items: center; justify-content: space-between; flex-wrap: wrap; padding: var(--sp-2) 0; border-bottom: 1px solid var(--border); }
+.ct-row:last-child { border-bottom: 0; }
+.ct-row.is-emergency { border-left: 3px solid var(--danger); padding-left: var(--sp-3); }
+.ct-main { min-width: 200px; flex: 1; }
+.ct-notes { margin-top: 2px; color: var(--text-2); }
+.ct-actions { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+.ct-actions .btn-primary { min-height: 40px; }
+@media (max-width: 640px) { .ct-actions { width: 100%; } .ct-actions .btn-primary { flex: 1; justify-content: center; } }

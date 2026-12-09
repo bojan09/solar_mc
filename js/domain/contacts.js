@@ -7,7 +7,9 @@ export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const servesSite = (c, siteId) => !c.siteIds?.length || c.siteIds.includes(siteId);
 export const byPriority = (a, b) => (b.emergency ? 1 : 0) - (a.emergency ? 1 : 0) || CONTACT_KINDS.indexOf(a.kind) - CONTACT_KINDS.indexOf(b.kind) || a.name.localeCompare(b.name);
-export const forSite = (repo, siteId) => repo.where('contacts', (c) => !c.archived && servesSite(c, siteId)).sort(byPriority);
+// For one plant: emergency first, then contacts of this plant, then those for all plants.
+export const forSite = (repo, siteId) => repo.where('contacts', (c) => !c.archived && servesSite(c, siteId))
+  .sort((a, b) => (b.emergency ? 1 : 0) - (a.emergency ? 1 : 0) || (b.siteIds?.length ? 1 : 0) - (a.siteIds?.length ? 1 : 0) || byPriority(a, b));
 export const telHref = (phone) => `tel:${String(phone || '').replace(/[^0-9+]/g, '')}`;
 
 // Demo contacts (fictitious names and numbers, clearly for the demo).
@@ -16,7 +18,7 @@ export function demoContacts(positions, orgId, nowIso) {
   const id = (k) => `ct_demo_${k}`;
   const base = (k, x) => ({ id: id(k), orgId, archived: false, createdAt: nowIso, createdBy: 'system', updatedAt: nowIso, email: '', phone2: '', notes: '', siteIds: [], emergency: false, ...x });
   const out = [
-    base('dso', { kind: 'dso', name: 'Диспечерски центар (ОДС)', organisation: 'Оператор на дистрибутивен систем', phone: '+389 2 000 0101', emergency: true, notes: 'Исклучувања, дефекти на мрежата, договор за изведба на работи под напон. Демо број.' }),
+    base('dso', { kind: 'dso', name: 'Диспечерски центар (ОДС)', organisation: '', phone: '+389 2 000 0101', emergency: true, notes: 'Исклучувања, дефекти на мрежата, договор за изведба на работи под напон. Демо број.' }),
     base('fire', { kind: 'emergency', name: 'Противпожарна служба', organisation: '', phone: '193', emergency: true }),
     base('ambulance', { kind: 'emergency', name: 'Брза помош', organisation: '', phone: '194', emergency: true }),
     base('insurer', { kind: 'insurer', name: 'Пријава на штета', organisation: 'Осигурителна компанија (демо)', phone: '+389 2 000 0202', email: 'steti@osiguruvanje.example', notes: 'Полиса за имот и прекин на работа. Демо податоци.' }),
