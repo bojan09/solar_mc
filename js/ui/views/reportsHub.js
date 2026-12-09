@@ -5,6 +5,7 @@ import { icon } from '../icons.js';
 export const title = (app) => app.t('nav.reportsArea');
 const REPORTS = [
   { key: 'overview', href: '#/overview', icon: 'layers' },
+  { key: 'production', href: '#/production', icon: 'zap' },
   { key: 'reliability', href: '#/reliability', icon: 'activity' },
   { key: 'downtime', href: '#/incidents?tab=downtime', icon: 'clock' },
   { key: 'costs', href: '#/costs', icon: 'clipboard-list', cap: 'viewCosts' },

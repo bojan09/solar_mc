@@ -9,6 +9,7 @@ import { icon } from '../icons.js';
 import * as H from '../../domain/hierarchy.js';
 import { kpiTile, card } from '../components/cards.js';
 import { lossCard } from '../lossUi.js';
+import { productionPanel } from '../productionUi.js';
 import { orderedCounts } from '../components/badge.js';
 import { statusPanel } from '../components/statusPanel.js';
 import { tabsNav } from '../components/tabs.js';
@@ -26,7 +27,7 @@ export function render(app, { id }, query) {
   const { repo, t } = app;
   const s = repo.get('positions', id);
   if (!s || s.kind !== 'site') return notFound(app);
-  const tabs = [['overview', t('common.overview')], ['structure', t('tree.title')], ['diagrams', t('conn.diagrams')], ['blocks', t('dash.blocks')], ['inverters', t('dash.inverters')], ['topology', t('topo.tab')], ['pm', t('pm.tab')], ['inspections', t('nav.inspections')], ['documents', t('docs.title')], ['qr', t('qr.title')], ['history', t('common.history')]];
+  const tabs = [['overview', t('common.overview')], ['production', t('prod.title')], ['structure', t('tree.title')], ['diagrams', t('conn.diagrams')], ['blocks', t('dash.blocks')], ['inverters', t('dash.inverters')], ['topology', t('topo.tab')], ['pm', t('pm.tab')], ['inspections', t('nav.inspections')], ['documents', t('docs.title')], ['qr', t('qr.title')], ['history', t('common.history')]];
   const tab = tabs.some(([k]) => k === query.tab) ? query.tab : 'overview';
   const head = html`${crumbs(app, s)}<div class="page-head"><div><h1>${s.name}</h1><div class="sub"><span class="mono">${s.code}</span>${plantStatusBadge(app, s.status || 'operational')}${icon('map-pin', 14)}<span>${s.city}</span></div></div><div class="page-actions">${qrButton(app, `#/sites/${s.id}`, 'position', s)}${editButton(app, s.id)}</div></div>${tabsNav(tabs, tab, `#/sites/${s.id}`)}`;
   let body;
@@ -42,6 +43,7 @@ export function render(app, { id }, query) {
     body = html`${add}${inspectionTable(app, repo.where('inspections', (i) => i.siteId === s.id), `site-ins-${s.id}`)}`;
   }
   else if (tab === 'qr') body = qrPanel(app, 'position', s, t('qr.positionHelp'));
+  else if (tab === 'production') body = productionPanel(app, s);
   else if (tab === 'history') body = card({ title: t('common.history'), icon: 'activity', body: auditTimeline(app, repo.all('audit').filter((a) => a.siteId === s.id).sort(byAtDesc)) });
   else body = html`${overview(app, s)}${costCard(app, { site: s.id })}`;
   return html`${head}${body}`;

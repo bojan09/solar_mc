@@ -63,6 +63,7 @@ import * as warehouse from './views/warehouse.js';
 import * as faults from './views/faults.js';
 import * as alarms from './views/alarms.js';
 import * as ownerAlerts from './views/ownerAlerts.js';
+import * as productionView from './views/production.js';
 import * as faultNew from './views/faultNew.js';
 import * as fault from './views/fault.js';
 import * as my from './views/my.js';
@@ -127,6 +128,7 @@ export const ROUTES = [
   { path: '/faults', view: faults, nav: 'faults' },
   { path: '/alarms', view: alarms, nav: 'alarms' },
   { path: '/owner-alerts', view: ownerAlerts, nav: 'ownerAlerts', cap: 'configure' },
+  { path: '/production', view: productionView, nav: 'reports' },
   { path: '/faults/new', view: faultNew, nav: 'report', cap: 'reportFault' },
   { path: '/faults/:id', view: fault, nav: 'faults' },
   { path: '/maintenance', view: pm, nav: 'pm' },

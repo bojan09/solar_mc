@@ -78,6 +78,7 @@ import enV5c from './en-v5c.js';
 import enV5d from './en-v5d.js';
 import enV5e from './en-v5e.js';
 import enV5g from './en-v5g.js';
+import enV53 from './en-v53.js';
 import mkS2 from './mk-s2.js';
 import mkS3 from './mk-s3.js';
 import mkS4 from './mk-s4.js';
@@ -113,6 +114,7 @@ import mkV5d from './mk-v5d.js';
 import mkV5e from './mk-v5e.js';
 import mkV5f from './mk-v5f.js';
 import mkV5g from './mk-v5g.js';
+import mkV53 from './mk-v53.js';
 
 export function deepMerge(a, b) {
   const out = { ...a };
@@ -123,4 +125,4 @@ export function deepMerge(a, b) {
   return out;
 }
 
-export const dicts = { en: [enM2, enM4, enDocs, enM3, enV21, enV22, enV23, enV24, enV25, enV27, enV26, enV213, enV29, enV212, enV210, enV28, enV211, enV214, enV215, enV216, enV217, enV218, enS2, enS3, enS4, enS5, enS6, enS7, enS8, enS9, enL1, enO1, enT1, enK1, enA1, enN1, enV4a, enV4b, enV4c, enV4d, enV4e, enV4f, enV4g, enV4h, enV4i, enV4j, enV4k, enV4l, enV4m, enV4n, enV5a, enV5b, enV5c, enV5d, enV5e, enV5g].reduce(deepMerge, en), mk: [mkM2, mkM4, mkDocs, mkM3, mkV21, mkV22, mkV23, mkV24, mkV25, mkV27, mkV26, mkV213, mkV29, mkV212, mkV210, mkV28, mkV211, mkV214, mkV215, mkV216, mkV217, mkV218, mkS2, mkS3, mkS4, mkS5, mkS6, mkS7, mkS8, mkS9, mkL1, mkO1, mkT1, mkK1, mkA1, mkN1, mkV4a, mkV4b, mkV4c, mkV4d, mkV4e, mkV4f, mkV4g, mkV4h, mkV4i, mkV4j, mkV4k, mkV4l, mkV4m, mkV4n, mkV5a, mkV5b, mkV5c, mkV5d, mkV5e, mkV5f, mkV5g].reduce(deepMerge, mk) };
+export const dicts = { en: [enM2, enM4, enDocs, enM3, enV21, enV22, enV23, enV24, enV25, enV27, enV26, enV213, enV29, enV212, enV210, enV28, enV211, enV214, enV215, enV216, enV217, enV218, enS2, enS3, enS4, enS5, enS6, enS7, enS8, enS9, enL1, enO1, enT1, enK1, enA1, enN1, enV4a, enV4b, enV4c, enV4d, enV4e, enV4f, enV4g, enV4h, enV4i, enV4j, enV4k, enV4l, enV4m, enV4n, enV5a, enV5b, enV5c, enV5d, enV5e, enV5g, enV53].reduce(deepMerge, en), mk: [mkM2, mkM4, mkDocs, mkM3, mkV21, mkV22, mkV23, mkV24, mkV25, mkV27, mkV26, mkV213, mkV29, mkV212, mkV210, mkV28, mkV211, mkV214, mkV215, mkV216, mkV217, mkV218, mkS2, mkS3, mkS4, mkS5, mkS6, mkS7, mkS8, mkS9, mkL1, mkO1, mkT1, mkK1, mkA1, mkN1, mkV4a, mkV4b, mkV4c, mkV4d, mkV4e, mkV4f, mkV4g, mkV4h, mkV4i, mkV4j, mkV4k, mkV4l, mkV4m, mkV4n, mkV5a, mkV5b, mkV5c, mkV5d, mkV5e, mkV5f, mkV5g, mkV53].reduce(deepMerge, mk) };

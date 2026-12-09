@@ -1,4 +1,5 @@
 import { createRepo } from './store/repo.js';
+import { ensureDemoExtras } from './seed/extras.js';
 import { openIdb } from './store/db.js';
 import { COLLECTIONS, DB_VERSION } from './store/collections.js';
 import { generateSeed } from './seed/generate.js';
@@ -21,6 +22,7 @@ import { prefs } from './ui/prefs.js';
 import { startShell } from './ui/shell.js';
 import { qrActions } from './ui/qrActions.js';
 import { lossActions } from './ui/lossUi.js';
+import { prodActions } from './ui/productionUi.js';
 import { startAlertPush } from './ui/alertPush.js';
 import { startOffline } from './ui/offline.js';
 import { isStaleError, recoverFromStaleFiles } from './core/staleRecovery.js';
@@ -36,10 +38,12 @@ import { kbPdfActions } from './ui/kbPdf.js';
 import { trainingActions } from './ui/trainingPanel.js';
 import { certActions } from './ui/certificatePdf.js';
 
+const demoToday = (repo) => repo.get('meta', 'simToday')?.value || new Date().toISOString().slice(0, 10);
 async function reseed(repo) {
   await repo.clear();
   const { collections } = generateSeed();
   for (const [c, rows] of Object.entries(collections)) await repo.bulkPut(c, rows);
+  ensureDemoExtras(repo, demoToday(repo));
 }
 
 export async function boot() {
@@ -56,6 +60,7 @@ export async function boot() {
   } else {
     migrate(repo);
     refreshStarterContent(repo);
+    ensureDemoExtras(repo, demoToday(repo));
   }
   const bus = createBus();
   const clock = createClock(() => repo.get('meta', 'simToday')?.value || null);
@@ -67,7 +72,7 @@ export async function boot() {
   let cur = live;
   const tables = new Map();
   const app = {
-    bus, i18n, extraActions: { ...treeActions, ...qrActions, ...lossActions, ...docActions, ...topoActions, ...faultActions, ...notifActions, ...reportActions, ...onboardingActions, ...tourActions, ...kbPdfActions, ...trainingActions, ...certActions },
+    bus, i18n, extraActions: { ...treeActions, ...qrActions, ...lossActions, ...prodActions, ...docActions, ...topoActions, ...faultActions, ...notifActions, ...reportActions, ...onboardingActions, ...tourActions, ...kbPdfActions, ...trainingActions, ...certActions },
     get repo() { return cur.repo; },
     get clock() { return cur.clock; },
     get dispatcher() { return cur.dispatcher; },

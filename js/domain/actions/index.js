@@ -33,6 +33,8 @@ import * as qr from './qr.js';
 import * as energy from './energy.js';
 import * as alarms from './alarms.js';
 import * as ownerAlerts from './ownerAlerts.js';
+import * as production from './production.js';
+import * as contacts from './contacts.js';
 import * as flt from './faults.js';
 import * as ntf from './notifications.js';
 
@@ -173,6 +175,10 @@ export function registerCoreActions(d) {
   d.register('alerts.evaluate', ownerAlerts.evaluate);
   d.register('alerts.setRules', ownerAlerts.setRules);
   d.register('alerts.test', ownerAlerts.test);
+  d.register('production.record', production.record);
+  d.register('production.import', production.importRows);
+  d.register('contact.save', contacts.save);
+  d.register('contact.remove', contacts.remove);
   d.register('org.setWorkloadCapacity', qr.setCapacity);
   d.register('pmTemplate.create', pm.templateCreate);
   d.register('pmTemplate.update', pm.templateUpdate);

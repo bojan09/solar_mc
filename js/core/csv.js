@@ -1,13 +1,18 @@
 // RFC 4180 CSV reader/writer. Delimiter is detected (`,` `;` tab): Macedonian Excel exports use `;`.
 export const MAX_ROWS = 20000;
 
+// V5.3: looks at the first 10 non-empty lines (portal exports often start with a title line that has no separators).
 export function detectDelimiter(text) {
-  const line = text.slice(0, 4096).split(/\r?\n/).find((l) => l.trim()) || '';
+  const lines = text.slice(0, 16384).split(/\r?\n/).filter((l) => l.trim()).slice(0, 10);
   let best = ',', n = -1;
   for (const d of [',', ';', '\t']) {
-    let c = 0, q = false;
-    for (const ch of line) { if (ch === '"') q = !q; else if (!q && ch === d) c++; }
-    if (c > n) { n = c; best = d; }
+    let most = 0;
+    for (const line of lines) {
+      let c = 0, q = false;
+      for (const ch of line) { if (ch === '"') q = !q; else if (!q && ch === d) c++; }
+      most = Math.max(most, c);
+    }
+    if (most > n) { n = most; best = d; }
   }
   return best;
 }
