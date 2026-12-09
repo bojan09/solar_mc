@@ -7,7 +7,14 @@ export function openIdb(name, stores, version = 1) {
       const db = req.result;
       for (const s of stores) if (!db.objectStoreNames.contains(s)) db.createObjectStore(s, { keyPath: 'id' });
     };
-    req.onsuccess = () => resolve(adapter(req.result, stores));
+    // Another open copy of the app (older version) holds the database: it is asked to close (see onversionchange).
+    req.onblocked = () => console.warn('database upgrade waiting for another open copy of the app to close');
+    req.onsuccess = () => {
+      const db = req.result;
+      // A newer version of the app wants to upgrade the database: close this copy and reload it with the new files.
+      db.onversionchange = () => { db.close(); if (typeof location !== 'undefined') location.reload(); };
+      resolve(adapter(db, stores));
+    };
     req.onerror = () => reject(req.error);
   });
 }

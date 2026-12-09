@@ -23,6 +23,7 @@ import { qrActions } from './ui/qrActions.js';
 import { lossActions } from './ui/lossUi.js';
 import { startAlertPush } from './ui/alertPush.js';
 import { startOffline } from './ui/offline.js';
+import { isStaleError, recoverFromStaleFiles } from './core/staleRecovery.js';
 import { treeActions } from './ui/components/structureTree.js';
 import { docActions } from './ui/views/documents.js';
 import { topoActions } from './ui/views/topology.js';
@@ -141,6 +142,7 @@ export async function boot() {
   let lastErr = 0;
   const onError = (e) => {
     console.error(e);
+    if (isStaleError(e) && recoverFromStaleFiles()) return; // old and new app files mixed: reload once with fresh files
     app.logEvent('error', e?.message || String(e));
     if (Date.now() - lastErr > 3000) { lastErr = Date.now(); app.toast(app.t('err.internal_error'), 'err'); }
   };

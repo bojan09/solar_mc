@@ -23,6 +23,7 @@
 - Offline field mode: changes a person makes without a network go into an outbox on the device (kept across reloads); a status pill shows "N changes waiting to sync" with the list, and "N changes synced" when the connection returns. Work orders changed offline show "Чека синхронизација". In the prototype the data is already on the device, so syncing clears the outbox; in production each entry is sent to the server.
 - Verified offline end to end: the app reopens without a network (service-worker cache), the person stays signed in, a fault can be reported, field screens open, and the change syncs when back online.
 - Macedonian offline wording: "Нема мрежа" instead of "Офлајн".
+- Fix (seen on iOS, Messenger's browser): after a deploy, sign-in could fail with "Настана грешка" until a manual refresh. Cause: on a weak connection the offline cache can serve an old copy of one file next to new ones. The app now detects this kind of mixed-version error, drops its cached files and reloads once by itself (at most once a minute, so a real bug cannot loop). An older open copy of the app also closes and reloads when a newer version upgrades the on-device database, instead of blocking it.
 ### Migrations
 31 (stored roles get "Download QR codes" where they can view, and "Print QR labels" where they could edit records). IndexedDB version 26 (new alarms and ownerAlerts stores).
 ### Changed
