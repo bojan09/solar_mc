@@ -35,6 +35,7 @@ import * as alarms from './alarms.js';
 import * as ownerAlerts from './ownerAlerts.js';
 import * as production from './production.js';
 import * as contacts from './contacts.js';
+import * as deadlines from './deadlines.js';
 import * as flt from './faults.js';
 import * as ntf from './notifications.js';
 
@@ -179,6 +180,9 @@ export function registerCoreActions(d) {
   d.register('production.import', production.importRows);
   d.register('contact.save', contacts.save);
   d.register('contact.remove', contacts.remove);
+  d.register('deadline.save', deadlines.save);
+  d.register('deadline.renew', deadlines.renew);
+  d.register('deadline.remove', deadlines.remove);
   d.register('org.setWorkloadCapacity', qr.setCapacity);
   d.register('pmTemplate.create', pm.templateCreate);
   d.register('pmTemplate.update', pm.templateUpdate);

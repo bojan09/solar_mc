@@ -21,6 +21,7 @@ import * as my from './my.js';
 import { onboardingBanner } from './onboardingBanner.js';
 import { lossBetween, stoppedNow } from '../../domain/energyLoss.js';
 import { mapBox, stateLegend } from '../plantMap.js';
+import { dueSoonCount } from '../../domain/deadlines.js';
 
 let siteFilter = '';
 const WEEK_MAX = 8;
@@ -83,6 +84,7 @@ export function render(app) {
     { n: repo.where('approvals', (a) => a.status === 'pending' && inSite(a)).length, label: t('dash.pendingApprovals'), icon: 'clipboard-check', tone: 'info', href: '#/approvals' },
     { n: repo.where('inspections', (i) => i.status === 'submitted' && inSite(i)).length, label: t('dash.toReview'), icon: 'clipboard-list', tone: 'info', href: '#/inspections?filter=review' },
     { n: occs.filter((o) => isOccDueSoon(o, today, lead)).length, label: t('dash.pmDue'), icon: 'calendar-check', tone: 'info', href: '#/maintenance?filter=due' },
+    { n: dueSoonCount(repo, app.user, today, root || ''), label: t('dl.attn'), icon: 'calendar-check', tone: 'warn', href: `#/deadlines${root ? `?site=${root}` : ''}` },
     { n: repo.all('parts').filter((p) => isLowStock(repo, p)).length, label: t('dash.lowStock'), icon: 'package', tone: 'warn', href: '#/inventory?filter=low' },
     { n: repo.where('equipment', (e) => e.lifecycle === 'installed' && warrantyState(e, today) === 'expiring' && (!root || H.siteOf(repo, H.currentPosition(repo, e.id)?.id)?.id === root)).length,
       label: t('life.warrantySoon'), icon: 'shield-check', tone: 'neutral', href: '#/equipment?tab=register&warranty=expiring' },

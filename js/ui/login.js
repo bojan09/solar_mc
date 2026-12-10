@@ -86,6 +86,6 @@ function landingHtml(app) {
       <div class="land-flows">${FLOWS.map((k) => html`<details class="land-flow"><summary>${t(`land.flows.${k}.t`)}</summary><ol>${app.i18n.list(`land.flows.${k}.s`).map((s) => html`<li>${s}</li>`)}</ol></details>`)}</div></section>
 
     <section class="land-cta"><h2>${t('land5.ctaTitle')}</h2><p>${t('land5.ctaSub')}</p><a class="btn btn-primary btn-lg" href="#/signin" data-signin>${t('land5.try')}</a></section>
-    <footer class="land-foot"><p>SolarOps V5.2 · ${t('land5.foot')}</p><div class="signin-lang">${langBtns(app)}</div></footer>
+    <footer class="land-foot"><p>SolarOps V5.3 · ${t('land5.foot')}</p><div class="signin-lang">${langBtns(app)}</div></footer>
   </main>`;
 }

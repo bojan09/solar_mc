@@ -71,3 +71,29 @@ test('plant map state: out of service, attention (limited, critical fault, or â‰
   assert.equal(plantState({ status: 'operational' }, 100, 0, 1000), 'warn');
   assert.equal(plantState({ status: 'commissioning' }, 0, 0, 1000), 'idle');
 });
+
+test('deadlines: recorded + documents + grouped warranties + equipment due dates; buckets; renew moves forward only', async () => {
+  const { collect, bucket } = await import('../../js/domain/deadlines.js');
+  const { d, repo, admin, emp } = await fixture();
+  const today = '2026-12-07';
+  assert.deepEqual(['2026-12-01', '2026-12-20', '2027-02-01', '2027-12-01'].map((x) => bucket(x, today)), ['overdue', 'd30', 'd90', 'later']);
+  const s = repo.all('positions').find((p) => p.code === 'SK01');
+  assert.equal(d.dispatch('deadline.save', { kind: 'insurance', title: 'Polisa', dueDate: '2026-12-20', siteId: s.id }, emp).error, 'forbidden');
+  assert.equal(d.dispatch('deadline.save', { kind: 'insurance', title: 'Polisa', dueDate: '20.12.2026' }, admin).error, 'invalid_date');
+  const r = d.dispatch('deadline.save', { kind: 'insurance', title: 'Polisa', dueDate: '2026-12-20', siteId: s.id }, admin);
+  const list = collect(repo, admin, today);
+  const mine = list.find((x) => x.source === 'deadline');
+  assert.equal(mine.bucket, 'd30'); assert.equal(mine.site.id, s.id); assert.equal(mine.days, 13);
+  // Warranties are grouped: far fewer rows than installed units with a warranty.
+  const units = repo.all('equipment').filter((e) => e.warrantyEnd && e.lifecycle === 'installed' && e.warrantyEnd >= '2026-11-07').length;
+  const war = list.filter((x) => x.source === 'warranty');
+  assert.ok(war.length > 0 && war.length < units / 5, `${war.length} groups for ${units} units`);
+  assert.equal(war.reduce((n, x) => n + x.count, 0), units);
+  assert.ok(list.some((x) => x.source === 'equipment' && x.kind === 'calibrationDue'), 'meter calibration due dates');
+  assert.ok(list.every((x, i) => i === 0 || list[i - 1].date <= x.date), 'sorted by date');
+  // Renew: later date only; history kept.
+  assert.equal(d.dispatch('deadline.renew', { id: r.result.id, dueDate: '2026-12-01' }, admin).error, 'renew_later');
+  assert.equal(d.dispatch('deadline.renew', { id: r.result.id, dueDate: '2027-12-20' }, admin).ok, true);
+  const rec = repo.get('deadlines', r.result.id);
+  assert.equal(rec.dueDate, '2027-12-20'); assert.deepEqual(rec.history.map((h) => [h.from, h.to]), [['2026-12-20', '2027-12-20']]);
+});

@@ -1,5 +1,19 @@
 # Changelog
 
+## V5.3 — 2026-12-10 (production, contacts, plant map, deadlines)
+No new sidebar areas: each feature sits inside the existing six.
+### Added
+- Production (plant tab "Производство" and Reports → Производство): monthly kWh per plant against expected (kWp × the Owner's monthly yield × days), index, kWh/kWp, PR only when the month's irradiation is entered, revenue (cost viewers), lost-to-stops estimate; plants under 90 % flagged. Entry from a meter reading or import of the portal's monthly report (CSV/XLSX, header synonyms, plant by code or name, European numbers).
+- Contacts (Локации → Контакти, also in the technicians' menu): distribution operator dispatch, emergency services, insurer, landowner, security, cleaning, equipment service… per plant or for all; emergency first; tap to call. Shown on the plant page and on its work orders.
+- Plant map (Локации → Мапа на централи and a dashboard card): each plant at its coordinates coloured by state (producing / needs attention / out of service / not producing). Leaflet 1.9.4 (vendored) with OpenStreetMap; without a network the list below the map still works.
+- Deadlines (Одржување → Рокови): recorded deadlines (insurance, grid contract, permits, licences, authority inspections, land lease) with Renew (history kept), plus documents with an expiry date, warranties (grouped per plant, model and date; ended over 30 days ago left out) and equipment checks falling due (meter calibration, transformer oil test). Dashboard: "Deadlines in the next 30 days (or overdue)".
+- Demo data for all four (fictitious), added once to new, existing and reset demo stores.
+### Changed
+- CSV separator detected over the first 10 lines (exports that start with a title line).
+- Render-time mixed-file errors also trigger the one-time self-heal reload.
+### Storage
+IndexedDB version 28 (production, contacts, deadlines).
+
 ## V5.2 — 2026-12-06 (QR quick actions, layout gaps)
 ### Added
 - QR menu in the page header of sites, blocks, inverters, stations and units: download PNG, SVG or print a label from any tab; "View QR code" opens the QR tab.

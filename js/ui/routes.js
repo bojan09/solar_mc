@@ -66,6 +66,7 @@ import * as ownerAlerts from './views/ownerAlerts.js';
 import * as productionView from './views/production.js';
 import * as contactsView from './views/contacts.js';
 import * as plantMapView from './views/plantMapView.js';
+import * as deadlinesView from './views/deadlines.js';
 import * as faultNew from './views/faultNew.js';
 import * as fault from './views/fault.js';
 import * as my from './views/my.js';
@@ -133,6 +134,7 @@ export const ROUTES = [
   { path: '/production', view: productionView, nav: 'reports' },
   { path: '/contacts', view: contactsView, nav: 'contacts' },
   { path: '/map', view: plantMapView, nav: 'map' },
+  { path: '/deadlines', view: deadlinesView, nav: 'deadlines' },
   { path: '/faults/new', view: faultNew, nav: 'report', cap: 'reportFault' },
   { path: '/faults/:id', view: fault, nav: 'faults' },
   { path: '/maintenance', view: pm, nav: 'pm' },
@@ -188,7 +190,7 @@ export const ROUTES = [
 function NAV_RAW() { return [
   { group: 'overview', items: [{ key: 'dashboard', href: '#/', icon: 'layout-dashboard' }, { key: 'overview', href: '#/overview', icon: 'layers' }] },
   { group: 'assets', items: [{ key: 'sites', href: '#/sites', icon: 'map-pin' }, { key: 'structure', href: '#/structure', icon: 'layers' }, { key: 'equipment', href: '#/equipment', icon: 'cpu' }, { key: 'warranty', href: '#/warranty', icon: 'shield-check' }, { key: 'condition', href: '#/condition', icon: 'activity' }, { key: 'stations', href: '#/stations', icon: 'zap' }, { key: 'scan', href: '#/scan', icon: 'qr-code' }, { key: 'qrLabels', href: '#/qr', icon: 'printer', cap: 'printQrLabels' }, { key: 'imports', href: '#/imports', icon: 'upload', cap: 'importData' }, { key: 'map', href: '#/map', icon: 'map' }, { key: 'contacts', href: '#/contacts', icon: 'phone' }, { key: 'documents', href: '#/documents', icon: 'file-text' }] },
-  { group: 'maintenance', items: [{ key: 'myWork', href: '#/my', icon: 'clipboard-check', cap: 'updateWO' }, { key: 'workOrders', href: '#/work-orders', icon: 'wrench' }, { key: 'workload', href: '#/workload', icon: 'calendar', cap: 'assignWO' }, { key: 'incidents', href: '#/incidents', icon: 'alert-triangle' }, { key: 'faults', href: '#/faults', icon: 'alert-triangle' }, { key: 'alarms', href: '#/alarms', icon: 'bell' }, { key: 'report', href: '#/faults/new', icon: 'plus-circle', cap: 'reportFault', fieldOnly: true }, { key: 'pm', href: '#/maintenance', icon: 'calendar-check' }, { key: 'inspections', href: '#/inspections', icon: 'clipboard-list' }, { key: 'approvals', href: '#/approvals', icon: 'user-check' }] },
+  { group: 'maintenance', items: [{ key: 'myWork', href: '#/my', icon: 'clipboard-check', cap: 'updateWO' }, { key: 'workOrders', href: '#/work-orders', icon: 'wrench' }, { key: 'workload', href: '#/workload', icon: 'calendar', cap: 'assignWO' }, { key: 'incidents', href: '#/incidents', icon: 'alert-triangle' }, { key: 'faults', href: '#/faults', icon: 'alert-triangle' }, { key: 'alarms', href: '#/alarms', icon: 'bell' }, { key: 'deadlines', href: '#/deadlines', icon: 'calendar-check' }, { key: 'report', href: '#/faults/new', icon: 'plus-circle', cap: 'reportFault', fieldOnly: true }, { key: 'pm', href: '#/maintenance', icon: 'calendar-check' }, { key: 'inspections', href: '#/inspections', icon: 'clipboard-list' }, { key: 'approvals', href: '#/approvals', icon: 'user-check' }] },
   { group: 'supply', items: [{ key: 'inventory', href: '#/inventory', icon: 'package' }, { key: 'replenishment', href: '#/replenishment', icon: 'truck', cap: 'viewPurchasing' }, { key: 'suppliers', href: '#/suppliers', icon: 'truck', cap: 'viewPurchasing' }, { key: 'purchaseOrders', href: '#/purchase-orders', icon: 'shopping-cart', cap: 'viewPurchasing' }] },
   { group: 'insights', items: [{ key: 'reliability', href: '#/reliability', icon: 'activity' }, { key: 'costs', href: '#/costs', icon: 'clipboard-list', cap: 'viewCosts' }, { key: 'activity', href: '#/activity', icon: 'activity', cap: 'viewAudit' }] },
   { group: 'administration', items: [{ key: 'ownerAlerts', href: '#/owner-alerts', icon: 'bell', cap: 'configure' }, { key: 'employees', href: '#/employees', icon: 'user', cap: 'viewEmployees' }, { key: 'roles', href: '#/roles', icon: 'shield-check', cap: 'viewEmployees' }, { key: 'knowledge', href: '#/knowledge', icon: 'file-text', cap: 'manageKnowledge' }, { key: 'readiness', href: '#/readiness', icon: 'shield-check', cap: 'configure' }, { key: 'dataQuality', href: '#/data-quality', icon: 'shield-check', cap: 'configure' }, { key: 'integrations', href: '#/integrations', icon: 'arrow-right-left', cap: 'configure' }, { key: 'system', href: '#/system', icon: 'activity', cap: 'configure' }, { key: 'export', href: '#/export', icon: 'download', cap: ['exportData', 'exportReports'] }, { key: 'backups', href: '#/backups', icon: 'shield-check', cap: ['createBackup', 'restoreBackup', 'viewOpsHistory'] }, { key: 'history', href: '#/history', icon: 'history', cap: 'viewOpsHistory' }] },
@@ -200,7 +202,7 @@ const pick = (...keys) => keys.map((k) => NAV_ITEMS.find((it) => it.key === k)).
 export const NAV = [
   { group: 'overview', items: pick('dashboard') },
   { group: 'assets', items: pick('sites', 'map', 'structure', 'equipment', 'stations', 'documents', 'contacts', 'scan') },
-  { group: 'maintenance', items: pick('myWork', 'workOrders', 'faults', 'alarms', 'report', 'inspections', 'pm', 'incidents', 'approvals', 'workload') },
+  { group: 'maintenance', items: pick('myWork', 'workOrders', 'faults', 'alarms', 'report', 'inspections', 'pm', 'deadlines', 'incidents', 'approvals', 'workload') },
   { group: 'supply', items: pick('inventory', 'replenishment', 'suppliers', 'purchaseOrders') },
   { group: 'insights', items: pick('overview', 'reliability', 'costs', 'condition', 'warranty', 'activity') },
   { group: 'administration', items: pick('employees', 'roles', 'imports', 'qrLabels', 'export', 'backups', 'history', 'knowledge', 'dataQuality', 'integrations', 'readiness', 'system') },
@@ -235,7 +237,7 @@ export const NAV5 = [
   { key: 'home', href: '#/', icon: 'home', nav: 'dashboard' },
   { key: 'locations', icon: 'map-pin', items: [item('sites'), item('map'), item('structure'), item('documents'), item('contacts')] },
   { key: 'equipmentArea', icon: 'cpu', items: [item('equipment'), item('stations'), extra('inverters', '#/equipment?type=inverter', 'zap', 'equipment'), extra('panels', '#/equipment?type=module', 'grid', 'equipment'), extra('catalog', '#/catalog', 'sliders', 'catalog'), item('scan')] },
-  { key: 'maintenanceArea', icon: 'wrench', items: [item('myWork'), item('workOrders'), item('faults'), item('alarms'), item('report'), item('pm'), item('inspections'), item('incidents')] },
+  { key: 'maintenanceArea', icon: 'wrench', items: [item('myWork'), item('workOrders'), item('faults'), item('alarms'), item('report'), item('pm'), item('inspections'), item('deadlines'), item('incidents')] },
   { key: 'stock', icon: 'package', items: [item('inventory'), item('replenishment'), item('suppliers'), item('purchaseOrders')] },
   { key: 'reportsArea', icon: 'bar-chart', items: [extra('reports', '#/reports', 'bar-chart', 'reports'), item('costs'), item('activity')] },
 ];

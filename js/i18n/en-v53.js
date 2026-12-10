@@ -22,8 +22,8 @@ export default {
   },
   nav: { contacts: 'Contacts', map: 'Plant map', deadlines: 'Deadlines' },
   hub: { r: { production: { t: 'Production', d: 'Energy per plant against expected, revenue, missing months' } } },
-  audit: { prod: { record: 'Production {code} {month}: {kwh} kWh', import: 'Production imported from {file}: {n} month(s)' }, contact: { create: 'Contact {name} added', update: 'Contact {name} changed', remove: 'Contact {name} removed' } },
-  err: { invalid_month: 'Choose a month up to the current one.', contact_needs_phone: 'Enter a phone number or an email address.', name_required: 'Enter a name.' },
+  audit: { prod: { record: 'Production {code} {month}: {kwh} kWh', import: 'Production imported from {file}: {n} month(s)' }, contact: { create: 'Contact {name} added', update: 'Contact {name} changed', remove: 'Contact {name} removed' }, dl: { create: 'Deadline added: {title} ({date})', update: 'Deadline changed: {title} ({date})', renew: 'Deadline renewed: {title} → {date}', remove: 'Deadline removed: {title}' } },
+  err: { renew_later: 'The new date must be after the current one.', invalid_month: 'Choose a month up to the current one.', contact_needs_phone: 'Enter a phone number or an email address.', name_required: 'Enter a name.' },
   map: {
     title: 'Plant map', sub: 'Every plant at its location, coloured by state. The map needs a network; the list below always works.', openList: 'Map and list',
     loading: 'Loading the map…', offline: 'No network: the map needs one. The plant list still works.', failed: 'The map could not load. The plant list still works.', tilesFailed: 'Map images did not load (network).',
@@ -31,5 +31,15 @@ export default {
     state: { ok: 'Producing', warn: 'Needs attention', down: 'Out of service', idle: 'Not producing (commissioning or decommissioned)' },
     stateCol: 'State', stoppedCol: 'Stopped now', criticalCol: 'Open critical faults', coords: 'Coordinates',
     stopped: '{kwp} kWp stopped now', critical: '{n} open critical fault(s)', open: 'Open plant',
+  },
+  dl: {
+    title: 'Deadlines', sub: 'Everything that expires or falls due: your recorded deadlines, documents, warranties and equipment checks.', attn: 'Deadlines in the next 30 days (or overdue)',
+    add: 'Add deadline', edit: 'Edit deadline', remove: 'Remove', removed: 'Deadline removed', saved: 'Deadline saved', renew: 'Renew', renewed: 'Deadline renewed',
+    renewHelp: 'Set the next date (for example after paying the insurance or extending the contract). The old date is kept in the history.', newDate: 'New date',
+    due: 'Due', what: 'What', source: 'From', kind: 'Type', titleLabel: 'Title', note: 'Note', company: 'Whole company', allSources: 'Everything', none: 'Nothing due in this view.',
+    chips: { next90: 'Next 90 days', overdue: 'Overdue', d30: 'Within 30 days', later: 'Later', all: 'All' },
+    overdueBy: '{n} day(s) overdue', today: 'Today', inDays: 'in {n} day(s)', warrantyOf: 'Warranty: {model}', units: 'Units: {n}',
+    src: { deadline: 'Recorded deadline', document: 'Document', warranty: 'Warranty', equipment: 'Equipment check' },
+    kinds: { insurance: 'Insurance', gridContract: 'Grid connection / sale contract', permit: 'Permit', licence: 'Licence', authorityInspection: 'Inspection by an authority', lease: 'Land lease', other: 'Other' },
   },
 };
