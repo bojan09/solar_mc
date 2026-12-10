@@ -790,3 +790,27 @@ a.acad-row:hover { background: var(--surface-2, rgba(127,127,127,.1)); } .acad-r
 .plant-map-note { position: absolute; left: 8px; bottom: 8px; z-index: 500; margin: 0; padding: 4px 8px; background: var(--surface); border-radius: 6px; font-size: var(--fs-xs); }
 .map-legend { margin-top: var(--sp-2); }
 .plant-map .leaflet-popup-content a { color: var(--primary); }
+
+/* V5.3 map pins, controls, location editing */
+.pm-pin { background: none; border: 0; }
+.pm-pin svg { display: block; margin: 0 auto; filter: drop-shadow(0 2px 3px rgba(2,6,23,.35)); }
+.pm-label { display: block; margin-top: -2px; text-align: center; font: 700 11px/1.2 var(--font-mono, monospace); color: #0F172A; background: #fff; border-radius: 4px; padding: 1px 3px; box-shadow: 0 1px 2px rgba(2,6,23,.25); white-space: nowrap; transform: translateX(calc(15px - 50%)); width: max-content; }
+.pm-pending svg { animation: pm-bob 1.2s ease-in-out infinite; }
+@keyframes pm-bob { 50% { transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .pm-pending svg { animation: none; } }
+.pm-ctrl a { display: flex !important; align-items: center; justify-content: center; width: 34px !important; height: 34px !important; color: #0F172A; }
+.pm-pop { font-size: 14px; line-height: 1.45; }
+.pm-pop-actions { display: flex; gap: 8px; margin-top: 8px; }
+.pm-btn { display: inline-block; padding: 6px 10px; border-radius: 8px; border: 1px solid #CBD5E1; text-decoration: none; font-weight: 600; }
+.plant-map.is-editing { cursor: crosshair; }
+.loc-panel .card-head h2 { display: flex; gap: 8px; align-items: center; font-size: var(--fs-md, 16px); }
+.loc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); }
+.loc-row { display: flex; gap: var(--sp-2); }
+.loc-row .input { flex: 1; min-width: 0; }
+.loc-results { list-style: none; margin: var(--sp-2) 0 0; padding: 0; border: 1px solid var(--border); border-radius: var(--r-sm); max-height: 220px; overflow: auto; }
+.loc-results li + li { border-top: 1px solid var(--border); }
+.loc-result { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 10px 12px; cursor: pointer; font: inherit; color: var(--text); }
+.loc-result:hover, .loc-result:focus { background: var(--surface-2); }
+.loc-pending { font-weight: 600; margin: var(--sp-3) 0 var(--sp-2); }
+@media (max-width: 900px) { .loc-grid { grid-template-columns: 1fr; } }
+.loc-save { border-top: 1px solid var(--border); margin-top: var(--sp-3); padding-top: var(--sp-2); }

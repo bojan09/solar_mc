@@ -11,6 +11,7 @@ import { kpiTile, card } from '../components/cards.js';
 import { lossCard } from '../lossUi.js';
 import { productionPanel } from '../productionUi.js';
 import { contactsCard } from './contacts.js';
+import { directionsUrl } from '../../domain/geo.js';
 import { orderedCounts } from '../components/badge.js';
 import { statusPanel } from '../components/statusPanel.js';
 import { tabsNav } from '../components/tabs.js';
@@ -56,7 +57,7 @@ function overview(app, s) {
   const k = (x) => sum.kinds[x] || 0;
   const inv = orderedCounts(app, H.statusCounts(repo, s.id, 'inverter'));
   const kw = (v) => i18n.num(v, { maximumFractionDigits: 0 });
-  const map = s.lat != null && s.lng != null ? html` <a href="https://www.openstreetmap.org/?mlat=${s.lat}&mlon=${s.lng}#map=16/${s.lat}/${s.lng}" target="_blank" rel="noopener noreferrer">${t('plant.map')}</a>` : '';
+  const map = html`${s.lat != null && s.lng != null ? html` <a href="#/map">${t('plant.map')}</a> · <a href="${directionsUrl(s)}" target="_blank" rel="noopener">${t('map.directions')}</a>` : ''}${app.can('editRecords') ? html` · <a href="#/map?set=${s.id}">${t(s.lat != null ? 'map.changeLocation' : 'map.setLocation')}</a>` : ''}`;
   const ratio = sum.acKw ? i18n.num(sum.dcKwp / sum.acKw, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—';
   const people = sum.personnel.length
     ? html`<ul class="plain-list">${sum.personnel.map((u) => html`<li>${app.can('viewEmployees') ? html`<a href="#/employees/${u.id}">${u.name}</a>` : u.name} <span class="muted small">· ${t(`role.${u.role}`)}${u.phone ? ` · ${u.phone}` : ''}</span></li>`)}</ul>`

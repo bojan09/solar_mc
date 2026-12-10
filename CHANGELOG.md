@@ -8,6 +8,8 @@ No new sidebar areas: each feature sits inside the existing six.
 - Plant map (Локации → Мапа на централи and a dashboard card): each plant at its coordinates coloured by state (producing / needs attention / out of service / not producing). Leaflet 1.9.4 (vendored) with OpenStreetMap; without a network the list below the map still works.
 - Deadlines (Одржување → Рокови): recorded deadlines (insurance, grid contract, permits, licences, authority inspections, land lease) with Renew (history kept), plus documents with an expiry date, warranties (grouped per plant, model and date; ended over 30 days ago left out) and equipment checks falling due (meter calibration, transformer oil test). Dashboard: "Deadlines in the next 30 days (or overdue)".
 - Demo data for all four (fictitious), added once to new, existing and reset demo stores.
+- Plant map, improved: coloured pins with the plant code, "show all plants" and "my location" buttons, "Directions" from each plant (opens the phone's maps app).
+- Set a plant's location (Owner): from the plant page or the map list. Search a street or place (OpenStreetMap Nominatim: only on pressing Search, at most one search per second), paste coordinates or a map link (decimal, degrees-minutes-seconds, Google Maps, OpenStreetMap, Apple Maps, geo:), or tap the map and drag the pin; warning for points outside North Macedonia; optionally saves the found address.
 ### Changed
 - CSV separator detected over the first 10 lines (exports that start with a title line).
 - Render-time mixed-file errors also trigger the one-time self-heal reload.
