@@ -56,7 +56,7 @@ test('technician on a phone: My work home, current job, stop timer → labour, p
   assert.ok(await page.isVisible('.bottomnav a[href="#/my"]'));
   await page.click('.menu-btn');
   const items = await page.$$eval('.sidebar .nav-item span', (els) => els.map((e) => e.textContent).filter((x) => !/^\d+$/.test(x)));
-  assert.deepEqual(items, ['My work', 'Plants', 'Plant structure', 'Documents', 'Equipment', 'Transformer stations', 'Inverters', 'Solar panels', 'Scan QR', 'Work Orders', 'Faults', 'Report fault', 'Inspections']);
+  assert.deepEqual(items, ['My work', 'Plants', 'Plant structure', 'Documents', 'Contacts', 'Equipment', 'Transformer stations', 'Inverters', 'Solar panels', 'Scan QR', 'Work Orders', 'Faults', 'Report fault', 'Inspections']);
   await page.click('.scrim');
   // WO page: equipment strip and sticky next step.
   await page.goto(`${base}#/work-orders/${wo}`);

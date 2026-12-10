@@ -85,13 +85,19 @@ test('calendar: month grid with planned dates, filters, day list; inspection pla
   const due = await ev(page, () => window.__app.repo.where('pmOccurrences', (o) => o.templateId === 'pmt_ins_inv_q').map((o) => o.dueDate).sort()[0]);
   await go(page, `#/maintenance?tab=calendar&month=${due.slice(0, 7)}&day=${due}`, '#cal-day');
   assert.ok(await page.isVisible('#cal-day .cal-row-kind:has-text("Inspection")'));
-  // Issue the inspection from the plan page.
+  // Issue the inspection from the plan page. The scheduler issues work 7 days ahead by itself, so depending on today's date
+  // every occurrence of the plan may already have its inspection: then the issued one is checked instead.
   await go(page, '#/maintenance/plans/pmt_ins_inv_q');
   assert.ok(await page.isVisible('.sub .badge:has-text("Inspection")'));
-  await page.click('button[data-action="planCreateWork"] >> nth=0');
-  const t = await page.waitForSelector('.toast:has-text("Inspection INS-")');
-  const number = (await t.textContent()).match(/INS-\d+/)[0];
-  await page.click(`a:has-text("${number}")`);
+  let number;
+  if (await page.locator('button[data-action="planCreateWork"]').count()) {
+    await page.click('button[data-action="planCreateWork"] >> nth=0');
+    const t = await page.waitForSelector('.toast:has-text("Inspection INS-")');
+    number = (await t.textContent()).match(/INS-\d+/)[0];
+  } else {
+    number = await ev(page, () => { const r = window.__app.repo; const o = r.where('pmOccurrences', (x) => x.templateId === 'pmt_ins_inv_q' && x.inspectionId)[0]; return r.get('inspections', o.inspectionId).number; });
+  }
+  await page.click(`a:has-text("${number}") >> nth=0`);
   await page.waitForSelector(`h1:has-text("${number}")`);
   assert.ok(await page.isVisible('a[href="#/maintenance/plans/pmt_ins_inv_q"]'), 'inspection links back to the plan');
   assert.deepEqual(errors, []);
