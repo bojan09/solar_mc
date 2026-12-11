@@ -1,6 +1,6 @@
 # Production backend plan (closes "browser-only" gaps)
 
-Status: **PLAN — not built.** Agreed earlier: the prototype stays browser-only; the backend comes with production.
+Status: **Phase 1 started 2026-12-11.** Supabase project "SolarPanels" (ref uvcirzqgxiurotiqwneq, eu-west-2). Done: companies, memberships, invitations, QR join with approval, RLS (see `supabase/`). Next: auth providers (Google, email via Resend SMTP), then the app.
 Goal: server-side permission enforcement, one shared database for all devices, files in object storage, real backups.
 
 ## Recommendation: Supabase (Postgres + Auth + Storage + Edge Functions)
