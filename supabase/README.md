@@ -6,6 +6,7 @@ Migrations in `migrations/` are applied to the project in order; file names matc
 |---|---|
 | 20261211114820 tenancy_core | Companies, profiles, memberships, invitations; QR/link join with Owner approval; email invitations; RLS on every table; API exposure is opt-in (no default grants) |
 | 20261211114907 tenancy_fk_indexes | Indexes on foreign keys to auth.users |
+| 20261211115715 pending_org_name_and_profile_email | Applicants waiting for approval see the company name; profiles keep the account email (read-only copy, synced) so Owners recognise applicants |
 
 ## Tests
 `tests/tenancy_core.test.sql` checks access rules with fictitious users. Run it inside a transaction and roll back:

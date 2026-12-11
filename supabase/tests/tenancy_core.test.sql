@@ -31,7 +31,9 @@ begin
   if (select count(*) from public.invitations) <> 0 then raise exception 'T3 stranger sees invitations'; end if;
   select status into v_status from public.accept_invitation(v_link);
   if v_status <> 'pending' then raise exception 'T3 link join should be pending, got %', v_status; end if;
-  if (select count(*) from public.organizations) <> 0 then raise exception 'T3 pending member sees the company'; end if;
+  -- since 20261211115715: a pending applicant sees the company name, nothing else
+  if (select count(*) from public.organizations) <> 1 then raise exception 'T3 pending applicant should see the company name'; end if;
+  if (select count(*) from public.profiles where id = a) <> 0 then raise exception 'T3 pending applicant sees owner profile'; end if;
   if (select count(*) from public.memberships) <> 1 then raise exception 'T3 pending member should see only own row'; end if;
   update public.memberships set status = 'active' where user_id = b; get diagnostics v_n = row_count;
   if v_n <> 0 then raise exception 'T4 member approved themselves'; end if;
