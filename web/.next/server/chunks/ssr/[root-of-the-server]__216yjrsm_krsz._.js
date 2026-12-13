@@ -1,3 +1,0 @@
-module.exports=[11921,a=>{"use strict";var b=a.i(56004);a.S([b,"40179e58128690a3ea61df5774fae021f08a1c8070,f"],11921)},56004,a=>{"use strict";var b=a.i(37936),c=a.i(5246),d=a.i(18558);async function e(a){let b="en"===a.get("lang")?"en":"mk";(await (0,c.cookies)()).set("lang",b,{path:"/",maxAge:31536e3,sameSite:"lax"}),(0,d.revalidatePath)("/","layout")}(0,a.i(13095).ensureServerEntryExports)([e]),(0,b.registerServerReference)(e,"40179e58128690a3ea61df5774fae021f08a1c8070",null),a.s(["f",0,e])},70406,(a,b,c)=>{b.exports=a.x("next/dist/compiled/@opentelemetry/api",()=>require("next/dist/compiled/@opentelemetry/api"))},81111,(a,b,c)=>{b.exports=a.x("node:stream",()=>require("node:stream"))}];
-
-//# sourceMappingURL=%5Broot-of-the-server%5D__216yjrsm_krsz._.js.map
