@@ -3,3 +3,4 @@ data/seed.json
 test-results/
 *.log
 dist/
+.claude/settings.local.json
