@@ -1,0 +1,12 @@
+{
+  "/_global-error/page": "app/_global-error/page.js",
+  "/_not-found/page": "app/_not-found/page.js",
+  "/app/[orgId]/page": "app/app/[orgId]/page.js",
+  "/app/[orgId]/team/page": "app/app/[orgId]/team/page.js",
+  "/app/page": "app/app/page.js",
+  "/auth/callback/route": "app/auth/callback/route.js",
+  "/auth/sign-out/route": "app/auth/sign-out/route.js",
+  "/join/[token]/page": "app/join/[token]/page.js",
+  "/page": "app/page.js",
+  "/sign-in/page": "app/sign-in/page.js"
+}

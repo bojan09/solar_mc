@@ -1,5 +1,7 @@
 # SolarOps — Solar O&M prototype (V3.0)
 
+> This repo is the **demo**. The production app (Next.js + Supabase) lives in [`bojan09/solar_ops`](https://github.com/bojan09/solar_ops).
+
 An interactive prototype of an asset and maintenance management system for a solar operator. All data is **synthetic**: it is generated deterministically in the browser and stored in IndexedDB. An administrator can use "Reset demo data" in the user menu to restore it.
 
 **Sign-in (prototype):** choose an employee and enter the demo PIN `1234`. PINs are stored only as salted SHA-256 hashes, and each user can change their PIN from the user menu. This is not a security boundary: the prototype has no server, and production replaces it with real authentication (`docs/v2/V2_ASSESSMENT.md` §8).

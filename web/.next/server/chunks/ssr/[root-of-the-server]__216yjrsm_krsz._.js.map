@@ -1,0 +1,13 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 0, "column": 39}, "map": {"version":3,"sources":["../../../../.next-internal/server/app/page/actions.mjs%20%28server%20actions%20loader%29"],"sourcesContent":["export {setLang as '40179e58128690a3ea61df5774fae021f08a1c8070'} from 'ACTIONS_MODULE0'\n"],"names":[],"mappings":"AAAA,IAAA,EAAA,EAAA,CAAA,CAAA"}},
+    {"offset": {"line": 0, "column": 118}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 0, "column": 142}, "map": {"version":3,"sources":["../../../../app/actions.ts"],"sourcesContent":["'use server';\nimport { cookies } from 'next/headers';\nimport { revalidatePath } from 'next/cache';\n\nexport async function setLang(formData: FormData) {\n  const lang = formData.get('lang') === 'en' ? 'en' : 'mk';\n  (await cookies()).set('lang', lang, { path: '/', maxAge: 60 * 60 * 24 * 365, sameSite: 'lax' });\n  revalidatePath('/', 'layout');\n}\n"],"names":["setLang","formData","lang","get","set","path","maxAge","sameSite"],"mappings":"iBACA,EAAA,EAAA,CAAA,CAAA,MACA,EAAA,EAAA,CAAA,CAAA,OAEO,eAAeA,EAAQC,CAAkB,EAC9C,IAAMC,EAAgC,OAAzBD,EAASE,GAAG,CAAC,QAAmB,KAAO,KACpD,CAAC,MAAM,CAAA,EAAA,EAAA,OAAO,GAAE,EAAEC,GAAG,CAAC,OAAQF,EAAM,CAAEG,KAAM,IAAKC,OAAQ,KAAK,GAAeC,EAAV,KAAK,EAAe,KAAM,GAC7F,CAAA,EAAA,EAAA,cAAc,EAAC,IAAK,SACtB,0CAJsBP,IAAAA,CAAAA,EAAAA,EAAAA,uBAAO,EAAPA,EAAAA,6CAAAA"}},
+    {"offset": {"line": 0, "column": 498}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 0, "column": 505}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 0, "column": 623}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 0, "column": 630}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 0, "column": 696}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}}]
+}
